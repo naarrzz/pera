@@ -137,7 +137,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -342,7 +342,7 @@ function saveQA(again) {
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
   const tx = { id: qaEdit ? qaEdit.id : uid(), t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now() };
-  if (qaInbox) tx.ext = qaInbox.join(",");
+  if (qaInbox) { tx.ext = qaInbox.join(","); qaInbox.forEach(id => D.inbox[id] && D.inbox[id].fx && learnRate(D.inbox[id].fx, tx.amt)); }
   const ops = [{ kind: "tx", id: tx.id, next: tx }];
   (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
   changeMany(ops, (qaEdit ? "Updated " : "Saved ") + money(tx.amt) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
@@ -379,7 +379,9 @@ function reviewItems() {
       text = `${al(a)} > ${al(b2)} ${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
       row.desc = `${accName(a && a.id)} → ${accName(b2 && b2.id)}`;
     } else if (i.amt == null) { // foreign-currency charge: the peso amount isn't in the email yet
-      const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${m} ${al(from)}`; row.desc = `${m} · ${i.fx || "?"}`; row.fx = i.fx;
+      const m = P.cleanMerchant(i.merchant || i.party || ""), fxAmt = parseFloat(String(i.fx || "").split(" ")[1]) || 0;
+      row.est = fxAmt ? Math.round(fxAmt * fxRate(i.fx) * 100) / 100 : null; row.fx = i.fx; row.fxAmt = fxAmt;
+      text = `${row.est || ""} ${m} ${al(from)}`.trim(); row.desc = `${m} · ${i.fx || "?"}`;
     } else if (i.dir === "out") {
       const loan = accs(true).find(a => a.type === "loan" && a.inst && Math.abs(a.inst.amt - i.amt) < 0.01);
       if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
@@ -389,6 +391,9 @@ function reviewItems() {
     row.parsed = P.parse(row.text, ctx());
     // already logged by hand? same amount, same account, within 2 days
     row.dup = i.amt != null && txs().find(t => !t.ext && Math.abs(t.amt - i.amt) < 0.01 && Math.abs(t.t - i.t) < 2 * DAY && (t.acc === row.parsed.acc || t.to === row.parsed.acc));
+    // a foreign charge you already logged in pesos: same account, same category, within 2 days, at a believable exchange rate
+    if (row.fx) row.dup = row.fxAmt && txs().find(t => !t.ext && t.kind === "exp" && t.acc === row.parsed.acc && t.cat === row.parsed.cat &&
+      Math.abs(t.t - i.t) < 2 * DAY && t.amt / row.fxAmt > 40 && t.amt / row.fxAmt < 85);
     out.push(row);
   });
   return out;
@@ -402,15 +407,23 @@ function acceptReview(row) {
     return;
   }
   if (row.dup) {
+    if (row.fx) learnRate(row.fx, row.dup.amt);
     changeMany([{ kind: "tx", id: row.dup.id, next: Object.assign({}, row.dup, { ext: row.ids.join(",") }) },
       ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Linked to your entry");
     return;
   }
   const r = row.parsed;
+  if (row.fx) return openQA(row.text, null, row.ids); // estimate only: you confirm the peso amount
   if (!r.acc || r.amt == null) return openQA(row.text, null, row.ids);
   const tx = { id: uid(), t: row.t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "gmail", ext: row.ids.join(","), c: Date.now() };
   changeMany([{ kind: "tx", id: tx.id, next: tx }, ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Added " + money(tx.amt));
+}
+// pesos per unit of a foreign currency, learned from charges you confirmed (starts at a rough guess)
+function fxRate(fx) { const cur = String(fx || "").split(" ")[0]; return ((st().fx || {})[cur]) || ({ USD: 59, EUR: 64, SGD: 44, JPY: 0.4 }[cur]) || 1; }
+function learnRate(fx, php) {
+  const [cur, n] = String(fx || "").split(" "), amt = parseFloat(n); if (!cur || !amt || !php) return;
+  Store.put("state", { fx: Object.assign({}, st().fx, { [cur]: Math.round(php / amt * 100) / 100 }) });
 }
 function skipReview(row) { changeMany(row.ids.map(id => ({ kind: "inbox", id, next: Object.assign({}, D.inbox[id], { status: "skip" }) })), "Skipped"); }
 
@@ -580,7 +593,7 @@ function review() {
       p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
       `<span class="chip">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip">${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
     const amt = r.stmt ? r.item.amt : p.amt;
-    if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} <span class="chip warn">type the peso amount</span></div></div><div class="amt num">${esc(r.fx)}</div></div>`; return; }
+    if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat)} · ${money(r.dup.amt)}</span>` : `<span class="chip warn">check the peso amount</span>`}</div></div><div class="amt num">${esc(r.fx)}${r.est && !r.dup ? `<div class="s">≈ ${money(r.est)}</div>` : ""}</div></div>`; return; }
     h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}</div></div>
       <div class="amt num ${!r.stmt && p.kind === "inc" ? "pos" : ""}">${money(amt)}</div></div>`;
   });
@@ -748,7 +761,7 @@ document.addEventListener("keydown", e => {
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
     Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), p: () => act("paid"), x: () => act("skip"),
-    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
+    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
     "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
     Escape: () => { if (accFilter || search) { accFilter = null; search = ""; render(); } } };
   if (map[k]) { e.preventDefault(); map[k](); }
