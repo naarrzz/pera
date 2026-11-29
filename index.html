@@ -98,6 +98,8 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 .tile .bot{position:relative}.tile .bal{font-size:20px;font-weight:700;letter-spacing:-.01em}.tile .ty{font-size:12px;color:var(--sub)}
 .tile .ico{width:32px;height:32px;border-radius:10px}
 .due{display:inline-block;background:rgba(46,190,100,.2);color:var(--acc);border-radius:8px;font-size:11px;font-weight:700;padding:1px 7px;margin-bottom:3px}
+.netpill{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;background:rgba(46,190,100,.16);color:var(--acc);position:relative}
+.netpill.off{background:var(--fill);color:var(--sub)}
 .due.soon{background:rgba(255,150,0,.2);color:var(--amber)}.due.late{background:rgba(255,80,70,.2);color:var(--red)}
 @media (max-width:800px){
   nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:28px;padding:6px}
@@ -242,15 +244,21 @@ const BRANDS = [[/gcash/i, "#0a6cff", "#fff", "G"], [/mari|seabank/i, "#ff6a13",
   [/bpi/i, "#c8102e", "#fff", "BPI"], [/maya/i, "#000", "#2bd97c", "maya"], [/cimb/i, "#ec1c24", "#fff", "CIMB"], [/metro/i, "#1d4fa0", "#fff", "MB"],
   [/shopee|spay/i, "#ee4d2d", "#fff", "S"], [/tiktok/i, "#000", "#fff", "♪"], [/cash/i, "#2e9d55", "#fff", "₱"], [/macbook|laptop/i, "#3a3a3c", "#fff", "💻"],
   [/landbank/i, "#0a7a3b", "#fff", "LB"], [/unionbank/i, "#ff8000", "#fff", "UB"], [/bdo/i, "#0033a0", "#ffd200", "BDO"], [/gotyme/i, "#00d1c1", "#000", "GT"]];
+function toggleNet(a) {
+  if (!a) return;
+  const on = a.inNet === false; // flipping it
+  change("acc", a.id, Object.assign({}, a, { inNet: on }), `${a.name}: ${on ? "counted in" : "left out of"} net worth`);
+}
 function brandOf(a) { const b = a && BRANDS.find(([re]) => re.test(a.name)); return b ? { bg: b[1], fg: b[2], txt: b[3] } : null; }
 function accTile(a, bal, dueAt) {
   const i = rows.push({ type: "acc", acc: a }) - 1, br = brandOf(a);
   const tint = br ? (br.bg === "#000" || br.bg === "#3a3a3c" ? br.fg : br.bg) : "var(--blue)";
   let chip = "";
   if (dueAt) { const d = Math.round((startOfDay(dueAt) - startOfDay(Date.now())) / DAY); chip = `<span class="due ${d < 0 ? "late" : d <= 5 ? "soon" : ""}">Due ${fmtDay(dueAt)}</span>`; }
-  const ty = a.inst ? instText(a, bal).split(" · ")[0] : a.inNet === false ? TYPES[a.type] + " · not in net worth" : TYPES[a.type];
+  const ty = a.inst ? instText(a, bal).split(" · ")[0] : TYPES[a.type];
+  const pill = a.type === "archive" ? "" : `<button class="netpill ${a.inNet === false ? "off" : ""}" data-act="togglenet" data-id="${a.id}" title="Count in net worth (W)">${a.inNet === false ? "Not in net worth" : "✓ Net worth"}</button>`;
   return `<div class="tile" data-row="${i}" style="--tint:${tint}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
-    <div class="bot">${chip}<div class="bal num ${bal < 0 ? "neg" : ""}">${money(bal)}</div><div class="ty">${esc(ty)}</div></div></div>`;
+    <div class="bot">${chip}<div class="bal num ${bal < 0 ? "neg" : ""}">${money(bal)}</div><div class="ty">${esc(ty)}</div>${pill}</div></div>`;
 }
 function accIcon(a) {
   if (!a) return `<div class="ico">•</div>`;
@@ -518,7 +526,7 @@ function home() {
   const hasMac = accs().some(a => a.inNet === false);
   let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
   <div class="grid">
-    <div class="card"><div class="lbl">Net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">With MacBook: ${money(w.all)}</div>` : ""}</div>
+    <div class="card"><div class="lbl">Net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</div>
     <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div><div class="small muted">Pwedeng gastusin ngayon</div></div>
     <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div><div class="small ${due > w.liquid ? "neg" : "muted"}">${due > w.liquid ? "Kulang ng " + money(due - w.liquid) : up.length + " payment" + (up.length === 1 ? "" : "s")}</div></div>
     <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div><div class="small muted">spent · ${money(ms.inc)} in${budTotal ? ` · ${money(budTotal - ms.exp)} budget left` : ""}</div></div>
@@ -553,13 +561,13 @@ function accounts() {
   const b = balances(), w = netWorth(), dues = {};
   upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>
-    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">With MacBook and other assets: ${money(w.all)}</div></div>`;
+    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">${accs().filter(a => a.inNet !== false).length} accounts counted · everything: ${money(w.all)} · tap a tile's pill or press <kbd>W</kbd> to include or leave out</div></div>`;
   Object.keys(TYPES).forEach(ty => {
     const list = accs(true).filter(a => a.type === ty && (!a.hidden || ty === "archive")); if (!list.length) return;
     const tot = list.reduce((s, a) => s + b[a.id], 0);
     h += `<h2>${TYPES[ty]} <span class="num" style="float:right">${money(tot)}</span></h2><div class="tiles">${list.map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
   });
-  return h + `<p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>Enter</kbd> see entries · <kbd>B</kbd> set real balance · <kbd>E</kbd> edit account</p>`;
+  return h + `<p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>Enter</kbd> see entries · <kbd>B</kbd> set real balance · <kbd>W</kbd> in/out of net worth · <kbd>E</kbd> edit account</p>`;
 }
 const ordinal = n => (n % 10 === 1 && n !== 11) ? "st" : (n % 10 === 2 && n !== 12) ? "nd" : (n % 10 === 3 && n !== 13) ? "rd" : "th";
 function upcomingView() {
@@ -746,7 +754,7 @@ function help() {
   modal(`<form><h1>Shortcuts</h1><div class="small" style="line-height:2">
     <kbd>N</kbd> or <kbd>⌘K</kbd> add · <kbd>+</kbd> add income · <kbd>1</kbd>–<kbd>7</kbd> pages · <kbd>R</kbd> review Gmail · <kbd>/</kbd> search · <kbd>,</kbd> settings<br>
     <kbd>J</kbd> <kbd>K</kbd> or arrows move · <kbd>Enter</kbd> open · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> or <kbd>U</kbd> undo<br>
-    Accounts: <kbd>B</kbd> set real balance · Upcoming: <kbd>P</kbd> paid · Review: <kbd>Enter</kbd> add, <kbd>X</kbd> skip, <kbd>A</kbd> add all · Activity: <kbd>[</kbd> <kbd>]</kbd> month</div>
+    Accounts: <kbd>B</kbd> set real balance, <kbd>W</kbd> in/out of net worth · Upcoming: <kbd>P</kbd> paid · Review: <kbd>Enter</kbd> add, <kbd>X</kbd> skip, <kbd>A</kbd> add all · Activity: <kbd>[</kbd> <kbd>]</kbd> month</div>
     <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
     <div class="btns"><button class="pri">Got it</button></div></form>`, () => {});
 }
@@ -782,6 +790,7 @@ function act(key) {
     if (key === "open") { if (r.acc.inst) return openLoan(r.acc); accFilter = r.acc.id; view = "activity"; sel = 0; render(); }
     if (key === "edit") editAcc(r.acc);
     if (key === "bal") setBalance(r.acc);
+    if (key === "net") toggleNet(r.acc);
   } else if (r.type === "inst") {
     if (key === "paid" || (key === "open" && !r.paid)) payLoan(r.acc);
     if (key === "edit") editAcc(r.acc);
@@ -829,7 +838,7 @@ document.addEventListener("keydown", e => {
     "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
-    Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), p: () => act("paid"), x: () => act("skip"),
+    Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), w: () => act("net"), p: () => act("paid"), x: () => act("skip"),
     a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && !r.raw && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
     "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
     Escape: () => { if (view === "loan") return go(backTo); if (accFilter || search) { accFilter = null; search = ""; render(); } } };
@@ -845,6 +854,7 @@ document.addEventListener("input", e => { if (e.target.id === "search") { search
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
   const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
+  const tn = e.target.closest('[data-act="togglenet"]'); if (tn) return toggleNet(D.acc[tn.dataset.id]);
   const row = e.target.closest("[data-row]");
   if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
