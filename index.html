@@ -134,6 +134,14 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 .io .in{--t:var(--acc)}.io .out{--t:var(--red)}.io .net{--t:var(--blue)}.io .net.minus{--t:var(--red)}
 .io .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--t);margin-right:6px;vertical-align:1px}
 .io .small{font-size:11.5px;margin-top:2px}.touchtip{display:none}
+.card.mtab{background:var(--card);padding:6px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}.mtab table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+.mtab th,.mtab td{padding:7px 12px;text-align:right;white-space:nowrap;font-weight:400}
+.mtab th{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);color:var(--sub);padding-left:16px}
+.mtab thead td{color:var(--sub);font-weight:600;cursor:pointer;font-size:12px}
+.mtab td.on{background:color-mix(in srgb,var(--blue) 12%,transparent)}.mtab thead td.on{color:var(--blue)}
+.mtab tr.tot th,.mtab tr.tot td{font-weight:650;color:var(--text)}
+.mtab tr.sec th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--sub);padding-top:14px}
+.mtab tr.worth th,.mtab tr.worth td{font-weight:750;color:var(--text);border-top:1px solid var(--line)}
 /* account details, like Lemoneyd */
 .dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 44px}.dtitle button{width:44px}
 .acct-top{display:flex;align-items:center;gap:12px}.acct-top .ico{width:52px;height:52px;border-radius:14px;font-size:18px}
@@ -206,7 +214,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.7.1";
+const VERSION = "0.8.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -609,6 +617,8 @@ function render() {
   $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
   markSel(false);
+  const mt = $("#main .mtab"), on = mt && mt.querySelector("thead td.on"); // keep the picked month in view
+  if (on) mt.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth - mt.clientWidth + 12);
 }
 function markSel(scroll) {
   document.querySelectorAll("[data-row]").forEach(el => el.classList.toggle("sel", +el.dataset.row === sel));
@@ -802,7 +812,48 @@ function insights() {
   cats.forEach(([c, v]) => { const i = rows.push({ type: "cat", cat: c }) - 1;
     h += `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t">${esc(c)}</div>${bar(v, cats[0][1])}</div><div class="amt num">${money(v)}<div class="s">${Math.round(v / s.exp * 100)}%</div></div></div>`; });
   if (!cats.length) h += `<div class="empty">No expenses this month</div>`;
-  return h + `</div>`;
+  return h + `</div>` + monthTable(months);
+}
+// Month-by-month table like the old sheet: cash flow, investments (transfers in and out of Investment accounts), balance.
+// Balances at each month's end use the same accounts as Home's net worth.
+function monthTable(months) {
+  if (!months.length) return "";
+  const shown = accs().filter(a => a.inNet !== false), inv = a => D.acc[a] && D.acc[a].type === "invest";
+  const all = Object.values(D.tx).sort((a, b) => a.t - b.t);
+  const endOf = mk => { const [y, m] = mk.split("-").map(Number); return new Date(y, m, 1).getTime(); };
+  const snap = end => { const b = {};
+    all.forEach(t => { if (t.t >= end) return; const a = +t.amt || 0, f = +t.fee || 0;
+      if (t.kind === "exp") b[t.acc] = (b[t.acc] || 0) - a - f; else if (t.kind === "inc") b[t.acc] = (b[t.acc] || 0) + a - f;
+      else if (t.kind === "adj") b[t.acc] = (b[t.acc] || 0) + a; else if (t.kind === "xfer") { b[t.acc] = (b[t.acc] || 0) - a - f; b[t.to] = (b[t.to] || 0) + a; } });
+    let cash = 0, invest = 0, other = 0;
+    shown.forEach(a => { const v = b[a.id] || 0; if (a.type === "invest") invest += v; else if (LIQUID.includes(a.type)) cash += v; else other += v; });
+    return { cash, invest, other };
+  };
+  const moved = (from, to) => all.filter(t => t.kind === "xfer" && t.t < to && t.t >= from);
+  const [fy, fm] = months[0].split("-").map(Number);
+  let prev = snap(new Date(fy, fm - 1, 1).getTime());
+  const cols = months.map(mk => {
+    const [y, m] = mk.split("-").map(Number), start = new Date(y, m - 1, 1).getTime(), end = endOf(mk), s = monthStats(mk);
+    let put = 0, out = 0;
+    moved(start, end).forEach(t => { if (inv(t.to) && !inv(t.acc)) put += +t.amt; else if (inv(t.acc) && !inv(t.to)) out += +t.amt; });
+    let cum = 0; moved(-Infinity, end).forEach(t => { if (inv(t.to) && !inv(t.acc)) cum += +t.amt; else if (inv(t.acc) && !inv(t.to)) cum -= +t.amt; });
+    all.forEach(t => { if (t.t < end && t.kind === "adj" && inv(t.acc) && /^opening balance/i.test(t.note || "")) cum += +t.amt; }); // what was already in at the start counts as put in, not gain
+    const now = snap(end), c = { mk, flow: s.inc - s.exp, put, out, net: put - out, cum, value: now.invest, gain: now.invest - cum,
+      start: prev.cash, cash: now.cash, other: now.other, worth: now.cash + now.invest + now.other };
+    prev = now; return c;
+  });
+  const n = v => Math.abs(v) < 0.005 ? "–" : (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hasOther = cols.some(c => Math.abs(c.other) >= 0.005);
+  const row = (label, k, cls = "", color) => `<tr class="${cls}"><th>${label}</th>${cols.map(c => `<td class="num ${c.mk === month ? "on" : ""} ${color && c[k] < -0.004 ? "neg" : ""}">${n(c[k])}</td>`).join("")}</tr>`;
+  const sec = t => `<tr class="sec"><th>${t}</th><td colspan="${cols.length}"></td></tr>`;
+  return `<h2>Buwan-buwan</h2><div class="card mtab"><table><thead><tr><th></th>${cols.map(c => { const [y, m] = c.mk.split("-").map(Number);
+      return `<td data-month="${c.mk}" class="${c.mk === month ? "on" : ""}">${MON[m - 1]}${m === 1 || c === cols[0] ? " ’" + String(y).slice(2) : ""}</td>`; }).join("")}</tr></thead><tbody>
+    ${row("Net cash flow", "flow", "tot", 1)}
+    ${sec("Investments")}${row("Nilagay", "put")}${row("Kinuha", "out")}${row("Net this month", "net", "", 1)}${row("Total na nilagay", "cum", "", 1)}
+    ${row("Value", "value", "tot", 1)}${row("Gain", "gain", "", 1)}
+    ${sec("Balance")}${row("Starting cash", "start", "", 1)}${row("Ending cash", "cash", "tot", 1)}${row("Investments", "value", "", 1)}${hasOther ? row("Utang at iba pa", "other", "", 1) : ""}
+    ${row("Net worth", "worth", "worth", 1)}
+  </tbody></table></div><p class="hint">Investments = transfers papunta o galing sa Investment accounts; kasama sa Total na nilagay ang opening balance nila. Value = balance nila sa end ng month, Gain = Value minus Total na nilagay. Cash = Cash, Wallet at Savings.</p>`;
 }
 function review() {
   const list = reviewItems(), g = st().gmail || {};
