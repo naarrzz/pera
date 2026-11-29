@@ -129,6 +129,11 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 .minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .minis .card{padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;min-height:84px}
 .minis .lbl{font-size:12px;line-height:1.25}.minis .big{font-size:20px;margin-top:6px}
+.io .card{position:relative;overflow:hidden}.io .card>*{position:relative}
+.io .card::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,var(--t) 0%,transparent 75%);opacity:.22;pointer-events:none}
+.io .in{--t:var(--acc)}.io .out{--t:var(--red)}.io .net{--t:var(--blue)}.io .net.minus{--t:var(--red)}
+.io .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--t);margin-right:6px;vertical-align:1px}
+.io .small{font-size:11.5px;margin-top:2px}.touchtip{display:none}
 /* account details, like Lemoneyd */
 .dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 44px}.dtitle button{width:44px}
 .acct-top{display:flex;align-items:center;gap:12px}.acct-top .ico{width:52px;height:52px;border-radius:14px;font-size:18px}
@@ -163,13 +168,13 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
   main{padding:16px 14px 130px}
   #fab{display:block;position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
-  .kbonly{display:none}
+  .kbonly{display:none}.touchtip{display:inline}
   /* no keyboard on a phone: hide shortcut keys, keep the quick add examples */
   kbd{display:none}#qhelp kbd,.ex kbd{display:inline}
   .minis{gap:8px}.minis .card{padding:10px 11px;min-height:78px}.minis .lbl{font-size:11.5px}.minis .big{font-size:15px}
   .hero .big{font-size:30px}
 }
-.ios-app kbd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}
+.ios-app kbd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
 </style>
 </head>
 <body>
@@ -201,7 +206,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -787,9 +792,13 @@ function insights() {
   });
   svg += `</svg>`;
   const s = monthStats(month), cats = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
-  let h = `<h1>Insights</h1><div class="card">${svg}<div class="small muted"><span class="pos">■</span> in · <span class="neg">■</span> out · click a month or <kbd>[</kbd> <kbd>]</kbd></div></div>`;
-  const [y, m] = month.split("-").map(Number);
-  h += `<h2>${MON[m - 1]} ${y}: ${money(s.inc)} in · ${money(s.exp)} out · ${money(s.inc - s.exp, true)}</h2><div class="list">`;
+  let h = `<h1>Insights</h1><div class="card">${svg}<div class="small muted"><span class="pos">■</span> in · <span class="neg">■</span> out · <span class="kbonly">click a month or <kbd>[</kbd> <kbd>]</kbd></span><span class="touchtip">tap a month</span></div></div>`;
+  const [y, m] = month.split("-").map(Number), net = s.inc - s.exp, kept = s.inc > 0 ? Math.round(net / s.inc * 100) : null;
+  h += `<h2>${MON[m - 1]} ${y}</h2><div class="minis io">
+    <div class="card in"><div class="lbl"><span class="dot"></span>Money in</div><div class="big num">${money(s.inc)}</div></div>
+    <div class="card out"><div class="lbl"><span class="dot"></span>Money out</div><div class="big num">${money(s.exp)}</div></div>
+    <div class="card net ${net < 0 ? "minus" : ""}"><div class="lbl"><span class="dot"></span>Total</div><div class="big num ${net < 0 ? "neg" : "pos"}">${money(net, true)}</div>${kept !== null ? `<div class="small muted">${net < 0 ? "Mas malaki ang labas" : kept + "% natira"}</div>` : ""}</div>
+  </div><h2>Saan napunta</h2><div class="list">`;
   cats.forEach(([c, v]) => { const i = rows.push({ type: "cat", cat: c }) - 1;
     h += `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t">${esc(c)}</div>${bar(v, cats[0][1])}</div><div class="amt num">${money(v)}<div class="s">${Math.round(v / s.exp * 100)}%</div></div></div>`; });
   if (!cats.length) h += `<div class="empty">No expenses this month</div>`;
