@@ -64,7 +64,7 @@ function parseSms(from, text) {
   const bank = /gcash/.test(f) ? "gcash" : /tiktok/.test(f) ? "tiktok" : /maya/.test(f) ? "maya" : /maribank|seabank/.test(f) ? "maribank" : /\bbpi\b/.test(f) ? "bpi" :
     /metrobank/.test(f) ? "metrobank" : /cimb/.test(f) ? "cimb" : /shopee/.test(f) ? "spay" : "unknown";
   const m = s.match(AMT_RE), amt = m ? num(m[1]) : null;
-  // a bill / statement: "Your current bill of PHP6,650.86 is due on Nov 16, 2026"
+  // a bill / statement: "Your current bill of PHP1,234.56 is due on Jan 16, 2026"
   if (/\bbill of\b|amount due|total due/i.test(s) && amt) {
     const d = s.match(/(?:due on|paid by|due date:?)\s+([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/i);
     const due = d && MON[d[1].toLowerCase()] != null ? new Date(+d[3], MON[d[1].toLowerCase()], +d[2], 12).getTime() : null;
