@@ -147,7 +147,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -574,7 +574,7 @@ function home() {
   h += `<h2>Accounts <button class="link" data-go="accounts" style="float:right;font-size:13px">See all ›</button></h2><div class="tiles">${shown.slice(0, 8).map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
   if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">Bank emails na hindi pa naka-log</div></div><kbd>R</kbd></div></div>`;
   if (up.length) { h += `<h2>Coming up</h2><div class="list">`; up.slice(0, 4).forEach(u => h += upRow(u)); h += `</div>`; }
-  h += `<h2>Recent</h2>` + txList(txs(), 8);
+  h += `<h2>Recent</h2>` + txList(txs().filter(t => !isSync(t)), 8);
   return h;
 }
 function upRow(u) {
@@ -583,9 +583,11 @@ function upRow(u) {
   return `<div class="row" data-row="${i}">${u.kind === "loan" ? accIcon(u.acc) : `<div class="ico">🔁</div>`}<div class="main"><div class="t">${esc(u.name)}</div><div class="s">${fmtDay(u.when)} · ${esc(u.sub)}</div></div>
     <div class="amt num">${money(u.amt)}<div class="s">${when}</div></div></div>`;
 }
+// "Balance synced with Lemoneyd" rows only set starting balances: they still count, but lists skip them (search still finds them)
+const isSync = t => t.kind === "adj" && /^balance synced/i.test(t.note || "");
 function activity() {
-  let list = txs().filter(t => monthKey(t.t) === month);
-  if (accFilter) list = txs().filter(t => t.acc === accFilter || t.to === accFilter);
+  let list = txs().filter(t => monthKey(t.t) === month && !isSync(t));
+  if (accFilter) list = txs().filter(t => (t.acc === accFilter || t.to === accFilter) && !isSync(t));
   if (search) { const q = search.toLowerCase(); list = txs().filter(t => (t.note + " " + t.cat + " " + accName(t.acc) + " " + accName(t.to) + " " + t.amt).toLowerCase().includes(q)); }
   const [y, m] = month.split("-").map(Number), ms = monthStats(month);
   return `<h1>${accFilter ? esc(accName(accFilter)) : search ? "Search" : MON[m - 1] + " " + y}<span class="sp"></span>
