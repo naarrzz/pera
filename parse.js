@@ -126,6 +126,21 @@
     return r;
   }
 
+  // A pasted list (e.g. from Notes): one entry per line. A line that is only a date ("nov 28")
+  // sets the day for the lines under it. Bullets and checkboxes are ignored.
+  function parseList(text, ctx) {
+    const out = []; let day = null;
+    String(text || "").split(/\r?\n/).forEach(raw => {
+      const line = raw.replace(/^\s*(?:[-*•–]\s*)?(?:\[[ xX]\]\s*)?/, "").trim();
+      if (!line) return;
+      const r = parse(line, ctx);
+      if (r.amt == null && r.t != null && !r.note) { day = r.t; return; }
+      if (r.t == null && day != null) r.t = day;
+      out.push({ line, r });
+    });
+    return out;
+  }
+
   // "GRAB MOVEIT" → "Grab", "7-Eleven-ST6299" → "7-Eleven"
   function cleanMerchant(m) {
     let s = String(m || "").replace(/[-\s]*(ST)?\d{3,}\b.*$/i, "").replace(/\s+-\s*$/, "").trim();
@@ -141,6 +156,6 @@
       t.kind, t.amt, t.fee || 0, accName(t.acc), t.to ? accName(t.to) : "", t.cat || "", t.note || "", t.src || ""]); });
     return rows.map(r => r.map(q).join(",")).join("\n");
   }
-  const api = { DEFAULT_CATS, parse, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV };
+  const api = { DEFAULT_CATS, parse, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PeraParse = api;
 })(typeof window !== "undefined" ? window : globalThis);

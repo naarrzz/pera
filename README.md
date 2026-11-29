@@ -12,6 +12,7 @@ This repo holds code only. No balances, accounts or transactions are stored here
 - `mari > gcash 500`: transfer
 - `pay maya 2000 from mari`: loan payment
 - add `kahapon`, `nov 20`, `#dates`, `fee 10`; `2.5k` works too
+- **Paste a list…** (in Add): paste many lines from Notes at once. A line with only a date (`nov 28`) sets the day for the lines under it; lines without an account use the one you pick.
 
 Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` search, `R` review Gmail, `P` mark paid, `B` set a real balance, `?` all shortcuts.
 

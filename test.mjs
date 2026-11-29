@@ -30,4 +30,12 @@ t("dec 30 120 kape", { amt: 120, t: new Date(2025, 11, 30).getTime() });
 t("₱99 load gc", { amt: 99, cat: "Bills & subs", acc: "gc" });
 t("+4500 clinic client gcash", { kind: "inc", cat: "Clients & business" });
 console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEIT"), "|", P.cleanMerchant("DITO TELECOMMUNITY COR"), "|", P.cleanMerchant("LANDMARK ALABANG SUPER"));
+// pasted list from Notes: date header applies to the lines under it, no account = lastAcc
+{
+  const L = P.parseList("nov 28\n195 baon\n15 tric pa vape shop\n350 vape juice\n- 37 coffee 7-eleven maribank\n\n- [ ] 15 jeep pa lumina\nwalang amount", { ...ctx, accs: [...accs, { id: "mari2", name: "MariBank", type: "savings", alias: ["maribank"] }] });
+  const day = new Date(2026, 10, 28).getTime();
+  const want = [["inc", 195, "Baon", "cash"], ["exp", 15, "Transport", "cash"], ["exp", 350, "Vape", "cash"], ["exp", 37, "Food & coffee", null], ["exp", 15, "Transport", "cash"], ["exp", null, "Other", "cash"]];
+  const ok = L.length === 6 && L.every((x, i) => x.r.kind === want[i][0] && x.r.amt === want[i][1] && x.r.cat === want[i][2] && (want[i][3] == null || x.r.acc === want[i][3]) && x.r.t === day);
+  if (!ok) { fail++; console.log("FAIL parseList", JSON.stringify(L.map(x => [x.r.kind, x.r.amt, x.r.cat, x.r.acc, x.r.t === day]))); } else console.log("ok   parseList");
+}
 process.exit(fail ? 1 : 0);
