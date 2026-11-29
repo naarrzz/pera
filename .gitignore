@@ -1,0 +1,5 @@
+.claude/
+pera-import-*.json
+.DS_Store
+gmail/Key.gs
+gmail/.clasp.json

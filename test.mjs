@@ -1,0 +1,33 @@
+// node test.mjs — checks the quick-add parser on real-style entries
+import { createRequire } from "module";
+const P = createRequire(import.meta.url)("./parse.js");
+const accs = [
+  { id: "gc", name: "GCash", type: "wallet", alias: ["gcash", "gc"] }, { id: "mb", name: "MariBank", type: "savings", alias: ["mari"] },
+  { id: "cash", name: "Cash on Hand", type: "cash", alias: ["cash"] }, { id: "bpi", name: "BPI", type: "savings" },
+  { id: "bpii", name: "BPI Investments", type: "invest", alias: ["uitf"] }, { id: "maya", name: "Maya EasyCredit", type: "loan", alias: ["maya"] },
+  { id: "tpl", name: "TikTok PayLater", type: "loan", alias: ["tpl", "paylater"] }, { id: "tta", name: "TikTok Affiliate", type: "wallet", alias: ["affiliate"] },
+  { id: "mac", name: "MacBook Air M5 loan", type: "loan", alias: ["macbook"] }, { id: "spay", name: "ShopeePay", type: "wallet", alias: ["spay"] }];
+const now = new Date(2026, 10, 29, 20, 0).getTime();
+const ctx = { accs, lastAcc: "cash", now, history: [{ kind: "exp", note: "sushiko", cat: "Dates" }] };
+let fail = 0;
+const t = (s, want) => { const r = P.parse(s, ctx); const bad = Object.keys(want).filter(k => JSON.stringify(r[k]) !== JSON.stringify(want[k]));
+  if (bad.length) { fail++; console.log("FAIL", s, bad.map(k => `${k}: got ${JSON.stringify(r[k])} want ${JSON.stringify(want[k])}`).join("; ")); } else console.log("ok  ", s); };
+t("150 coffee gcash", { kind: "exp", amt: 150, cat: "Food & coffee", acc: "gc", note: "coffee" });
+t("+2000 coaching gcash", { kind: "inc", amt: 2000, cat: "Clients & business", acc: "gc" });
+t("15000 salary mari", { kind: "inc", cat: "Salary", acc: "mb" });
+t("mari > gcash 500", { kind: "xfer", acc: "mb", to: "gc", amt: 500 });
+t("bpi>mari 1,250.00", { kind: "xfer", acc: "bpi", to: "mb", amt: 1250 });
+t("pay maya 2000 from mari", { kind: "xfer", acc: "mb", to: "maya", amt: 2000 });
+t("pay macbook 5000", { kind: "xfer", acc: "cash", to: "mac", amt: 5000 });
+t("14 jeep pa uwi", { kind: "exp", cat: "Transport", acc: "cash", note: "jeep pa uwi" });
+t("89 grab kahapon", { cat: "Transport", t: new Date(2026, 10, 28).getTime() });
+t("500 #dates cash nov 20", { cat: "Dates", acc: "cash", t: new Date(2026, 10, 20).getTime(), note: "" });
+t("2.5k vape gcash fee 10", { amt: 2500, fee: 10, cat: "Vape" });
+t("700 sushiko gcash", { cat: "Dates" });
+t("+0.42 interest mari", { kind: "inc", amt: 0.42, cat: "Interest & cashback" });
+t("320 shopee order tpl", { kind: "exp", acc: "tpl", cat: "Shopping" });
+t("dec 30 120 kape", { amt: 120, t: new Date(2025, 11, 30).getTime() });
+t("₱99 load gc", { amt: 99, cat: "Bills & subs", acc: "gc" });
+t("+4500 clinic client gcash", { kind: "inc", cat: "Clients & business" });
+console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEIT"), "|", P.cleanMerchant("DITO TELECOMMUNITY COR"), "|", P.cleanMerchant("LANDMARK ALABANG SUPER"));
+process.exit(fail ? 1 : 0);

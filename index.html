@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pera">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Pera</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fill:#e9e9ee;--text:#111;--sub:#6b6b72;--line:#e2e2e7;--acc:#1f9d55;--red:#d93025;--blue:#0a6cff;--amber:#b26b00;--sel:#e7f0ff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--text:#f2f2f2;--sub:#9a9aa1;--line:#2f2f33;--acc:#34c46b;--red:#ff6b5e;--blue:#4c9bff;--amber:#ffb547;--sel:#16294a}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--fill);border-radius:10px;padding:7px 12px}
+button.pri{background:var(--blue);color:#fff}button.link{background:none;padding:0;color:var(--blue)}
+input,select{background:var(--fill);border:0;border-radius:10px;padding:9px 11px;outline:none;width:100%}
+input:focus{box-shadow:0 0 0 2px var(--blue)}
+kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill);border-radius:5px;padding:1px 5px;color:var(--sub)}
+.num{font-variant-numeric:tabular-nums}.neg{color:var(--red)}.pos{color:var(--acc)}.muted{color:var(--sub)}.small{font-size:13px}
+#app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100%}
+nav{padding:18px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+nav .brand{font-weight:700;font-size:20px;padding:0 10px 14px}
+nav button{display:flex;justify-content:space-between;align-items:center;background:none;text-align:left;padding:8px 10px;border-radius:9px;width:100%}
+nav button.on{background:var(--card);font-weight:600}
+nav .sp{flex:1}
+.badge{background:var(--red);color:#fff;border-radius:9px;font-size:12px;padding:0 6px;min-width:18px;text-align:center}
+main{padding:22px 26px 120px;max-width:980px;width:100%;min-width:0}
+h1{font-size:26px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h1 .sp{flex:1}h1 button{font-size:15px;font-weight:500}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);margin:22px 4px 8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px}
+.card .lbl{color:var(--sub);font-size:13px}.card .big{font-size:26px;font-weight:700;margin-top:2px}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);min-height:48px}
+.row:first-child{border-top:0}.row.sel{background:var(--sel)}
+.row .main{flex:1;min-width:0}.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .amt{font-weight:600;text-align:right;white-space:nowrap}
+.ico{width:34px;height:34px;border-radius:9px;background:var(--fill);display:grid;place-items:center;flex:none;font-size:17px}
+.ico.brand{font-weight:800;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.day{padding:6px 14px;font-size:12px;color:var(--sub);background:var(--bg);font-weight:600}
+.bar{height:6px;background:var(--fill);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.over{background:var(--red)}.bar i.warn{background:var(--amber)}
+.chip{display:inline-block;background:var(--fill);border-radius:7px;padding:1px 8px;font-size:12px;margin:2px 4px 0 0}
+.chip.warn{background:#ffefd1;color:#7a4a00}@media (prefers-color-scheme:dark){.chip.warn{background:#3d2a05;color:var(--amber)}}
+.empty{padding:22px;text-align:center;color:var(--sub)}
+.hint{color:var(--sub);font-size:13px;margin-top:10px}
+#qa,#modal{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:20}
+#qa.on,#modal.on{display:flex}
+.sheet{background:var(--card);border-radius:18px;padding:16px;width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#qa input{font-size:20px;padding:12px 14px}
+#qprev{margin-top:10px;min-height:28px}#qprev .chip{font-size:13px;padding:3px 9px}
+#qhelp{margin-top:10px;color:var(--sub);font-size:12.5px;line-height:1.7}
+.field{margin:8px 0}.field label{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 2px}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px}
+#toast.on{display:flex}#toast button{background:#444;color:#fff;padding:4px 10px}
+#fab{display:none}
+#login{max-width:360px;margin:12vh auto;padding:0 20px}
+#login h1{font-size:34px}
+svg text{fill:var(--sub);font-size:11px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:800px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.card .big{font-size:20px}
+  nav{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10;border-top:1px solid var(--line);gap:0}
+  nav .brand,nav .sp,nav .k,nav .desk{display:none}
+  nav button{flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:1px}
+  nav button .badge{position:absolute;margin:-18px 0 0 22px}
+  main{padding:16px 14px 130px}
+  #fab{display:block;position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
+  .kbonly{display:none}
+}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>Pera</h1>
+  <p class="muted">Same account as Time Log. Your money data stays in your account only.</p>
+  <div class="field"><label>Email</label><input id="lemail" type="email" autocomplete="username"></div>
+  <div class="field"><label>Password</label><input id="lpass" type="password" autocomplete="current-password"></div>
+  <p id="lerr" class="neg small" hidden></p>
+  <div class="btns" style="justify-content:space-between"><button id="ldemo" class="link">Try demo (this browser only)</button><button id="lgo" class="pri">Sign in</button></div>
+</div>
+<div id="app" hidden>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<button id="fab" aria-label="Add">+</button>
+<div id="qa"><div class="sheet">
+  <input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="150 coffee gcash">
+  <div id="qprev"></div>
+  <div id="qhelp"></div>
+</div></div>
+<div id="modal"><div class="sheet" id="mbody"></div></div>
+<div id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="parse.js"></script>
+<script>
+(() => {
+"use strict";
+const VERSION = "0.1.0";
+const P = window.PeraParse;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (n, sign) => (n < 0 ? "-" : sign && n > 0 ? "+" : "") + "₱" + Math.abs(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const DAY = 864e5;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtDay = t => { const d = new Date(t); return MON[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== new Date().getFullYear() ? ", " + d.getFullYear() : ""); };
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const monthKey = t => dayKey(t).slice(0, 7);
+const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+// ---------- data ----------
+// Everything is a transaction: opening balances and "set balance" are "adj" entries, so balances are always sums.
+const D = { acc: {}, tx: {}, inbox: {}, state: {} };
+const TYPES = { cash: "Cash", wallet: "Wallet", savings: "Savings", invest: "Investment", loan: "Loan", asset: "Asset", archive: "Archived" };
+const LIQUID = ["cash", "wallet", "savings"];
+const DEFAULT_STATE = { cats: P.DEFAULT_CATS, budgets: {}, recurring: [], gmail: {}, lastAcc: null };
+const st = () => Object.assign({}, DEFAULT_STATE, D.state);
+
+const FB_CONFIG = { // public web config (same project as Time Log); firestore.rules protects the data
+  apiKey: "AIzaSyDuWPw17oOLKisRGIsqU6Pb4P-cwTfZIoA", authDomain: "time-log-110526.firebaseapp.com", projectId: "time-log-110526",
+  storageBucket: "time-log-110526.firebasestorage.app", messagingSenderId: "217558064160", appId: "1:217558064160:web:0af8dd7403f4db65b4b045"
+};
+const COL = { acc: "pera_acc", tx: "pera_tx", inbox: "pera_inbox" };
+let db = null, auth = null, root = null, mode = null;
+
+const Store = {
+  put(kind, obj) { // kind: acc | tx | inbox | state
+    if (kind === "state") { D.state = Object.assign({}, D.state, obj); }
+    else D[kind][obj.id] = obj;
+    if (mode === "db") {
+      if (kind === "state") db.doc(root + "/pera/state").set(obj, { merge: true });
+      else db.doc(root + "/" + COL[kind] + "/" + obj.id).set(JSON.parse(JSON.stringify(obj)));
+    } else this.saveLocal();
+    schedule();
+  },
+  del(kind, id) {
+    delete D[kind][id];
+    if (mode === "db") db.doc(root + "/" + COL[kind] + "/" + id).delete();
+    else this.saveLocal();
+    schedule();
+  },
+  async bulk(kind, list) {
+    list.forEach(o => { D[kind][o.id] = o; });
+    if (mode === "db") {
+      for (let i = 0; i < list.length; i += 400) {
+        const b = db.batch();
+        list.slice(i, i + 400).forEach(o => b.set(db.doc(root + "/" + COL[kind] + "/" + o.id), JSON.parse(JSON.stringify(o))));
+        await b.commit().catch(() => {}); // offline: Firestore queues it; commit only resolves once the server answers
+      }
+    } else this.saveLocal();
+    schedule();
+  },
+  saveLocal() { try { localStorage.setItem("pera-demo", JSON.stringify(D)); } catch (e) {} },
+  loadLocal() { try { Object.assign(D, JSON.parse(localStorage.getItem("pera-demo") || "{}")); } catch (e) {} }
+};
+
+// undo: each change remembers what was there before
+let undoStack = [];
+function change(kind, id, next, label) {
+  const prev = kind === "state" ? Object.assign({}, D.state) : D[kind][id] ? JSON.parse(JSON.stringify(D[kind][id])) : null;
+  if (next) Store.put(kind, next); else Store.del(kind, id);
+  undoStack.push([{ kind, id, prev }]);
+  if (label) toast(label, true);
+}
+function changeMany(ops, label) { // ops: [{kind,id,next}]
+  const rec = ops.map(o => ({ kind: o.kind, id: o.id, prev: D[o.kind][o.id] ? JSON.parse(JSON.stringify(D[o.kind][o.id])) : null }));
+  ops.forEach(o => o.next ? Store.put(o.kind, o.next) : Store.del(o.kind, o.id));
+  undoStack.push(rec);
+  if (label) toast(label, true);
+}
+function undo() {
+  const rec = undoStack.pop(); if (!rec) return toast("Nothing to undo");
+  rec.forEach(r => { if (r.kind === "state") Store.put("state", r.prev); else if (r.prev) Store.put(r.kind, r.prev); else Store.del(r.kind, r.id); });
+  toast("Undone");
+}
+
+// ---------- money math ----------
+function balances() {
+  const b = {}; Object.keys(D.acc).forEach(k => b[k] = 0);
+  Object.values(D.tx).forEach(t => {
+    const a = +t.amt || 0, f = +t.fee || 0;
+    if (t.kind === "exp") b[t.acc] = (b[t.acc] || 0) - a - f;
+    else if (t.kind === "inc") b[t.acc] = (b[t.acc] || 0) + a - f;
+    else if (t.kind === "adj") b[t.acc] = (b[t.acc] || 0) + a;
+    else if (t.kind === "xfer") { b[t.acc] = (b[t.acc] || 0) - a - f; b[t.to] = (b[t.to] || 0) + a; }
+  });
+  Object.keys(b).forEach(k => b[k] = Math.round(b[k] * 100) / 100);
+  return b;
+}
+const accs = (all) => Object.values(D.acc).filter(a => all || (!a.hidden && a.type !== "archive")).sort((x, y) => (x.order ?? 99) - (y.order ?? 99) || x.name.localeCompare(y.name));
+// Account icons in each brand's color with a short label (no logo images, so nothing trademarked is stored here)
+const BRANDS = [[/gcash/i, "#0a6cff", "#fff", "G"], [/mari|seabank/i, "#ff6a13", "#fff", "M"], [/bpi.*invest|uitf/i, "#7a0c10", "#fff", "BPI"],
+  [/bpi/i, "#c8102e", "#fff", "BPI"], [/maya/i, "#000", "#2bd97c", "maya"], [/cimb/i, "#ec1c24", "#fff", "CIMB"], [/metro/i, "#1d4fa0", "#fff", "MB"],
+  [/shopee|spay/i, "#ee4d2d", "#fff", "S"], [/tiktok/i, "#000", "#fff", "♪"], [/cash/i, "#2e9d55", "#fff", "₱"], [/macbook|laptop/i, "#3a3a3c", "#fff", "💻"],
+  [/landbank/i, "#0a7a3b", "#fff", "LB"], [/unionbank/i, "#ff8000", "#fff", "UB"], [/bdo/i, "#0033a0", "#ffd200", "BDO"], [/gotyme/i, "#00d1c1", "#000", "GT"]];
+function accIcon(a) {
+  if (!a) return `<div class="ico">•</div>`;
+  const b = BRANDS.find(([re]) => re.test(a.name));
+  if (!b) return `<div class="ico">${esc(a.icon || P.iconFor(a))}</div>`;
+  const [, bg, fg, txt] = b;
+  return `<div class="ico brand" style="background:${bg};color:${fg};font-size:${txt.length > 3 ? 10 : txt.length > 2 ? 11 : 16}px">${esc(txt)}</div>`;
+}
+const accName = id => D.acc[id] ? D.acc[id].name : "?";
+const catOf = name => st().cats.find(c => c.name === name) || { name: name || "Other", icon: "•" };
+const txs = () => Object.values(D.tx).sort((a, b) => b.t - a.t);
+// income/expense that counts in stats (transfers, opening balances and loan money don't)
+const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x;
+function monthStats(mk) {
+  let inc = 0, exp = 0; const byCat = {};
+  txs().forEach(t => { if (monthKey(t.t) !== mk || !counts(t)) return;
+    if (t.kind === "inc") inc += +t.amt; else { exp += +t.amt + (+t.fee || 0); byCat[t.cat] = (byCat[t.cat] || 0) + +t.amt + (+t.fee || 0); } });
+  return { inc, exp, byCat };
+}
+function netWorth() {
+  const b = balances(); let net = 0, all = 0, liquid = 0;
+  accs().forEach(a => { all += b[a.id]; if (a.inNet !== false) net += b[a.id]; if (LIQUID.includes(a.type)) liquid += b[a.id]; });
+  return { net, all, liquid, b };
+}
+
+// next due date for a day-of-month. isPaid(d) says whether the due date d is already settled.
+// A missed one stays on the list (overdue) for a week, then the next month shows.
+function nextDue(day, isPaid) {
+  const now = new Date(); let d = new Date(now.getFullYear(), now.getMonth() - 1, day);
+  for (let i = 0; i < 14; i++) {
+    if (!isPaid(d.getTime()) && d.getTime() >= startOfDay(Date.now()) - 7 * DAY) return d.getTime();
+    d = new Date(d.getFullYear(), d.getMonth() + 1, day);
+  }
+  return d.getTime();
+}
+function upcoming() {
+  const b = balances(), out = [];
+  accs().filter(a => a.due).forEach(a => {
+    const pays = txs().filter(t => t.kind === "xfer" && t.to === a.id).map(t => t.t);
+    const left = -b[a.id];
+    if (left <= 0.009) return;
+    // installments: any payment in the 25 days before (or 5 after) settles that month. Credit lines (Maya): only "paid until"
+    // settles a cycle; a partial payment just lowers what's left.
+    const inWin = d => txs().filter(t => t.kind === "xfer" && t.to === a.id && t.t >= d - 25 * DAY && t.t <= d + 5 * DAY);
+    const when = nextDue(a.due, d => (a.paidUntil || 0) >= d || (!!a.inst && pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY)) ||
+      (!a.inst && a.stmtAmt && Math.abs(d - (a.stmtAt || 0)) < 40 * DAY && inWin(d).reduce((s, t) => s + t.amt, 0) >= a.stmtAmt - 0.01));
+    let amt = left;
+    if (a.inst && a.inst.amt) amt = Math.min(a.inst.amt, left);
+    else if (a.stmtAmt && a.stmtAt && when - a.stmtAt < 40 * DAY) amt = Math.min(a.stmtAmt, left);
+    out.push({ id: "acc:" + a.id, kind: "loan", acc: a, when, amt, name: a.name, sub: a.inst ? instText(a, b[a.id]) : (a.stmtAmt ? "Statement" : "Full balance") });
+  });
+  (st().recurring || []).forEach(r => {
+    const pays = txs().filter(t => t.kind === "exp" && t.cat === r.cat && Math.abs(t.amt - r.amt) < 1.01).map(t => t.t);
+    const when = nextDue(r.day, d => pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY));
+    out.push({ id: "rec:" + r.id, kind: "rec", rec: r, when, amt: +r.amt, name: r.name, sub: catOf(r.cat).name + " · " + accName(r.acc) });
+  });
+  return out.sort((x, y) => x.when - y.when);
+}
+function instText(a, bal) {
+  const left = -bal, n = a.inst.n, paid = Math.max(0, n - Math.ceil(left / a.inst.amt - 0.001));
+  return paid + " of " + n + " paid · " + money(left) + " left";
+}
+
+// ---------- quick add ----------
+let qaEdit = null, qaInbox = null;
+function ctx() { return { accs: accs(true), cats: st().cats, lastAcc: st().lastAcc, history: txs().slice(0, 600) }; }
+function openQA(text, editTx, inboxIds) {
+  qaEdit = editTx || null; qaInbox = inboxIds || null;
+  $("#qa").classList.add("on");
+  const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+  $("#qhelp").innerHTML = (editTx ? "<b>Editing.</b> " : "") +
+    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
+    "<br><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
+  preview();
+}
+function closeQA() { $("#qin").blur(); $("#qa").classList.remove("on"); qaEdit = qaInbox = null; }
+function preview() {
+  const r = P.parse($("#qin").value, ctx());
+  const k = { exp: "Expense", inc: "Income", xfer: "Transfer" }[r.kind];
+  const parts = [];
+  if (r.amt == null) parts.push("<span class='chip warn'>amount?</span>");
+  else parts.push(`<span class="chip">${k}</span><span class="chip num">${money(r.amt)}</span>`);
+  if (r.kind === "xfer") parts.push(`<span class="chip">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>`);
+  else { parts.push(`<span class="chip">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
+  if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
+  parts.push(`<span class="chip">${r.t ? fmtDay(r.t) : qaEdit ? fmtDay(qaEdit.t) : "Today"}</span>`);
+  if (r.note) parts.push(`<span class="chip muted">“${esc(r.note)}”</span>`);
+  $("#qprev").innerHTML = parts.join("");
+  return r;
+}
+function saveQA(again) {
+  const r = preview();
+  if (r.amt == null || !r.acc || (r.kind === "xfer" && !r.to)) { $("#qin").focus(); return toast("Kulang pa: " + (r.amt == null ? "amount" : "account")); }
+  let t = r.t;
+  if (qaEdit) { if (!t) t = qaEdit.t; else { const o = new Date(qaEdit.t), n = new Date(t); n.setHours(o.getHours(), o.getMinutes()); t = n.getTime(); } }
+  else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
+  const tx = { id: qaEdit ? qaEdit.id : uid(), t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
+    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now() };
+  if (qaInbox) tx.ext = qaInbox.join(",");
+  const ops = [{ kind: "tx", id: tx.id, next: tx }];
+  (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
+  changeMany(ops, (qaEdit ? "Updated " : "Saved ") + money(tx.amt) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
+  if (!qaEdit && LIQUID.includes((D.acc[r.acc] || {}).type)) Store.put("state", { lastAcc: r.acc });
+  if (again && !qaEdit) { $("#qin").value = ""; preview(); } else closeQA();
+}
+// a transaction as the one-line text quick add understands
+function txText(t) {
+  const al = id => P.aliasesOf(D.acc[id] || { name: "?" })[0];
+  const date = fmtDay(t.t).toLowerCase().replace(",", "");
+  const fee = t.fee ? " fee " + t.fee : "";
+  if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${t.amt}${fee}${t.note ? " " + t.note : ""} ${date}`;
+  const cat = "#" + t.cat.split(/[ &]/)[0].toLowerCase();
+  return `${t.kind === "inc" ? "+" : ""}${t.amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${fee} ${date}`;
+}
+
+// ---------- gmail review ----------
+function reviewItems() {
+  const items = Object.values(D.inbox).filter(i => i.status !== "skip").sort((a, b) => b.t - a.t);
+  const used = new Set(), out = [];
+  const bankAcc = bank => accs(true).find(a => a.bank === bank && a.type !== "loan" && a.type !== "invest") || accs(true).find(a => a.bank === bank);
+  items.forEach(i => {
+    if (used.has(i.id)) return; used.add(i.id);
+    const row = { ids: [i.id], t: i.t, item: i };
+    if (i.dir === "stmt") { row.stmt = true; row.acc = bankAcc(i.bank); row.text = `Statement: ${money(i.amt)} due`; out.push(row); return; }
+    const from = bankAcc(i.bank);
+    // a transfer between my own accounts shows up as one "out" and one "in" email with the same amount
+    const pair = items.find(j => !used.has(j.id) && j.dir !== i.dir && j.dir !== "stmt" && Math.abs(j.amt - i.amt) < 0.01 && Math.abs(j.t - i.t) < 3 * 3600e3 && j.bank !== i.bank);
+    let text;
+    if (pair) {
+      used.add(pair.id); row.ids.push(pair.id);
+      const out1 = i.dir === "out" ? i : pair, in1 = i.dir === "out" ? pair : i;
+      const a = bankAcc(out1.bank), b2 = bankAcc(in1.bank);
+      text = `${al(a)} > ${al(b2)} ${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
+      row.desc = `${accName(a && a.id)} → ${accName(b2 && b2.id)}`;
+    } else if (i.dir === "out") {
+      const loan = accs(true).find(a => a.type === "loan" && a.inst && Math.abs(a.inst.amt - i.amt) < 0.01);
+      if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
+      else { const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${i.amt} ${m} ${al(from)}${i.fee ? " fee " + i.fee : ""}`; row.desc = m || i.subj; }
+    } else { const m = P.cleanMerchant(i.party || ""); text = `+${i.amt} ${m} ${al(from)}`; row.desc = "From " + (m || "?"); }
+    row.text = text + " " + fmtDay(i.t).toLowerCase().replace(",", "");
+    row.parsed = P.parse(row.text, ctx());
+    // already logged by hand? same amount, same account, within 2 days
+    row.dup = txs().find(t => !t.ext && Math.abs(t.amt - i.amt) < 0.01 && Math.abs(t.t - i.t) < 2 * DAY && (t.acc === row.parsed.acc || t.to === row.parsed.acc));
+    out.push(row);
+  });
+  return out;
+}
+const al = a => a ? P.aliasesOf(a)[0] : "?";
+function acceptReview(row) {
+  if (row.stmt) {
+    if (!row.acc) return toast("Walang account na naka-link sa bank na ito");
+    changeMany([{ kind: "acc", id: row.acc.id, next: Object.assign({}, row.acc, { stmtAmt: row.item.amt, stmtAt: row.item.t }) },
+      ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Statement saved: " + money(row.item.amt));
+    return;
+  }
+  if (row.dup) {
+    changeMany([{ kind: "tx", id: row.dup.id, next: Object.assign({}, row.dup, { ext: row.ids.join(",") }) },
+      ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Linked to your entry");
+    return;
+  }
+  const r = row.parsed;
+  if (!r.acc || r.amt == null) return openQA(row.text, null, row.ids);
+  const tx = { id: uid(), t: row.t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
+    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "gmail", ext: row.ids.join(","), c: Date.now() };
+  changeMany([{ kind: "tx", id: tx.id, next: tx }, ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Added " + money(tx.amt));
+}
+function skipReview(row) { changeMany(row.ids.map(id => ({ kind: "inbox", id, next: Object.assign({}, D.inbox[id], { status: "skip" }) })), "Skipped"); }
+
+let syncing = false;
+async function syncGmail(manual) {
+  const g = st().gmail || {};
+  if (!g.url || !g.key) { if (manual) openSettings(); return; }
+  if (syncing || !navigator.onLine) return; syncing = true;
+  try {
+    const since = Math.max((g.last || 0) - 2 * DAY, Date.now() - 30 * DAY);
+    const res = await fetch(g.url + "?key=" + encodeURIComponent(g.key) + "&since=" + since);
+    const j = await res.json();
+    if (j.error) throw new Error(j.error);
+    const known = new Set(Object.keys(D.inbox));
+    txs().forEach(t => (t.ext || "").split(",").forEach(x => x && known.add(x)));
+    const fresh = (j.items || []).filter(i => !known.has(i.id)).map(i => Object.assign(i, { status: "new" }));
+    if (fresh.length) await Store.bulk("inbox", fresh);
+    Store.put("state", { gmail: Object.assign({}, g, { last: Date.now() }) });
+    if (manual) toast(fresh.length ? fresh.length + " new from Gmail" : "Walang bago sa Gmail");
+  } catch (e) { if (manual) toast("Gmail sync failed: " + e.message); }
+  syncing = false;
+}
+
+// ---------- views ----------
+const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", "Accounts", "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
+let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null;
+function go(v) { view = v; sel = 0; if (v !== "activity") accFilter = null; render(); window.scrollTo(0, 0); }
+let pending = false;
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
+
+function render() {
+  if ($("#app").hidden) return;
+  const nRev = reviewItems().length;
+  $("#nav").innerHTML = `<div class="brand">Pera</div>` + VIEWS.map(([k, l, i], n) =>
+    `<button data-go="${k}" class="${view === k ? "on" : ""}"><span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
+    `<div class="sp"></div><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
+  rows = [];
+  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review })[view === "upcoming" ? "upcomingView" : view]();
+  if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
+  markSel(false);
+}
+function markSel(scroll) {
+  document.querySelectorAll("[data-row]").forEach(el => el.classList.toggle("sel", +el.dataset.row === sel));
+  if (scroll) { const el = document.querySelector(`[data-row="${sel}"]`); if (el) el.scrollIntoView({ block: "nearest" }); }
+}
+function txRow(t, b) {
+  const i = rows.push({ type: "tx", tx: t }) - 1;
+  const c = catOf(t.cat), x = t.kind === "xfer";
+  const sign = t.kind === "inc" ? 1 : t.kind === "exp" ? -1 : t.kind === "adj" ? Math.sign(t.amt) : 0;
+  const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
+  const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}`;
+  return `<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
+    <div class="main"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
+    <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`;
+}
+function txList(list, limit) {
+  if (!list.length) return `<div class="list"><div class="empty">Wala pa. Press <kbd>N</kbd> to add.</div></div>`;
+  let h = "", last = "";
+  list.slice(0, limit || 400).forEach(t => { const k = dayKey(t.t); if (k !== last) { h += `<div class="day">${fmtDay(t.t)}${k === dayKey(Date.now()) ? " · Today" : ""}</div>`; last = k; } h += txRow(t); });
+  return `<div class="list">${h}</div>`;
+}
+function home() {
+  const w = netWorth(), ms = monthStats(monthKey(Date.now())), up = upcoming().filter(u => u.when < Date.now() + 31 * DAY);
+  const due = up.reduce((s, u) => s + u.amt, 0), nRev = reviewItems().length;
+  const bud = st().budgets || {}, budTotal = Object.values(bud).reduce((s, v) => s + (+v || 0), 0);
+  const hasMac = accs().some(a => a.inNet === false);
+  let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
+  <div class="grid">
+    <div class="card"><div class="lbl">Net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">With MacBook: ${money(w.all)}</div>` : ""}</div>
+    <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div><div class="small muted">Pwedeng gastusin ngayon</div></div>
+    <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div><div class="small ${due > w.liquid ? "neg" : "muted"}">${due > w.liquid ? "Kulang ng " + money(due - w.liquid) : up.length + " payment" + (up.length === 1 ? "" : "s")}</div></div>
+    <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div><div class="small muted">spent · ${money(ms.inc)} in${budTotal ? ` · ${money(budTotal - ms.exp)} budget left` : ""}</div></div>
+  </div>`;
+  if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">Bank emails na hindi pa naka-log</div></div><kbd>R</kbd></div></div>`;
+  if (up.length) { h += `<h2>Coming up</h2><div class="list">`; up.slice(0, 4).forEach(u => h += upRow(u)); h += `</div>`; }
+  h += `<h2>Recent</h2>` + txList(txs(), 8);
+  return h;
+}
+function upRow(u) {
+  const i = rows.push({ type: "up", up: u }) - 1, days = Math.round((startOfDay(u.when) - startOfDay(Date.now())) / DAY);
+  const when = days < 0 ? `<span class="neg">${-days}d overdue</span>` : days === 0 ? `<span class="neg">Today</span>` : days <= 3 ? `<span style="color:var(--amber)">in ${days}d</span>` : `in ${days}d`;
+  return `<div class="row" data-row="${i}">${u.kind === "loan" ? accIcon(u.acc) : `<div class="ico">🔁</div>`}<div class="main"><div class="t">${esc(u.name)}</div><div class="s">${fmtDay(u.when)} · ${esc(u.sub)}</div></div>
+    <div class="amt num">${money(u.amt)}<div class="s">${when}</div></div></div>`;
+}
+function activity() {
+  let list = txs().filter(t => monthKey(t.t) === month);
+  if (accFilter) list = txs().filter(t => t.acc === accFilter || t.to === accFilter);
+  if (search) { const q = search.toLowerCase(); list = txs().filter(t => (t.note + " " + t.cat + " " + accName(t.acc) + " " + accName(t.to) + " " + t.amt).toLowerCase().includes(q)); }
+  const [y, m] = month.split("-").map(Number), ms = monthStats(month);
+  return `<h1>${accFilter ? esc(accName(accFilter)) : search ? "Search" : MON[m - 1] + " " + y}<span class="sp"></span>
+    ${accFilter || search ? `<button data-act="clearfilter">Clear <kbd>Esc</kbd></button>` : `<button data-act="prevm">‹ <kbd>[</kbd></button><button data-act="nextm"><kbd>]</kbd> ›</button>`}</h1>
+    <input id="search" placeholder="Search  ( / )" value="${esc(search)}" style="margin-bottom:12px">
+    ${!accFilter && !search ? `<p class="muted small">${money(ms.inc)} in · ${money(ms.exp)} out · ${list.length} entries</p>` : ""}
+    ${txList(list)}
+    <p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> undo</p>`;
+}
+function accounts() {
+  const b = balances(); let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>`;
+  const w = netWorth();
+  h += `<p class="muted">Net worth <b class="num">${money(w.net)}</b> · counts every account marked “in net worth”.</p>`;
+  Object.keys(TYPES).forEach(ty => {
+    const list = accs(true).filter(a => a.type === ty && (!a.hidden || ty === "archive")); if (!list.length) return;
+    const tot = list.reduce((s, a) => s + b[a.id], 0);
+    h += `<h2>${TYPES[ty]} <span class="num" style="float:right">${money(tot)}</span></h2><div class="list">`;
+    list.forEach(a => {
+      const i = rows.push({ type: "acc", acc: a }) - 1;
+      let sub = [];
+      if (a.inst) sub.push(instText(a, b[a.id])); if (a.limit) sub.push("Limit " + money(a.limit));
+      if (a.due) sub.push("Due every " + a.due + ordinal(a.due)); if (a.inNet === false) sub.push("not in net worth");
+      h += `<div class="row" data-row="${i}">${accIcon(a)}<div class="main"><div class="t">${esc(a.name)}</div><div class="s">${esc(sub.join(" · ") || TYPES[a.type])}</div></div>
+        <div class="amt num ${b[a.id] < 0 ? "neg" : ""}">${money(b[a.id])}</div></div>`;
+    });
+    h += `</div>`;
+  });
+  return h + `<p class="hint kbonly"><kbd>Enter</kbd> see entries · <kbd>B</kbd> set real balance · <kbd>E</kbd> edit account</p>`;
+}
+const ordinal = n => (n % 10 === 1 && n !== 11) ? "st" : (n % 10 === 2 && n !== 12) ? "nd" : (n % 10 === 3 && n !== 13) ? "rd" : "th";
+function upcomingView() {
+  const up = upcoming();
+  let h = `<h1>Upcoming<span class="sp"></span><button data-act="newrec">+ Bill</button></h1>`;
+  h += up.length ? `<div class="list">${up.map(upRow).join("")}</div>` : `<div class="list"><div class="empty">Walang bayarin. Set a due day on a loan, or add a bill.</div></div>`;
+  const tot = up.filter(u => u.when < Date.now() + 31 * DAY).reduce((s, u) => s + u.amt, 0);
+  return h + `<p class="muted">Next 30 days: <b class="num">${money(tot)}</b></p><p class="hint kbonly"><kbd>P</kbd> mark paid · <kbd>E</kbd> edit · <kbd>⌫</kbd> remove bill</p>`;
+}
+function budget() {
+  const mk = monthKey(Date.now()), ms = monthStats(mk), bud = st().budgets || {};
+  const cats = st().cats.filter(c => c.type === "exp" && !c.x);
+  const tot = Object.values(bud).reduce((s, v) => s + (+v || 0), 0);
+  let h = `<h1>Budget · ${MON[new Date().getMonth()]}</h1>`;
+  h += `<div class="card"><div class="lbl">Spent / budget</div><div class="big num">${money(ms.exp)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : "no limits yet"}</span></div>${tot ? bar(ms.exp, tot) : ""}</div><h2>Per category</h2><div class="list">`;
+  cats.forEach(c => {
+    const i = rows.push({ type: "bud", cat: c }) - 1, sp = ms.byCat[c.name] || 0, lim = +bud[c.name] || 0;
+    h += `<div class="row" data-row="${i}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t">${esc(c.name)}</div>${lim ? bar(sp, lim) : `<div class="s">No limit</div>`}</div>
+      <div class="amt num">${money(sp)}<div class="s">${lim ? (sp > lim ? `<span class="neg">${money(sp - lim)} over</span>` : money(lim - sp) + " left") : ""}</div></div></div>`;
+  });
+  return h + `</div><p class="hint kbonly"><kbd>E</kbd> set limit · <kbd>Enter</kbd> see entries</p>`;
+}
+const bar = (v, max) => { const p = Math.min(100, v / max * 100); return `<div class="bar"><i class="${v > max ? "over" : p > 80 ? "warn" : ""}" style="width:${p}%"></i></div>`; };
+function insights() {
+  const months = [...new Set(txs().filter(counts).map(t => monthKey(t.t)))].sort().slice(-12);
+  if (!months.includes(month) && months.length) month = months[months.length - 1];
+  const stats = months.map(m => [m, monthStats(m)]);
+  const max = Math.max(1, ...stats.map(([, s]) => Math.max(s.inc, s.exp)));
+  const W = 640, H = 180, bw = W / Math.max(months.length, 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H + 20}" style="width:100%;height:auto">`;
+  stats.forEach(([m, s], i) => {
+    const x = i * bw, hi = s.inc / max * H, he = s.exp / max * H, on = m === month;
+    svg += `<g data-month="${m}" style="cursor:pointer;opacity:${on ? 1 : .55}"><rect x="${x}" y="0" width="${bw}" height="${H + 20}" fill="transparent"/>
+      <rect x="${x + bw * .18}" y="${H - hi}" width="${bw * .3}" height="${hi}" rx="3" fill="var(--acc)"/><rect x="${x + bw * .52}" y="${H - he}" width="${bw * .3}" height="${he}" rx="3" fill="var(--red)"/>
+      <text x="${x + bw / 2}" y="${H + 15}" text-anchor="middle">${MON[+m.slice(5) - 1]}</text></g>`;
+  });
+  svg += `</svg>`;
+  const s = monthStats(month), cats = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
+  let h = `<h1>Insights</h1><div class="card">${svg}<div class="small muted"><span class="pos">■</span> in · <span class="neg">■</span> out · click a month or <kbd>[</kbd> <kbd>]</kbd></div></div>`;
+  const [y, m] = month.split("-").map(Number);
+  h += `<h2>${MON[m - 1]} ${y}: ${money(s.inc)} in · ${money(s.exp)} out · ${money(s.inc - s.exp, true)}</h2><div class="list">`;
+  cats.forEach(([c, v]) => { const i = rows.push({ type: "cat", cat: c }) - 1;
+    h += `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t">${esc(c)}</div>${bar(v, cats[0][1])}</div><div class="amt num">${money(v)}<div class="s">${Math.round(v / s.exp * 100)}%</div></div></div>`; });
+  if (!cats.length) h += `<div class="empty">No expenses this month</div>`;
+  return h + `</div>`;
+}
+function review() {
+  const list = reviewItems(), g = st().gmail || {};
+  let h = `<h1>Review<span class="sp"></span><button data-act="gmail">Check Gmail now</button></h1>`;
+  if (!g.url) h += `<div class="card">Gmail isn't connected yet. Open <button class="link" data-act="settings">Settings</button> and paste the script link and key.</div>`;
+  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}</p>`;
+  if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
+  h += `<div class="list">`;
+  list.forEach(r => {
+    const i = rows.push({ type: "rev", rev: r }) - 1, p = r.parsed;
+    const chips = r.stmt ? `<span class="chip">${esc(r.acc ? r.acc.name : "?")}</span>` : r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat || "")} · ${fmtDay(r.dup.t)}</span>` :
+      p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
+      `<span class="chip">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip">${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
+    const amt = r.stmt ? r.item.amt : p.amt;
+    h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}</div></div>
+      <div class="amt num ${!r.stmt && p.kind === "inc" ? "pos" : ""}">${money(amt)}</div></div>`;
+  });
+  return h + `</div><p class="hint"><kbd>Enter</kbd> ${list.some(r => r.dup) ? "add / link" : "add"} · <kbd>E</kbd> edit first · <kbd>X</kbd> skip · <kbd>A</kbd> add all</p>`;
+}
+
+// ---------- modals ----------
+function modal(html, onSubmit) {
+  $("#mbody").innerHTML = html; $("#modal").classList.add("on");
+  const f = $("#mbody").querySelector("input,select"); if (f) { f.focus(); if (f.select) f.select(); }
+  $("#mbody").onsubmit = e => { e.preventDefault(); if (onSubmit(new FormData(e.target)) !== false) closeModal(); };
+}
+function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on"); $("#mbody").innerHTML = ""; }
+function setBalance(a) {
+  const b = balances()[a.id];
+  modal(`<form><h1>${esc(a.name)}</h1><p class="muted">Pera says <b class="num">${money(b)}</b>. Type what the app/bank shows; the difference is saved as an adjustment.</p>
+    <div class="field"><label>Real balance</label><input name="v" inputmode="decimal" value="${b}"></div><div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const v = P.num(fd.get("v")); if (v == null) return false;
+    const d = Math.round((v - b) * 100) / 100; if (!d) return;
+    const tx = { id: uid(), t: Date.now(), kind: "adj", amt: d, acc: a.id, note: "Balance check", src: "manual", c: Date.now() };
+    change("tx", tx.id, tx, "Adjusted " + money(d, true));
+  });
+}
+function editAcc(a) {
+  const isNew = !a; a = a || { id: uid(), name: "", type: "wallet", order: 50 };
+  const al = (a.alias || []).join(" "), inst = a.inst || {};
+  modal(`<form><h1>${isNew ? "New account" : "Edit account"}</h1>
+    <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(a.name)}" required></div>
+    <div class="field"><label>Type</label><select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+    <div class="split"><div class="field"><label>Short names for quick add (space-separated)</label><input name="alias" value="${esc(al)}" placeholder="gcash gc"></div>
+    <div class="field"><label>Bank (for Gmail)</label><select name="bank"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
+    <div class="split"><div class="field"><label>Due day (1–31, loans)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
+    <div class="field"><label>Credit limit</label><input name="limit" inputmode="decimal" value="${a.limit || ""}"></div></div>
+    <div class="split"><div class="field"><label>Installment per month</label><input name="iamt" inputmode="decimal" value="${inst.amt || ""}"></div>
+    <div class="field"><label>Number of months</label><input name="in" inputmode="numeric" value="${inst.n || ""}"></div></div>
+    ${isNew ? `<div class="field"><label>Starting balance (negative for a loan)</label><input name="open" inputmode="decimal" value="0"></div>` : ""}
+    <div class="field"><label><input type="checkbox" name="net" ${a.inNet !== false ? "checked" : ""} style="width:auto"> Count in net worth</label></div>
+    <div class="btns">${isNew ? "" : `<button type="button" data-act="hideacc" data-id="${a.id}" style="margin-right:auto">${a.hidden ? "Unhide" : "Hide"}</button>`}<button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const n = Object.assign({}, a, { name: fd.get("name").trim(), type: fd.get("type"), alias: fd.get("alias").toLowerCase().split(/\s+/).filter(Boolean),
+      bank: fd.get("bank") || null, due: +fd.get("due") || null, limit: P.num(fd.get("limit")) || null, inNet: !!fd.get("net") });
+    const ia = P.num(fd.get("iamt")), inn = +fd.get("in"); n.inst = ia && inn ? { amt: ia, n: inn } : null;
+    const ops = [{ kind: "acc", id: n.id, next: n }];
+    const open = isNew ? P.num(fd.get("open")) : 0;
+    if (open) { const t = { id: uid(), t: Date.now(), kind: "adj", amt: open, acc: n.id, note: "Opening balance", src: "manual", c: Date.now() }; ops.push({ kind: "tx", id: t.id, next: t }); }
+    changeMany(ops, "Saved " + n.name);
+  });
+}
+function editRec(r) {
+  const isNew = !r; r = r || { id: uid(), name: "", amt: "", day: "", acc: st().lastAcc, cat: "Bills & subs" };
+  const cats = st().cats.filter(c => c.type === "exp");
+  modal(`<form><h1>${isNew ? "New bill" : "Edit bill"}</h1>
+    <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(r.name)}" placeholder="iCloud" required></div><div class="field"><label>Amount</label><input name="amt" inputmode="decimal" value="${r.amt}" required></div></div>
+    <div class="split"><div class="field"><label>Day of month</label><input name="day" inputmode="numeric" value="${r.day}" required></div>
+    <div class="field"><label>Category</label><select name="cat">${cats.map(c => `<option ${c.name === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Paid from</label><select name="acc">${accs().map(a => `<option value="${a.id}" ${a.id === r.acc ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+    <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const n = { id: r.id, name: fd.get("name").trim(), amt: P.num(fd.get("amt")), day: +fd.get("day"), cat: fd.get("cat"), acc: fd.get("acc") };
+    if (!n.amt || !n.day) return false;
+    const list = (st().recurring || []).filter(x => x.id !== n.id).concat(n);
+    change("state", null, { recurring: list }, "Saved " + n.name);
+  });
+}
+function setLimit(c) {
+  const cur = (st().budgets || {})[c.name] || "";
+  modal(`<form><h1>${esc(c.icon)} ${esc(c.name)}</h1><div class="field"><label>Monthly limit (blank = none)</label><input name="v" inputmode="decimal" value="${cur}"></div>
+    <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const b = Object.assign({}, st().budgets); const v = P.num(fd.get("v")); if (v) b[c.name] = v; else delete b[c.name];
+    change("state", null, { budgets: b }, "Budget saved");
+  });
+}
+function openSettings() {
+  const g = st().gmail || {};
+  modal(`<form><h1>Settings</h1>
+    <h2>Gmail auto-log</h2><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
+    <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
+      <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button></div>
+    <input type="file" id="ifile" accept=".json,application/json" hidden>
+    <p class="small muted">${mode === "db" ? "Signed in · syncs to your account, works offline" : "Demo mode · saved in this browser only"} · v${VERSION}</p>
+    <div class="btns"><button type="button" data-act="signout" style="margin-right:auto">${mode === "db" ? "Sign out" : "Leave demo"}</button><button type="button" data-act="close">Close</button><button class="pri">Save</button></div></form>`, fd => {
+    Store.put("state", { gmail: Object.assign({}, g, { url: fd.get("url").trim(), key: fd.get("key").trim() }) });
+    toast("Saved"); setTimeout(() => syncGmail(true), 300);
+  });
+}
+function help() {
+  modal(`<form><h1>Shortcuts</h1><div class="small" style="line-height:2">
+    <kbd>N</kbd> or <kbd>⌘K</kbd> add · <kbd>+</kbd> add income · <kbd>1</kbd>–<kbd>7</kbd> pages · <kbd>R</kbd> review Gmail · <kbd>/</kbd> search · <kbd>,</kbd> settings<br>
+    <kbd>J</kbd> <kbd>K</kbd> or arrows move · <kbd>Enter</kbd> open · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> or <kbd>U</kbd> undo<br>
+    Accounts: <kbd>B</kbd> set real balance · Upcoming: <kbd>P</kbd> paid · Review: <kbd>Enter</kbd> add, <kbd>X</kbd> skip, <kbd>A</kbd> add all · Activity: <kbd>[</kbd> <kbd>]</kbd> month</div>
+    <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
+    <div class="btns"><button class="pri">Got it</button></div></form>`, () => {});
+}
+function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function importFile(file) {
+  const j = JSON.parse(await file.text());
+  if (!j.accounts && !j.acc) return toast("Hindi Pera import file");
+  const accList = j.accounts || Object.values(j.acc), txList = j.transactions || Object.values(j.tx || {});
+  if (!confirm(`Import ${accList.length} accounts and ${txList.length} entries? Same IDs get replaced, nothing else is removed.`)) return;
+  await Store.bulk("acc", accList); await Store.bulk("tx", txList);
+  if (j.state) Store.put("state", j.state);
+  closeModal(); toast(`Imported ${txList.length} entries`); go("home");
+}
+function hqSnapshot() {
+  const w = netWorth(), d = dayKey(Date.now());
+  let s = `## ${d} — Pera balances\n\n| Account | Type | Balance |\n| --- | --- | ---: |\n`;
+  accs().forEach(a => s += `| ${a.name} | ${TYPES[a.type]}${a.inNet === false ? " (not in net worth)" : ""} | ${w.b[a.id].toLocaleString("en-PH", { minimumFractionDigits: 2 })} |\n`);
+  s += `| **Net worth** | | **${w.net.toLocaleString("en-PH", { minimumFractionDigits: 2 })}** |\n\n- With MacBook (asset minus loan): ${money(w.all)}\n- Due next 30 days: ${money(upcoming().filter(u => u.when < Date.now() + 31 * DAY).reduce((x, u) => x + u.amt, 0))}\n`;
+  return s;
+}
+
+// ---------- toast ----------
+let tt = null;
+function toast(msg, canUndo) { $("#tmsg").textContent = msg; $("#tundo").hidden = !canUndo; $("#toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => $("#toast").classList.remove("on"), 4000); }
+
+// ---------- actions on the selected row ----------
+function act(key) {
+  const r = rows[sel]; if (!r) return;
+  if (r.type === "tx") {
+    if (key === "open" || key === "edit") { if (r.tx.kind === "adj") return toast("Adjustments: delete and set the balance again"); openQA(txText(r.tx), r.tx); }
+    if (key === "del") change("tx", r.tx.id, null, "Deleted " + money(r.tx.amt));
+  } else if (r.type === "acc") {
+    if (key === "open") { accFilter = r.acc.id; view = "activity"; sel = 0; render(); }
+    if (key === "edit") editAcc(r.acc);
+    if (key === "bal") setBalance(r.acc);
+  } else if (r.type === "up") {
+    const u = r.up;
+    if (key === "paid" || key === "open") {
+      if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${u.amt} from ${al(D.acc[st().lastAcc]) || ""}`.trim());
+      else { const t = { id: uid(), t: Date.now(), kind: "exp", amt: u.rec.amt, fee: 0, acc: u.rec.acc, cat: u.rec.cat, note: u.rec.name, src: "manual", c: Date.now() }; change("tx", t.id, t, "Paid " + u.rec.name); }
+    }
+    if (key === "edit") u.kind === "loan" ? editAcc(u.acc) : editRec(u.rec);
+    if (key === "del" && u.kind === "rec") change("state", null, { recurring: st().recurring.filter(x => x.id !== u.rec.id) }, "Removed " + u.rec.name);
+  } else if (r.type === "bud") {
+    if (key === "edit") setLimit(r.cat);
+    if (key === "open") { search = r.cat.name; view = "activity"; sel = 0; render(); }
+  } else if (r.type === "cat") { if (key === "open") { search = r.cat; view = "activity"; sel = 0; render(); } }
+  else if (r.type === "rev") {
+    if (key === "open") acceptReview(r.rev);
+    if (key === "edit") openQA(r.rev.text, null, r.rev.ids);
+    if (key === "del" || key === "skip") skipReview(r.rev);
+  }
+}
+
+// ---------- keyboard ----------
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if (!$("#app") || $("#app").hidden) return;
+  if ($("#qa").classList.contains("on")) {
+    if (e.key === "Escape") { e.preventDefault(); closeQA(); }
+    if (e.key === "Enter") { e.preventDefault(); saveQA(e.shiftKey); }
+    return;
+  }
+  if ($("#modal").classList.contains("on")) { if (e.key === "Escape") { e.preventDefault(); closeModal(); } return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return openQA(""); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); return undo(); }
+  if (typing) {
+    if (e.key === "Escape" || (e.key === "Enter" && document.activeElement.id === "search")) { document.activeElement.blur(); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  const n = "1234567".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
+  const map = { n: () => openQA(""), "+": () => openQA("+"), "=": () => openQA("+"), r: () => go("review"), ",": openSettings, "?": help, u: undo,
+    "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
+    j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
+    k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
+    Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), p: () => act("paid"), x: () => act("skip"),
+    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
+    "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
+    Escape: () => { if (accFilter || search) { accFilter = null; search = ""; render(); } } };
+  if (map[k]) { e.preventDefault(); map[k](); }
+});
+function shiftMonth(d) { if (view !== "activity" && view !== "insights") return; const [y, m] = month.split("-").map(Number); const t = new Date(y, m - 1 + d, 1); month = monthKey(t.getTime()); sel = 0; render(); }
+$("#qin").addEventListener("input", preview);
+$("#qa").addEventListener("mousedown", e => { if (e.target.id === "qa") closeQA(); });
+$("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
+$("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
+$("#fab").onclick = () => openQA("");
+document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
+  const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
+  const row = e.target.closest("[data-row]");
+  if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const x = a.dataset.act;
+  if (x === "add") openQA(""); else if (x === "settings") openSettings(); else if (x === "help") help(); else if (x === "close") closeModal();
+  else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
+  else if (x === "prevm") shiftMonth(-1); else if (x === "nextm") shiftMonth(1);
+  else if (x === "clearfilter") { accFilter = null; search = ""; render(); }
+  else if (x === "hideacc") { const ac = D.acc[a.dataset.id]; change("acc", ac.id, Object.assign({}, ac, { hidden: !ac.hidden }), ac.hidden ? "Unhidden" : "Hidden"); closeModal(); }
+  else if (x === "import") { $("#ifile").onchange = ev => ev.target.files[0] && importFile(ev.target.files[0]).catch(err => toast("Import failed: " + err.message)); $("#ifile").click(); }
+  else if (x === "export") download("pera-backup-" + dayKey(Date.now()) + ".json", JSON.stringify({ version: VERSION, accounts: Object.values(D.acc), transactions: Object.values(D.tx), state: D.state }, null, 1), "application/json");
+  else if (x === "csv") download("pera-" + dayKey(Date.now()) + ".csv", P.toCSV(txs(), id => accName(id)), "text/csv");
+  else if (x === "hq") { navigator.clipboard.writeText(hqSnapshot()).then(() => toast("Copied. Paste into finance-log.md")); }
+  else if (x === "signout") { if (mode === "db") auth.signOut().then(() => location.reload()); else { localStorage.removeItem("pera-demo"); localStorage.removeItem("pera-mode"); location.reload(); } }
+});
+
+// ---------- start ----------
+function startApp() {
+  $("#login").hidden = true; $("#app").hidden = false; render();
+  setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
+  window.addEventListener("online", () => syncGmail(false));
+}
+function startDemo() { mode = "local"; localStorage.setItem("pera-mode", "demo"); Store.loadLocal(); startApp(); }
+function startDb(user) {
+  mode = "db"; root = "users/" + user.uid;
+  let first = 0;
+  const ready = () => { if (++first === 4) startApp(); else schedule(); };
+  const listen = (kind) => db.collection(root + "/" + COL[kind]).onSnapshot(s => {
+    s.docChanges().forEach(c => { if (c.type === "removed") delete D[kind][c.doc.id]; else D[kind][c.doc.id] = c.doc.data(); });
+    if (first < 4 && !listen[kind]) { listen[kind] = 1; ready(); } else schedule();
+  }, () => { if (!listen[kind]) { listen[kind] = 1; ready(); } });
+  ["acc", "tx", "inbox"].forEach(listen);
+  db.doc(root + "/pera/state").onSnapshot(d => { D.state = d.exists ? d.data() : {}; if (!listen.state) { listen.state = 1; ready(); } else schedule(); }, () => { if (!listen.state) { listen.state = 1; ready(); } });
+}
+function showLogin(msg) { $("#app").hidden = true; $("#login").hidden = false; if (msg) { $("#lerr").textContent = msg; $("#lerr").hidden = false; } }
+$("#ldemo").onclick = startDemo;
+$("#lgo").onclick = () => {
+  if (!auth) return showLogin("Offline: sign in once with internet.");
+  auth.signInWithEmailAndPassword($("#lemail").value.trim(), $("#lpass").value).catch(err => showLogin(err.code === "auth/network-request-failed" ? "Walang internet." : "Mali ang email o password."));
+};
+$("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo").click(); });
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if (localStorage.getItem("pera-mode") === "demo" || /[?&]demo\b/.test(location.search)) startDemo();
+else if (!window.firebase) showLogin("Hindi ma-load ang sync. I-check ang internet tapos buksan ulit.");
+else {
+  firebase.initializeApp(FB_CONFIG); auth = firebase.auth(); db = firebase.firestore();
+  db.settings({ ignoreUndefinedProperties: true, merge: true });
+  db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  auth.onAuthStateChanged(u => { if (u) { if (mode !== "db") startDb(u); } else showLogin(); });
+}
+window.__pera = { D, Store, balances, upcoming, reviewItems, netWorth }; // for debugging in the console
+})();
+</script>
+</body>
+</html>
