@@ -12,7 +12,56 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!p.key || p.key !== PERA_KEY) return json({ error: "bad key" });
   const since = Math.max(+p.since || 0, Date.now() - 60 * 864e5);
-  return json({ items: readSince(since) });
+  return json({ items: readSince(since).concat(smsSince(since)) });
+}
+
+// ---------- SMS from the iPhone Shortcut ----------
+// The Shortcut (Message automation) POSTs {"key","from","text"}. Texts are kept in this script's own storage for 60 days.
+// One-time codes are refused and never stored.
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ error: "bad json" }); }
+  if (!b.key || b.key !== PERA_KEY) return json({ error: "bad key" });
+  if (Array.isArray(b.del)) { // remove saved texts by id
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { const props = PropertiesService.getScriptProperties(), list = JSON.parse(props.getProperty("sms") || "[]");
+      const left = list.filter(x => !b.del.includes(x.id)); props.setProperty("sms", JSON.stringify(left)); return json({ ok: true, removed: list.length - left.length }); }
+    finally { lock.releaseLock(); }
+  }
+  const text = String(b.text || "").slice(0, 1000), from = String(b.from || "").slice(0, 80);
+  if (!text) return json({ error: "no text" });
+  if (isCode(text)) return json({ ok: true, skipped: "code" });
+  if (b.test) return json({ ok: true, test: true, parsed: parseSms(from, text) }); // try a text without saving it
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const list = JSON.parse(props.getProperty("sms") || "[]").filter(x => x.t > Date.now() - 60 * 864e5).slice(-300);
+    const t = Date.now(), id = "sms-" + t.toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    list.push({ id, t, from, text });
+    props.setProperty("sms", JSON.stringify(list));
+    return json({ ok: true, id });
+  } finally { lock.releaseLock(); }
+}
+const isCode = s => /\b(OTP|one[- ]time|verification code|authentication code|PIN)\b/i.test(s) && !/(received|sent|paid)\s+(PHP|P|₱)/i.test(s);
+function smsSince(since) {
+  const list = JSON.parse(PropertiesService.getScriptProperties().getProperty("sms") || "[]");
+  return list.filter(x => x.t >= since).map(x => Object.assign({ id: x.id, t: x.t, subj: "SMS · " + x.from, raw: x.text }, parseSms(x.from, x.text)));
+}
+// Best guess for GCash / Maya / bank texts. Anything it can't read still shows in Review with the raw text.
+function parseSms(from, text) {
+  const s = String(text).replace(/\s+/g, " "), f = String(from).toLowerCase() + " " + s.toLowerCase().slice(0, 40);
+  const bank = /gcash/.test(f) ? "gcash" : /maya/.test(f) ? "maya" : /maribank|seabank/.test(f) ? "maribank" : /bpi/.test(f) ? "bpi" :
+    /metrobank/.test(f) ? "metrobank" : /cimb/.test(f) ? "cimb" : /shopee/.test(f) ? "spay" : "unknown";
+  const m = s.match(/(?:PHP|Php|P|₱)\s?([\d,]+(?:\.\d{1,2})?)/);
+  const amt = m ? num(m[1]) : null;
+  const balM = s.match(/(?:new|available|current)?\s*balance(?: is| of|:)?\s*(?:PHP|Php|P|₱)\s?([\d,]+(?:\.\d{1,2})?)/i);
+  // whichever comes first decides: "You have received ... sent by X" is money in
+  const iIn = s.search(/\b(received|natanggap|cash[- ]?in|credited|deposited|refunded)\b/i);
+  const iOut = s.search(/\b(sent|paid|payment|purchase[ds]?|debited|cash[- ]?out|withdrawn?|transferred|spent)\b/i);
+  const dir = iIn < 0 && iOut < 0 ? null : iIn < 0 ? "out" : iOut < 0 ? "in" : iIn < iOut ? "in" : "out";
+  const party = pick(/\b(?:from|to|at)\s+([A-Z0-9][A-Za-z0-9 .&'*-]{1,40}?)(?=\s+(?:with|on|w\/|via|using|ref|reference|\d{1,2}[-/])|[.,]|$)/, s);
+  if (!amt || !dir) return { dir: dir || "out", bank, amt: null, party: party || null };
+  return { dir, bank, amt, party: party || null, bal: balM ? num(balM[1]) : null };
 }
 
 function readSince(since) {
@@ -82,4 +131,4 @@ function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 // Run this once from the editor: it asks for Gmail read permission and shows what it would send to Pera.
 function testRun() { Logger.log(JSON.stringify(readSince(Date.now() - 7 * 864e5), null, 1)); }
 
-if (typeof module !== "undefined") module.exports = { parseMessage, toText };
+if (typeof module !== "undefined") module.exports = { parseMessage, toText, parseSms, isCode };

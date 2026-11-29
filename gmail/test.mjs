@@ -22,4 +22,17 @@ for (const [from, subj, html, want] of cases) {
   const ok = JSON.stringify(got) === JSON.stringify(want);
   if (!ok) fail++; console.log(ok ? "ok  " : "FAIL", subj, ok ? "" : "\n   got  " + JSON.stringify(got) + "\n   want " + JSON.stringify(want));
 }
+// SMS (formats are best guesses until real samples are checked)
+const { parseSms, isCode } = ctx.module.exports;
+const sms = [
+  ["GCash", "You have received PHP 500.00 of GCash from JUAN D. w/ MSG: hi. Your new balance is PHP 1,234.56. Ref. No. 1234567890123.", { dir: "in", bank: "gcash", amt: 500, party: "JUAN D", bal: 1234.56 }],
+  ["GCash", "You have paid P150.00 to SAMPLE STORE on 11-29-2026 07:05 PM. Your new balance is P1,084.56. Ref No. 99.", { dir: "out", bank: "gcash", amt: 150, party: "SAMPLE STORE", bal: 1084.56 }],
+  ["GCash", "You have sent PHP 200.00 to MARIA S. 09123456789 on 11-29-2026. Ref. No. 1.", { dir: "out", bank: "gcash", amt: 200, party: "MARIA S", bal: null }],
+  ["Maya", "You received ₱1,000.00 from Juan via InstaPay. Ref: 1", { dir: "in", bank: "maya", amt: 1000, party: "Juan", bal: null }],
+  ["GCash", "Hello! Your GCash promo is waiting", { dir: "out", bank: "gcash", amt: null, party: null }],
+];
+for (const [f, t, want] of sms) { const got = parseSms(f, t); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++;
+  console.log(ok ? "ok  " : "FAIL", "SMS", t.slice(0, 40), ok ? "" : "\n   got  " + JSON.stringify(got) + "\n   want " + JSON.stringify(want)); }
+for (const [t, want] of [["Your OTP is 123456. Do not share.", true], ["123456 is your GCash authentication code", true], ["You have paid P150.00 to STORE", false]]) {
+  const ok = isCode(t) === want; if (!ok) fail++; console.log(ok ? "ok  " : "FAIL", "code?", t); }
 process.exit(fail ? 1 : 0);

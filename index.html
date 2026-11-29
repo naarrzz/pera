@@ -137,7 +137,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.2.1";
+const VERSION = "0.3.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -363,7 +363,8 @@ function txText(t) {
 function reviewItems() {
   const items = Object.values(D.inbox).filter(i => i.status !== "skip").sort((a, b) => b.t - a.t);
   const used = new Set(), out = [];
-  const bankAcc = bank => accs(true).find(a => a.bank === bank && a.type !== "loan" && a.type !== "invest") || accs(true).find(a => a.bank === bank);
+  const bankAcc = bank => accs(true).find(a => a.bank === bank && a.type !== "loan" && a.type !== "invest") || accs(true).find(a => a.bank === bank) ||
+    accs(true).find(a => P.aliasesOf(a).includes(bank) && a.type !== "loan") || accs(true).find(a => P.aliasesOf(a).includes(bank));
   items.forEach(i => {
     if (used.has(i.id)) return; used.add(i.id);
     const row = { ids: [i.id], t: i.t, item: i };
@@ -378,6 +379,8 @@ function reviewItems() {
       const a = bankAcc(out1.bank), b2 = bankAcc(in1.bank);
       text = `${al(a)} > ${al(b2)} ${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
       row.desc = `${accName(a && a.id)} → ${accName(b2 && b2.id)}`;
+    } else if (i.amt == null && !i.fx) { // a text Pera couldn't read: show it, you type the amount
+      text = `${al(from)}`; row.desc = String(i.raw || i.subj || "").slice(0, 120); row.raw = true;
     } else if (i.amt == null) { // foreign-currency charge: the peso amount isn't in the email yet
       const m = P.cleanMerchant(i.merchant || i.party || ""), fxAmt = parseFloat(String(i.fx || "").split(" ")[1]) || 0;
       row.est = fxAmt ? Math.round(fxAmt * fxRate(i.fx) * 100) / 100 : null; row.fx = i.fx; row.fxAmt = fxAmt;
@@ -413,7 +416,7 @@ function acceptReview(row) {
     return;
   }
   const r = row.parsed;
-  if (row.fx) return openQA(row.text, null, row.ids); // estimate only: you confirm the peso amount
+  if (row.fx || row.raw) return openQA(row.text, null, row.ids); // estimate only: you confirm the peso amount
   if (!r.acc || r.amt == null) return openQA(row.text, null, row.ids);
   const tx = { id: uid(), t: row.t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "gmail", ext: row.ids.join(","), c: Date.now() };
@@ -583,7 +586,7 @@ function insights() {
 function review() {
   const list = reviewItems(), g = st().gmail || {};
   let h = `<h1>Review<span class="sp"></span><button data-act="gmail">Check Gmail now</button></h1>`;
-  if (!g.url) h += `<div class="card">Gmail isn't connected yet. Open <button class="link" data-act="settings">Settings</button> and paste the script link and key.</div>`;
+  if (!g.url) h += `<div class="card">Gmail and texts aren't connected yet. Open <button class="link" data-act="settings">Settings</button> and paste the script link and key.</div>`;
   else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list">`;
@@ -593,8 +596,10 @@ function review() {
       p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
       `<span class="chip">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip">${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
     const amt = r.stmt ? r.item.amt : p.amt;
+    if (r.raw) { h += `<div class="row" data-row="${i}"><div class="ico">💬</div><div class="main"><div class="t" style="white-space:normal">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.subj || r.item.bank)} <span class="chip warn">type the amount</span></div></div></div>`; return; }
     if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat)} · ${money(r.dup.amt)}</span>` : `<span class="chip warn">check the peso amount</span>`}</div></div><div class="amt num">${esc(r.fx)}${r.est && !r.dup ? `<div class="s">≈ ${money(r.est)}</div>` : ""}</div></div>`; return; }
-    h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}</div></div>
+    const isSms = String(r.item.id).startsWith("sms-"), bal = r.item.bal != null ? `<span class="chip">bank says bal ${money(r.item.bal)}</span>` : "";
+    h += `<div class="row" data-row="${i}"><div class="ico">${isSms ? "💬" : "✉"}</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}${bal}</div></div>
       <div class="amt num ${!r.stmt && p.kind === "inc" ? "pos" : ""}">${money(amt)}</div></div>`;
   });
   return h + `</div><p class="hint"><kbd>Enter</kbd> ${list.some(r => r.dup) ? "add / link" : "add"} · <kbd>E</kbd> edit first · <kbd>X</kbd> skip · <kbd>A</kbd> add all</p>`;
@@ -761,7 +766,7 @@ document.addEventListener("keydown", e => {
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
     Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), p: () => act("paid"), x: () => act("skip"),
-    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
+    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && !r.raw && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); list.forEach(acceptReview); toast("Added " + list.length); } },
     "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
     Escape: () => { if (accFilter || search) { accFilter = null; search = ""; render(); } } };
   if (map[k]) { e.preventDefault(); map[k](); }
