@@ -124,6 +124,30 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 #pickbar button:first-child{color:var(--red)}#pickbar button.pri{background:var(--blue);color:#fff}
 #pickbar button:disabled{opacity:.45}
 .touchonly{display:none}body.picking #fab{display:none}
+/* Home: one big net worth tile, three small ones under it */
+.hero{padding:18px 20px}.hero .big{font-size:34px;letter-spacing:-.02em}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.minis .card{padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;min-height:84px}
+.minis .lbl{font-size:12px;line-height:1.25}.minis .big{font-size:20px;margin-top:6px}
+/* account details, like Lemoneyd */
+.dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 44px}.dtitle button{width:44px}
+.acct-top{display:flex;align-items:center;gap:12px}.acct-top .ico{width:52px;height:52px;border-radius:14px;font-size:18px}
+.acct-top .nm{font-size:15px}.acct-top .big{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.acct-top button{margin-left:auto;background:var(--glass2);border-radius:999px;padding:7px 16px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;margin-top:16px}.kv>div:last-child{text-align:right}
+.kv .v{font-size:18px;font-weight:700}
+.dark{background:#222;color:#fff;border-radius:16px;padding:12px 14px;margin-top:14px;display:grid;grid-template-columns:1fr 1fr}
+.dark>div+div{border-left:1px solid rgba(255,255,255,.25);padding-left:12px}.dark .small{opacity:.8}
+.yn{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.seg{display:inline-flex;background:var(--glass2);border-radius:999px;padding:3px}.seg button{background:none;border-radius:999px;padding:5px 16px}
+.seg button.on{background:#c9f27a;color:#1b3a00;font-weight:600}
+.tip{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(220,240,120,.22);box-shadow:inset 0 0 0 1px rgba(190,220,60,.55);font-size:13px;text-align:center}
+.duebox{text-align:center;padding:16px;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,170,0,.45);background:rgba(255,190,60,.08)}
+.duebox .tag{display:inline-block;color:var(--amber);border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:700;padding:1px 10px;letter-spacing:.03em}
+.duebox .num{font-size:30px;font-weight:800;color:#8a3b0a;margin-top:4px}@media (prefers-color-scheme:dark){.duebox .num{color:#ffb27a}}
+.paybtn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:999px;background:#c9f27a;color:#1b3a00;font-weight:700;font-size:16px}
+.delacc{display:block;margin:22px auto 0;background:#111;color:#fff;border-radius:999px;padding:12px 26px;font-weight:700}
+@media (prefers-color-scheme:dark){.delacc{background:#f2f2f2;color:#111}}
 @media (max-width:800px){
   .touchonly{display:block}
   #pickbar{bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -140,7 +164,12 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
   #fab{display:block;position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
   .kbonly{display:none}
+  /* no keyboard on a phone: hide shortcut keys, keep the quick add examples */
+  kbd{display:none}#qhelp kbd,.ex kbd{display:inline}
+  .minis{gap:8px}.minis .card{padding:10px 11px;min-height:78px}.minis .lbl{font-size:11.5px}.minis .big{font-size:15px}
+  .hero .big{font-size:30px}
 }
+.ios-app kbd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}
 </style>
 </head>
 <body>
@@ -172,7 +201,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -399,7 +428,7 @@ function saveQA(again) {
 function openBulk() {
   const list = accs(false), def = (D.acc[st().lastAcc] && st().lastAcc) || (list.find(a => a.type === "cash") || list[0] || {}).id;
   modal(`<form><h1>Paste a list</h1>
-    <p class="muted small">One entry per line, same as quick add. A line with only a date (<kbd>nov 28</kbd>) sets the day for the lines under it.</p>
+    <p class="muted small">One entry per line, same as quick add. A line with only a date (<span class="ex"><kbd>nov 28</kbd></span>) sets the day for the lines under it.</p>
     <div class="field"><textarea name="list" rows="7" autocapitalize="off" spellcheck="false" placeholder="nov 28&#10;195 baon&#10;15 tric pa school&#10;37 coffee 7-eleven maribank"></textarea></div>
     <div class="field"><label>No account written? Use</label><select name="acc">${list.map(a => `<option value="${a.id}" ${a.id === def ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
     <div id="bprev"></div>
@@ -560,7 +589,8 @@ async function syncGmail(manual) {
 // ---------- views ----------
 const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", "Accounts", "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
 let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, backTo = "accounts";
-function go(v) { pick = null; view = v; sel = 0; if (v !== "activity") accFilter = null; if (v !== "loan") loanAcc = null; render(); window.scrollTo(0, 0); }
+const isDetail = v => v === "loan" || v === "acct";
+function go(v) { pick = null; view = v; sel = 0; if (v !== "activity") accFilter = null; if (!isDetail(v)) loanAcc = null; render(); window.scrollTo(0, 0); }
 let pending = false;
 function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
 
@@ -568,10 +598,10 @@ function render() {
   if ($("#app").hidden) return;
   const nRev = reviewItems().length;
   $("#nav").innerHTML = `<div class="brand">Pera</div>` + VIEWS.map(([k, l, i], n) =>
-    `<button data-go="${k}" class="${view === k || (view === "loan" && k === backTo) ? "on" : ""}"><span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
+    `<button data-go="${k}" class="${view === k || (isDetail(view) && k === backTo) ? "on" : ""}"><span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
     `<div class="sp"></div><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
   rows = []; document.body.classList.toggle("picking", !!pick);
-  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView })[view === "upcoming" ? "upcomingView" : view]();
+  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
   markSel(false);
 }
@@ -590,7 +620,7 @@ function txRow(t, b) {
     <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
-  if (!list.length) return `<div class="list"><div class="empty">Wala pa. Press <kbd>N</kbd> to add.</div></div>`;
+  if (!list.length) return `<div class="list"><div class="empty">Wala pa.<span class="kbonly"> Press <kbd>N</kbd> to add.</span></div></div>`;
   let h = "", last = "";
   list.slice(0, limit || 400).forEach(t => { const k = dayKey(t.t); if (k !== last) { h += `<div class="day">${fmtDay(t.t)}${k === dayKey(Date.now()) ? " · Today" : ""}</div>`; last = k; } h += txRow(t); });
   return `<div class="list">${h}</div>`;
@@ -598,14 +628,13 @@ function txList(list, limit) {
 function home() {
   const w = netWorth(), ms = monthStats(monthKey(Date.now())), up = upcoming().filter(u => u.when < Date.now() + 31 * DAY);
   const due = up.reduce((s, u) => s + u.amt, 0), nRev = reviewItems().length;
-  const bud = st().budgets || {}, budTotal = Object.values(bud).reduce((s, v) => s + (+v || 0), 0);
   const hasMac = accs().some(a => a.inNet === false);
   let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
-  <div class="grid">
-    <div class="card"><div class="lbl">Net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</div>
-    <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div><div class="small muted">Pwedeng gastusin ngayon</div></div>
-    <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div><div class="small ${due > w.liquid ? "neg" : "muted"}">${due > w.liquid ? "Kulang ng " + money(due - w.liquid) : up.length + " payment" + (up.length === 1 ? "" : "s")}</div></div>
-    <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div><div class="small muted">spent · ${money(ms.inc)} in${budTotal ? ` · ${money(budTotal - ms.exp)} budget left` : ""}</div></div>
+  <div class="card hero"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</div>
+  <div class="minis">
+    <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div></div>
+    <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div></div>
+    <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div></div>
   </div>`;
   const b = w.b, dues = {}; upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   const shown = accs().filter(a => Math.abs(b[a.id]) >= 0.01 || dues[a.id]);
@@ -630,7 +659,7 @@ function activity() {
   const [y, m] = month.split("-").map(Number), ms = monthStats(month);
   return `<h1>${accFilter ? esc(accName(accFilter)) : search ? "Search" : MON[m - 1] + " " + y}<span class="sp"></span>
     ${accFilter || search ? `<button data-act="clearfilter">Clear <kbd>Esc</kbd></button>` : `<button data-act="prevm">‹ <kbd>[</kbd></button><button data-act="nextm"><kbd>]</kbd> ›</button>`}</h1>
-    <input id="search" placeholder="Search  ( / )" value="${esc(search)}" style="margin-bottom:12px">
+    <input id="search" placeholder="${matchMedia("(max-width:800px)").matches || document.documentElement.classList.contains("ios-app") ? "Search" : "Search  ( / )"}" value="${esc(search)}" style="margin-bottom:12px">
     ${!accFilter && !search ? `<p class="muted small">${money(ms.inc)} in · ${money(ms.exp)} out · ${list.length} entries</p>` : ""}
     ${txList(list)}
     <p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> undo</p>`;
@@ -639,7 +668,7 @@ function accounts() {
   const b = balances(), w = netWorth(), dues = {};
   upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>
-    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">${accs().filter(a => a.inNet !== false).length} accounts counted · everything: ${money(w.all)} · tap a tile's pill or press <kbd>W</kbd> to include or leave out</div></div>`;
+    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">${accs().filter(a => a.inNet !== false).length} accounts counted · everything: ${money(w.all)} · tap a tile's pill<span class="kbonly"> or press <kbd>W</kbd></span> to include or leave out</div></div>`;
   Object.keys(TYPES).forEach(ty => {
     const list = accs(true).filter(a => a.type === ty && (!a.hidden || ty === "archive")); if (!list.length) return;
     const tot = list.reduce((s, a) => s + b[a.id], 0);
@@ -689,8 +718,46 @@ function loanView() {
   }
   return h + `</div><p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>P</kbd> pay next · <kbd>E</kbd> edit loan · <kbd>Esc</kbd> back</p>`;
 }
-function openLoan(a) { backTo = view === "loan" ? backTo : (VIEWS.some(v => v[0] === view) ? view : "accounts"); loanAcc = a.id; view = "loan"; sel = 0; render(); window.scrollTo(0, 0); }
-function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id); openQA(`pay ${al(a)} ${u ? u.amt : a.inst.amt} from ${al(D.acc[st().lastAcc]) || ""}`.trim()); }
+function openLoan(a) { backTo = isDetail(view) ? backTo : (VIEWS.some(v => v[0] === view) ? view : "accounts"); loanAcc = a.id; view = "loan"; sel = 0; render(); window.scrollTo(0, 0); }
+function openAcct(a) { if (a.inst) return openLoan(a); backTo = isDetail(view) ? backTo : (VIEWS.some(v => v[0] === view) ? view : "accounts"); loanAcc = a.id; view = "acct"; sel = 0; render(); window.scrollTo(0, 0); }
+function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id); openQA(`pay ${al(a)} ${u ? u.amt : a.inst ? a.inst.amt : Math.max(0, -balances()[a.id])}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim()); }
+// One account, like Lemoneyd's account page: balance, goal/interest or credit, net worth Yes/No, latest entries
+function acctView() {
+  const a = D.acc[loanAcc]; if (!a) { view = "accounts"; return accounts(); }
+  const bal = balances()[a.id], isLoan = a.type === "loan", saves = a.type === "savings" || a.type === "invest";
+  let h = `<h1 class="dtitle"><button data-act="back" title="Back (Esc)">‹</button><span>${esc(a.name.split(" ")[0])} – ${esc(TYPES[a.type] || "")}</span><span class="sp"></span></h1>
+  <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${money(bal)}</div></div><button data-act="editacc">Edit</button></div>`;
+  if (saves) {
+    const now = new Date(), yr = now.getFullYear(), mk = monthKey(Date.now());
+    const intr = txs().filter(t => t.acc === a.id && t.kind === "inc" && /interest/i.test(t.cat || ""));
+    const m = intr.filter(t => monthKey(t.t) === mk).reduce((s, t) => s + +t.amt, 0), y = intr.filter(t => new Date(t.t).getFullYear() === yr).reduce((s, t) => s + +t.amt, 0);
+    if (a.goal) {
+      const pct = Math.max(0, Math.min(100, bal / a.goal * 100));
+      h += `<div class="kv"><div><div class="small muted">Goal amount</div><div class="v num">${money(a.goal)}</div></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>
+      <div class="bar ibar"><i style="width:${pct}%"></i></div>
+      <div class="kv" style="margin-top:6px"><b class="small">${pct.toFixed(1)}% saved</b><b class="small num">${money(Math.max(0, a.goal - bal))} left</b></div>`;
+    } else h += `<div class="kv"><div><div class="small muted">Goal amount</div><button class="link" data-act="editacc">Set a goal</button></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>`;
+    h += `<div class="dark"><div><div class="small">Interest earned · ${MON[now.getMonth()]}</div><b class="num">${money(m)}</b></div><div><div class="small">This year</div><b class="num">${money(y)}</b></div></div>`;
+  }
+  if (isLoan) {
+    const owed = Math.max(0, -bal);
+    h += a.limit ? `<div class="kv"><div><div class="small muted">Available credit</div><div class="v num ${a.limit - owed < 0 ? "neg" : ""}">${money(a.limit - owed)}</div></div><div><div class="small muted">Credit limit</div><div class="v num">${money(a.limit)}</div></div></div>` : "";
+  }
+  h += a.type === "archive" ? "" : `<div class="yn"><span>Add to Total Net Worth?</span><span class="seg"><button data-act="netyes" class="${a.inNet !== false ? "on" : ""}">Yes</button><button data-act="netno" class="${a.inNet === false ? "on" : ""}">No</button></span></div>`;
+  h += `</div>`;
+  if (isLoan) {
+    const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id);
+    h += `<div class="tip">Use <b>Pay Bill</b> to record a payment from another account.</div>`;
+    h += u ? `<div class="card"><div class="duebox"><span class="tag">PAYMENT DUE</span><div class="small" style="margin-top:8px">Due date: <b>${new Date(u.when).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</b></div>
+      <div class="small muted" style="margin-top:4px">Total amount due</div><div class="num">${money(u.amt)}</div></div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`
+      : `<div class="card"><div class="empty" style="padding:8px">Walang due ngayon.</div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`;
+  } else if (saves) h += `<div class="tip">Use the <b>Interest &amp; cashback</b> income category to record interest on this account.</div>`;
+  const list = txs().filter(t => (t.acc === a.id || t.to === a.id) && !isSync(t));
+  h += `<h2>Transactions${list.length > 5 ? ` <button class="link" data-act="acctentries" style="float:right;font-size:13px;text-transform:none">View all ›</button>` : ""}</h2>` + txList(list, 5);
+  h += `<div class="btns" style="justify-content:center"><button data-act="setbal">Set real balance</button></div>`;
+  h += `<button class="delacc" data-act="hideacc" data-id="${a.id}">${a.hidden ? "Unhide account" : "Hide account"}</button>`;
+  return h + `<p class="hint kbonly"><kbd>B</kbd> set real balance · <kbd>W</kbd> in/out of net worth · <kbd>E</kbd> edit · <kbd>Esc</kbd> back</p>`;
+}
 function budget() {
   const mk = monthKey(Date.now()), ms = monthStats(mk), bud = st().budgets || {};
   const cats = st().cats.filter(c => c.type === "exp" && !c.x);
@@ -791,13 +858,16 @@ function editAcc(a) {
     <div class="field"><label>Bank (for Gmail)</label><select name="bank"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
     <div class="split"><div class="field"><label>Due day (1–31, loans)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
     <div class="field"><label>Credit limit</label><input name="limit" inputmode="decimal" value="${a.limit || ""}"></div></div>
+    <div class="split"><div class="field"><label>Savings goal</label><input name="goal" inputmode="decimal" value="${a.goal || ""}"></div>
+    <div class="field"><label>Interest rate (% a year)</label><input name="rate" inputmode="decimal" value="${a.rate || ""}"></div></div>
     <div class="split"><div class="field"><label>Installment per month</label><input name="iamt" inputmode="decimal" value="${inst.amt || ""}"></div>
     <div class="field"><label>Number of months</label><input name="in" inputmode="numeric" value="${inst.n || ""}"></div></div>
     ${isNew ? `<div class="field"><label>Starting balance (negative for a loan)</label><input name="open" inputmode="decimal" value="0"></div>` : ""}
     <div class="field"><label><input type="checkbox" name="net" ${a.inNet !== false ? "checked" : ""} style="width:auto"> Count in net worth</label></div>
     <div class="btns">${isNew ? "" : `<button type="button" data-act="hideacc" data-id="${a.id}" style="margin-right:auto">${a.hidden ? "Unhide" : "Hide"}</button>`}<button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const n = Object.assign({}, a, { name: fd.get("name").trim(), type: fd.get("type"), alias: fd.get("alias").toLowerCase().split(/\s+/).filter(Boolean),
-      bank: fd.get("bank") || null, due: +fd.get("due") || null, limit: P.num(fd.get("limit")) || null, inNet: !!fd.get("net") });
+      bank: fd.get("bank") || null, due: +fd.get("due") || null, limit: P.num(fd.get("limit")) || null, inNet: !!fd.get("net"),
+      goal: P.num(fd.get("goal")) || null, rate: P.num(fd.get("rate")) || null });
     const ia = P.num(fd.get("iamt")), inn = +fd.get("in"); n.inst = ia && inn ? { amt: ia, n: inn } : null;
     const ops = [{ kind: "acc", id: n.id, next: n }];
     const open = isNew ? P.num(fd.get("open")) : 0;
@@ -879,7 +949,7 @@ function act(key, given) {
     if (key === "open" || key === "edit") { if (r.tx.kind === "adj") return toast("Adjustments: delete and set the balance again"); openQA(txText(r.tx), r.tx); }
     if (key === "del") change("tx", r.tx.id, null, "Deleted " + money(r.tx.amt));
   } else if (r.type === "acc") {
-    if (key === "open") { if (r.acc.inst) return openLoan(r.acc); accFilter = r.acc.id; view = "activity"; sel = 0; render(); }
+    if (key === "open") return openAcct(r.acc);
     if (key === "edit") editAcc(r.acc);
     if (key === "bal") setBalance(r.acc);
     if (key === "net") toggleNet(r.acc);
@@ -889,9 +959,9 @@ function act(key, given) {
     if (key === "open" && r.paid) { accFilter = r.acc.id; view = "activity"; sel = 0; render(); }
   } else if (r.type === "up") {
     const u = r.up;
-    if (key === "open" && u.kind === "loan" && u.acc.inst) return openLoan(u.acc);
+    if (key === "open" && u.kind === "loan") return openAcct(u.acc);
     if (key === "paid" || key === "open") {
-      if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${u.amt} from ${al(D.acc[st().lastAcc]) || ""}`.trim());
+      if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${u.amt}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim());
       else { const t = { id: uid(), t: Date.now(), kind: "exp", amt: u.rec.amt, fee: 0, acc: u.rec.acc, cat: u.rec.cat, note: u.rec.name, src: "manual", c: Date.now() }; change("tx", t.id, t, "Paid " + u.rec.name); }
     }
     if (key === "edit") u.kind === "loan" ? editAcc(u.acc) : editRec(u.rec);
@@ -978,10 +1048,11 @@ document.addEventListener("keydown", e => {
     "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
-    Enter: () => act("open"), e: () => act("edit"), Backspace: () => act("del"), Delete: () => act("del"), b: () => act("bal"), w: () => act("net"), p: () => act("paid"), x: () => act("skip"),
+    Enter: () => act("open"), e: () => view === "acct" ? editAcc(D.acc[loanAcc]) : act("edit"), Backspace: () => act("del"), Delete: () => act("del"),
+    b: () => view === "acct" ? setBalance(D.acc[loanAcc]) : act("bal"), w: () => view === "acct" ? toggleNet(D.acc[loanAcc]) : act("net"), p: () => act("paid"), x: () => act("skip"),
     a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && !r.raw && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); if (list.length) acceptMany(list); else toast("Walang maa-add nang diretso"); } },
     "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
-    Escape: () => { if (pick) { pick = null; return render(); } if (view === "loan") return go(backTo); if (accFilter || search) { accFilter = null; search = ""; render(); } } };
+    Escape: () => { if (pick) { pick = null; return render(); } if (isDetail(view)) return go(backTo); if (accFilter || search) { accFilter = null; search = ""; render(); } } };
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 function shiftMonth(d) { if (view !== "activity" && view !== "insights") return; const [y, m] = month.split("-").map(Number); const t = new Date(y, m - 1 + d, 1); month = monthKey(t.getTime()); sel = 0; render(); }
@@ -1009,10 +1080,14 @@ document.addEventListener("click", e => {
   else if (x === "pickall") { const all = reviewItems(); pick = pick.size === all.length ? new Set() : new Set(all.map(rkey)); render(); }
   else if (x === "pickskip") { const l = pickedRows(); pick = null; if (l.length) skipMany(l); render(); }
   else if (x === "pickadd") { const l = pickedRows(); const need = acceptMany(l); pick = need.length ? new Set(need.map(rkey)) : null; render(); }
-  else if (x === "editloan") editAcc(D.acc[loanAcc]);
+  else if (x === "editloan" || x === "editacc") editAcc(D.acc[loanAcc]);
+  else if (x === "netyes" || x === "netno") { const ac = D.acc[loanAcc]; if (ac && (ac.inNet !== false) !== (x === "netyes")) toggleNet(ac); }
+  else if (x === "paybill") payLoan(D.acc[loanAcc]);
+  else if (x === "setbal") setBalance(D.acc[loanAcc]);
+  else if (x === "acctentries") { accFilter = loanAcc; loanAcc = null; view = "activity"; sel = 0; render(); }
   else if (x === "loanentries") { accFilter = loanAcc; loanAcc = null; view = "activity"; sel = 0; render(); }
   else if (x === "clearfilter") { accFilter = null; search = ""; render(); }
-  else if (x === "hideacc") { const ac = D.acc[a.dataset.id]; change("acc", ac.id, Object.assign({}, ac, { hidden: !ac.hidden }), ac.hidden ? "Unhidden" : "Hidden"); closeModal(); }
+  else if (x === "hideacc") { const ac = D.acc[a.dataset.id]; change("acc", ac.id, Object.assign({}, ac, { hidden: !ac.hidden }), ac.hidden ? "Unhidden" : "Hidden"); closeModal(); if (view === "acct" && !ac.hidden) go(backTo); }
   else if (x === "import") { $("#ifile").onchange = ev => ev.target.files[0] && importFile(ev.target.files[0]).catch(err => toast("Import failed: " + err.message)); $("#ifile").click(); }
   else if (x === "export") download("pera-backup-" + dayKey(Date.now()) + ".json", JSON.stringify({ version: VERSION, accounts: Object.values(D.acc), transactions: Object.values(D.tx), state: D.state }, null, 1), "application/json");
   else if (x === "csv") download("pera-" + dayKey(Date.now()) + ".csv", P.toCSV(txs(), id => accName(id)), "text/csv");
