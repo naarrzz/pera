@@ -22,17 +22,28 @@ for (const [from, subj, html, want] of cases) {
   const ok = JSON.stringify(got) === JSON.stringify(want);
   if (!ok) fail++; console.log(ok ? "ok  " : "FAIL", subj, ok ? "" : "\n   got  " + JSON.stringify(got) + "\n   want " + JSON.stringify(want));
 }
-// SMS (formats are best guesses until real samples are checked)
-const { parseSms, isCode } = ctx.module.exports;
+// SMS: real formats (Nov 2026), amounts and reference numbers changed
+const { parseSms, isCode, skipReason } = ctx.module.exports;
 const sms = [
-  ["GCash", "You have received PHP 500.00 of GCash from JUAN D. w/ MSG: hi. Your new balance is PHP 1,234.56. Ref. No. 1234567890123.", { dir: "in", bank: "gcash", amt: 500, party: "JUAN D", bal: 1234.56 }],
-  ["GCash", "You have paid P150.00 to SAMPLE STORE on 11-29-2026 07:05 PM. Your new balance is P1,084.56. Ref No. 99.", { dir: "out", bank: "gcash", amt: 150, party: "SAMPLE STORE", bal: 1084.56 }],
-  ["GCash", "You have sent PHP 200.00 to MARIA S. 09123456789 on 11-29-2026. Ref. No. 1.", { dir: "out", bank: "gcash", amt: 200, party: "MARIA S", bal: null }],
-  ["Maya", "You received ₱1,000.00 from Juan via InstaPay. Ref: 1", { dir: "in", bank: "maya", amt: 1000, party: "Juan", bal: null }],
-  ["GCash", "Hello! Your GCash promo is waiting", { dir: "out", bank: "gcash", amt: null, party: null }],
+  ["GCash", "Your payment of P123.45 to Google has been successfully processed on 11-21-26 10:25:23 PM. Ref. No. 900000001", { dir: "out", bank: "gcash", amt: 123.45, party: "Google", bal: null }],
+  ["GCash", "Your payment of P55.50 to TikTok Shop Sel has been successfully processed on 10-23-26 03:38:04 AM. Ref. No. 900000002", { dir: "out", bank: "gcash", amt: 55.5, party: "TikTok Shop Sel", bal: null }],
+  ["GCash", "You received P800.00 from Pay and Go. New balance is P800.00 11-02-26 2:27PM. Ref no. 9000000000003", { dir: "in", bank: "gcash", amt: 800, party: "Pay and Go", bal: 800 }],
+  ["METROBANK", "Your InstaPay transaction of PHP 12,345.67 to MARIBANK account ending in 0000 was successfully processed. If you did not initiate this, call (632) 88-700-700 now. Thank you. Ref. No. 1000000000004", { dir: "out", bank: "metrobank", amt: 12345.67, party: "MARIBANK", bal: null }],
+  ["TikTok", "[TikTok] Your current bill of PHP4,321.00 is due on Nov 16, 2026. Please ensure it is paid on time and ignore this message if repayment has been made. https://www.tiktok.com/t/x/", { dir: "stmt", bank: "tiktok", amt: 4321, due: new Date(2026, 10, 16, 12).getTime() }],
+  ["TikTok", "[TikTok] You have a bill of PHP4,321.00. Please ensure it is paid by Nov 16, 2026. This message can be ignored if repayment has been made.", { dir: "stmt", bank: "tiktok", amt: 4321, due: new Date(2026, 10, 16, 12).getTime() }],
 ];
-for (const [f, t, want] of sms) { const got = parseSms(f, t); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail++;
-  console.log(ok ? "ok  " : "FAIL", "SMS", t.slice(0, 40), ok ? "" : "\n   got  " + JSON.stringify(got) + "\n   want " + JSON.stringify(want)); }
-for (const [t, want] of [["Your OTP is 123456. Do not share.", true], ["123456 is your GCash authentication code", true], ["You have paid P150.00 to STORE", false]]) {
-  const ok = isCode(t) === want; if (!ok) fail++; console.log(ok ? "ok  " : "FAIL", "code?", t); }
+for (const [f, t, want] of sms) { const got = parseSms(f, t); const ok = JSON.stringify(got) === JSON.stringify(want) && !skipReason(t); if (!ok) fail++;
+  console.log(ok ? "ok  " : "FAIL", "SMS", t.slice(0, 44), ok ? "" : "\n   got  " + JSON.stringify(got) + " skip=" + skipReason(t) + "\n   want " + JSON.stringify(want)); }
+const skips = [
+  ["You don't have enough balance to complete your payment of P500.00 to Apple services. Use GCredit or Cash-In to increase your balance and try again.", "failed"],
+  ["Earn up to P200 REWARDS with GCash Missions. Cash In, Buy Load, or Pay Bills to claim your rewards today. T&Cs apply. DTI Fair Trade Permit No. FTEB-000000", "promo"],
+  ["NEVER SHARE YOUR OTP especially on social media. Your OTP to link your device is 000000. If this was not you, please ignore.", "code"],
+  ["You are sending PHP 1,000.00 to a third-party Metrobank account ending in 0000. To proceed, use this SMS OTP: MP-000000 DO NOT SHARE THIS WITH ANYONE.", "code"],
+  ["[TikTok] 000000 is your verification code, valid for 5 minutes. To keep your account safe, never forward this code.", "code"],
+  ["[TikTok] 0000 ang code mo. Huwag itong ibahagi sa sinuman.", "code"],
+  ["Your Send Money transaction is successful. Check your email for details. If you did not initiate this, call (632) 88-700-700 now.", "no amount"],
+  ["You have successfully reset your MPIN. If you did not perform this action, visit the Help Center to report immediately.", "no amount"],
+  ["Congrats, pwede ka nang mag-GGives! You can buy now & pay in easy installments with Zero downpayment.", "promo"],
+];
+for (const [t, want] of skips) { const got = skipReason(t); const ok = got === want; if (!ok) fail++; console.log(ok ? "ok  " : "FAIL", "skip", want, ok ? "" : "got " + got + " · " + t.slice(0, 50)); }
 process.exit(fail ? 1 : 0);

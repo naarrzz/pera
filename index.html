@@ -294,11 +294,15 @@ function upcoming() {
     // installments: any payment in the 25 days before (or 5 after) settles that month. Credit lines (Maya): only "paid until"
     // settles a cycle; a partial payment just lowers what's left.
     const inWin = d => txs().filter(t => t.kind === "xfer" && t.to === a.id && t.t >= d - 25 * DAY && t.t <= d + 5 * DAY);
-    const when = nextDue(a.due, d => (a.paidUntil || 0) >= d || (!!a.inst && pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY)) ||
+    let when = nextDue(a.due, d => (a.paidUntil || 0) >= d || (!!a.inst && pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY)) ||
       (!a.inst && a.stmtAmt && Math.abs(d - (a.stmtAt || 0)) < 40 * DAY && inWin(d).reduce((s, t) => s + t.amt, 0) >= a.stmtAmt - 0.01));
     let amt = left;
     if (a.inst && a.inst.amt) amt = Math.min(a.inst.amt, left);
     else if (a.stmtAmt && a.stmtAt && when - a.stmtAt < 40 * DAY) amt = Math.min(a.stmtAmt, left);
+    if (a.stmtDue && a.stmtAmt && a.stmtDue >= startOfDay(Date.now()) - 7 * DAY) {
+      const paidSince = txs().filter(t => t.kind === "xfer" && t.to === a.id && t.t >= (a.stmtAt || 0)).reduce((s, t) => s + t.amt, 0);
+      if (paidSince < a.stmtAmt - 0.01) { when = a.stmtDue; amt = Math.min(a.stmtAmt - paidSince, left); }
+    }
     out.push({ id: "acc:" + a.id, kind: "loan", acc: a, when, amt, name: a.name, sub: a.inst ? instText(a, b[a.id]) : (a.stmtAmt ? "Statement" : "Full balance") });
   });
   (st().recurring || []).forEach(r => {
@@ -374,7 +378,14 @@ function reviewItems() {
   items.forEach(i => {
     if (used.has(i.id)) return; used.add(i.id);
     const row = { ids: [i.id], t: i.t, item: i };
-    if (i.dir === "stmt") { row.stmt = true; row.acc = bankAcc(i.bank); row.text = `Statement: ${money(i.amt)} due`; out.push(row); return; }
+    if (i.dir === "stmt") {
+      row.stmt = true; row.acc = accs(true).find(a => a.type === "loan" && (a.bank === i.bank || P.aliasesOf(a).includes(i.bank))) || bankAcc(i.bank);
+      row.text = `Statement: ${money(i.amt)} due${i.due ? " " + fmtDay(i.due) : ""}`; out.push(row); return;
+    }
+    // the same transaction as a text and as an email: keep one row, clear both
+    const twin = items.find(j => !used.has(j.id) && j.dir === i.dir && j.bank === i.bank && j.amt != null && i.amt != null && Math.abs(j.amt - i.amt) < 0.01 &&
+      Math.abs(j.t - i.t) < 3 * 3600e3 && String(j.id).startsWith("sms-") !== String(i.id).startsWith("sms-"));
+    if (twin) { used.add(twin.id); row.ids.push(twin.id); }
     const from = bankAcc(i.bank);
     // a transfer between my own accounts shows up as one "out" and one "in" email with the same amount
     const pair = i.amt != null && items.find(j => !used.has(j.id) && j.amt != null && j.dir !== i.dir && j.dir !== "stmt" && Math.abs(j.amt - i.amt) < 0.01 && Math.abs(j.t - i.t) < 3 * 3600e3 && j.bank !== i.bank);
@@ -393,7 +404,12 @@ function reviewItems() {
       text = `${row.est || ""} ${m} ${al(from)}`.trim(); row.desc = `${m} · ${i.fx || "?"}`;
     } else if (i.dir === "out") {
       const loan = accs(true).find(a => a.type === "loan" && a.inst && Math.abs(a.inst.amt - i.amt) < 0.01);
-      if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
+      // "to MARIBANK", "to Seabank…", "to GCash": money going to one of my own accounts is a transfer
+      const pb = /mari|seabank/i.test(i.party || "") ? "maribank" : /gcash/i.test(i.party || "") ? "gcash" : /\bbpi\b/i.test(i.party || "") ? "bpi" :
+        /cimb/i.test(i.party || "") ? "cimb" : /metrobank/i.test(i.party || "") && i.bank !== "metrobank" ? "metrobank" : null;
+      const own = pb && bankAcc(pb);
+      if (!loan && own && from && own.id !== from.id) { text = `${al(from)} > ${al(own)} ${i.amt}${i.fee ? " fee " + i.fee : ""}`; row.desc = `${from.name} → ${own.name}`; }
+      else if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
       else { const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${i.amt} ${m} ${al(from)}${i.fee ? " fee " + i.fee : ""}`; row.desc = m || i.subj; }
     } else { const m = P.cleanMerchant(i.party || ""); text = `+${i.amt} ${m} ${al(from)}`; row.desc = "From " + (m || "?"); }
     row.text = text + " " + fmtDay(i.t).toLowerCase().replace(",", "");
@@ -411,7 +427,7 @@ const al = a => a ? P.aliasesOf(a)[0] : "?";
 function acceptReview(row) {
   if (row.stmt) {
     if (!row.acc) return toast("Walang account na naka-link sa bank na ito");
-    changeMany([{ kind: "acc", id: row.acc.id, next: Object.assign({}, row.acc, { stmtAmt: row.item.amt, stmtAt: row.item.t }) },
+    changeMany([{ kind: "acc", id: row.acc.id, next: Object.assign({}, row.acc, { stmtAmt: row.item.amt, stmtAt: row.item.t, stmtDue: row.item.due || null, due: row.acc.due || (row.item.due ? new Date(row.item.due).getDate() : null) }) },
       ...row.ids.map(id => ({ kind: "inbox", id, next: null }))], "Statement saved: " + money(row.item.amt));
     return;
   }

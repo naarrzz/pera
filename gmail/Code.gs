@@ -30,7 +30,8 @@ function doPost(e) {
   }
   const text = String(b.text || "").slice(0, 1000), from = String(b.from || "").slice(0, 80);
   if (!text) return json({ error: "no text" });
-  if (isCode(text)) return json({ ok: true, skipped: "code" });
+  const why = skipReason(text);
+  if (why) return json({ ok: true, skipped: why });
   if (b.test) return json({ ok: true, test: true, parsed: parseSms(from, text) }); // try a text without saving it
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
@@ -42,24 +43,39 @@ function doPost(e) {
     return json({ ok: true, id });
   } finally { lock.releaseLock(); }
 }
-const isCode = s => /\b(OTP|one[- ]time|verification code|authentication code|PIN)\b/i.test(s) && !/(received|sent|paid)\s+(PHP|P|₱)/i.test(s);
+const isCode = s => /\b(OTP|one[- ]time|verification code|authentication code|PIN|code mo)\b/i.test(s) && !/(received|sent|paid)\s+(PHP|P|₱)/i.test(s);
+// texts that move no money: failed payments, promos, notices without an amount
+function skipReason(text) {
+  if (isCode(text)) return "code";
+  if (/(don'?t|do not) have enough|insufficient|unsuccessful|failed|declined|could not be (processed|completed)/i.test(text)) return "failed";
+  if (/\b(rewards?|promo|T&Cs? apply|Fair Trade Permit|offer|congrats|pwede ka nang)\b/i.test(text)) return "promo";
+  if (!AMT_RE.test(text)) return "no amount";
+  return null;
+}
+const AMT_RE = /(?:^|[^A-Za-z])(?:PHP|Php|P|₱)\s?(\d[\d,]*(?:\.\d{1,2})?)/;
 function smsSince(since) {
   const list = JSON.parse(PropertiesService.getScriptProperties().getProperty("sms") || "[]");
   return list.filter(x => x.t >= since).map(x => Object.assign({ id: x.id, t: x.t, subj: "SMS · " + x.from, raw: x.text }, parseSms(x.from, x.text)));
 }
-// Best guess for GCash / Maya / bank texts. Anything it can't read still shows in Review with the raw text.
+const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+// GCash / Metrobank / TikTok / Maya / bank texts. Anything it can't read still shows in Review with the raw text.
 function parseSms(from, text) {
   const s = String(text).replace(/\s+/g, " "), f = String(from).toLowerCase() + " " + s.toLowerCase().slice(0, 40);
-  const bank = /gcash/.test(f) ? "gcash" : /maya/.test(f) ? "maya" : /maribank|seabank/.test(f) ? "maribank" : /bpi/.test(f) ? "bpi" :
+  const bank = /gcash/.test(f) ? "gcash" : /tiktok/.test(f) ? "tiktok" : /maya/.test(f) ? "maya" : /maribank|seabank/.test(f) ? "maribank" : /\bbpi\b/.test(f) ? "bpi" :
     /metrobank/.test(f) ? "metrobank" : /cimb/.test(f) ? "cimb" : /shopee/.test(f) ? "spay" : "unknown";
-  const m = s.match(/(?:PHP|Php|P|₱)\s?([\d,]+(?:\.\d{1,2})?)/);
-  const amt = m ? num(m[1]) : null;
-  const balM = s.match(/(?:new|available|current)?\s*balance(?: is| of|:)?\s*(?:PHP|Php|P|₱)\s?([\d,]+(?:\.\d{1,2})?)/i);
-  // whichever comes first decides: "You have received ... sent by X" is money in
+  const m = s.match(AMT_RE), amt = m ? num(m[1]) : null;
+  // a bill / statement: "Your current bill of PHP6,650.86 is due on Nov 16, 2026"
+  if (/\bbill of\b|amount due|total due/i.test(s) && amt) {
+    const d = s.match(/(?:due on|paid by|due date:?)\s+([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/i);
+    const due = d && MON[d[1].toLowerCase()] != null ? new Date(+d[3], MON[d[1].toLowerCase()], +d[2], 12).getTime() : null;
+    return { dir: "stmt", bank, amt, due };
+  }
+  const balM = s.match(/balance(?: is| of|:)?\s*(?:PHP|Php|P|₱)\s?(\d[\d,]*(?:\.\d{1,2})?)/i);
+  // whichever comes first decides: "You received ... " is money in, "Your payment of ..." is money out
   const iIn = s.search(/\b(received|natanggap|cash[- ]?in|credited|deposited|refunded)\b/i);
-  const iOut = s.search(/\b(sent|paid|payment|purchase[ds]?|debited|cash[- ]?out|withdrawn?|transferred|spent)\b/i);
+  const iOut = s.search(/\b(sent|paid|payment of|transaction of|purchase[ds]?|debited|cash[- ]?out|withdrawn?|transferred|spent)\b/i);
   const dir = iIn < 0 && iOut < 0 ? null : iIn < 0 ? "out" : iOut < 0 ? "in" : iIn < iOut ? "in" : "out";
-  const party = pick(/\b(?:from|to|at)\s+([A-Z0-9][A-Za-z0-9 .&'*-]{1,40}?)(?=\s+(?:with|on|w\/|via|using|ref|reference|\d{1,2}[-/])|[.,]|$)/, s);
+  const party = pick(/\b(?:from|to|at)\s+(?:a\s+)?([A-Za-z0-9][A-Za-z0-9 .&'*-]{0,40}?)(?=\s+(?:with|on|w\/|via|using|ref|reference|has|have|was|is|account|ending|\d{1,2}[-/])\b|[.,]|$)/i, s);
   if (!amt || !dir) return { dir: dir || "out", bank, amt: null, party: party || null };
   return { dir, bank, amt, party: party || null, bal: balM ? num(balM[1]) : null };
 }
@@ -131,4 +147,4 @@ function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 // Run this once from the editor: it asks for Gmail read permission and shows what it would send to Pera.
 function testRun() { Logger.log(JSON.stringify(readSince(Date.now() - 7 * 864e5), null, 1)); }
 
-if (typeof module !== "undefined") module.exports = { parseMessage, toText, parseSms, isCode };
+if (typeof module !== "undefined") module.exports = { parseMessage, toText, parseSms, isCode, skipReason };
