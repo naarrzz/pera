@@ -13,6 +13,8 @@ const cases = [
   ["ebanking@metrobank.com.ph", "Your Send Money transaction is successful", "<blockquote>\r\n<p>Reference Number: 1</p>\r\n<p>Source Account: Payroll</p>\r\n<p>Recipient Account: METROBANK</p>\r\n<p>Amount: PHP 5,000.00</p>\r\n</blockquote>", { dir: "out", bank: "metrobank", amt: 5000, party: "METROBANK" }],
   ["ebanking@metrobank.com.ph", "Your Send Money transaction is being processed", "<p>Amount: PHP 5,000.00</p>", null],
   ["noreply@mayabank.ph", "Your Maya Easy Credit Billing Statement is Now Available", "<p>Your Maya Easy Credit Billing Statement for 2026-01-01 to 2026-01-31 is\r\n    now available. The total amount due is 4,321.00.</p>", { dir: "stmt", bank: "maya", amt: 4321 }],
+  ["alerts@maribank.com.ph", "Successful Debit Card Transaction", "| Hi Valued User, Your MariCard Debit transaction was successful: Transaction Amount: USD 10.08 Merchant: ANTHROPIC Please save this email as reference |", { dir: "out", bank: "maribank", amt: null, fx: "USD 10.08", merchant: "ANTHROPIC" }],
+  ["alerts@maribank.com.ph", "Successful Debit Card Transaction", "| Hi NAME, Your MariCard Debit transaction was successful: Transaction Amount: PHP 93.00 Merchant: GRAB MOVEIT Please save this email |", { dir: "out", bank: "maribank", amt: 93, merchant: "GRAB MOVEIT" }],
 ];
 let fail = 0;
 for (const [from, subj, html, want] of cases) {

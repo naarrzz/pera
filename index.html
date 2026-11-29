@@ -67,15 +67,42 @@ h1 .sp{flex:1}h1 button{font-size:15px;font-weight:500}h2{font-size:13px;text-tr
 #login h1{font-size:34px}
 svg text{fill:var(--sub);font-size:11px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* liquid glass: translucent panels over a soft color field, with a lit top edge */
+:root{--glass:rgba(255,255,255,.56);--glass2:rgba(255,255,255,.8);--edge:rgba(255,255,255,.85);--rim:rgba(255,255,255,.35);--shadow:0 10px 30px rgba(30,40,80,.10);--fill:rgba(120,120,135,.13);--line:rgba(120,120,135,.16);--field:#eef0f7}
+@media (prefers-color-scheme:dark){:root{--glass:rgba(40,40,48,.48);--glass2:rgba(60,60,70,.7);--edge:rgba(255,255,255,.16);--rim:rgba(255,255,255,.06);--shadow:0 12px 34px rgba(0,0,0,.45);--fill:rgba(160,160,175,.14);--line:rgba(255,255,255,.07);--field:#06060a}}
+body{background:var(--field)}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:
+  radial-gradient(38vmax 38vmax at 8% 4%,rgba(10,108,255,.30),transparent 62%),radial-gradient(34vmax 34vmax at 96% 18%,rgba(46,190,100,.26),transparent 62%),
+  radial-gradient(40vmax 40vmax at 70% 104%,rgba(255,110,40,.22),transparent 62%),radial-gradient(30vmax 30vmax at 20% 80%,rgba(170,80,255,.16),transparent 62%)}
+.card,.list,.sheet,#toast,.tile,nav{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
+  box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--rim),var(--shadow)}
+.card,.list{border-radius:22px}.sheet{border-radius:28px;background:var(--glass2)}
+#toast{background:rgba(30,30,34,.72);color:#fff;border-radius:18px}
+.day{background:rgba(120,120,135,.07)}
+nav{margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;border-radius:24px}
+nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2px 8px rgba(0,0,0,.06)}
+#qa,#modal{background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* account tiles, like iPhone widgets */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{border-radius:24px;padding:14px 14px 12px;min-height:122px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s}
+.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,var(--tint) 0%,transparent 72%);opacity:.26;pointer-events:none}
+.tile:hover{transform:translateY(-2px)}.tile.sel{outline:2px solid var(--blue);outline-offset:2px}
+.tile .top{display:flex;align-items:center;gap:9px;position:relative}.tile .nm{font-weight:600;font-size:14px;line-height:1.2}
+.tile .bot{position:relative}.tile .bal{font-size:20px;font-weight:700;letter-spacing:-.01em}.tile .ty{font-size:12px;color:var(--sub)}
+.tile .ico{width:32px;height:32px;border-radius:10px}
+.due{display:inline-block;background:rgba(46,190,100,.2);color:var(--acc);border-radius:8px;font-size:11px;font-weight:700;padding:1px 7px;margin-bottom:3px}
+.due.soon{background:rgba(255,150,0,.2);color:var(--amber)}.due.late{background:rgba(255,80,70,.2);color:var(--red)}
 @media (max-width:800px){
+  nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:28px;padding:6px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:110px;border-radius:22px}.tile .bal{font-size:17px}
   #app{grid-template-columns:minmax(0,1fr)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.card .big{font-size:20px}
-  nav{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10;border-top:1px solid var(--line);gap:0}
+  nav{position:fixed;top:auto;flex-direction:row;z-index:10;gap:0}
   nav .brand,nav .sp,nav .k,nav .desk{display:none}
   nav button{flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:1px}
   nav button .badge{position:absolute;margin:-18px 0 0 22px}
   main{padding:16px 14px 130px}
-  #fab{display:block;position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #fab{display:block;position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
   .kbonly{display:none}
 }
@@ -110,7 +137,7 @@ svg text{fill:var(--sub);font-size:11px}
 <script>
 (() => {
 "use strict";
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -208,6 +235,16 @@ const BRANDS = [[/gcash/i, "#0a6cff", "#fff", "G"], [/mari|seabank/i, "#ff6a13",
   [/bpi/i, "#c8102e", "#fff", "BPI"], [/maya/i, "#000", "#2bd97c", "maya"], [/cimb/i, "#ec1c24", "#fff", "CIMB"], [/metro/i, "#1d4fa0", "#fff", "MB"],
   [/shopee|spay/i, "#ee4d2d", "#fff", "S"], [/tiktok/i, "#000", "#fff", "♪"], [/cash/i, "#2e9d55", "#fff", "₱"], [/macbook|laptop/i, "#3a3a3c", "#fff", "💻"],
   [/landbank/i, "#0a7a3b", "#fff", "LB"], [/unionbank/i, "#ff8000", "#fff", "UB"], [/bdo/i, "#0033a0", "#ffd200", "BDO"], [/gotyme/i, "#00d1c1", "#000", "GT"]];
+function brandOf(a) { const b = a && BRANDS.find(([re]) => re.test(a.name)); return b ? { bg: b[1], fg: b[2], txt: b[3] } : null; }
+function accTile(a, bal, dueAt) {
+  const i = rows.push({ type: "acc", acc: a }) - 1, br = brandOf(a);
+  const tint = br ? (br.bg === "#000" || br.bg === "#3a3a3c" ? br.fg : br.bg) : "var(--blue)";
+  let chip = "";
+  if (dueAt) { const d = Math.round((startOfDay(dueAt) - startOfDay(Date.now())) / DAY); chip = `<span class="due ${d < 0 ? "late" : d <= 5 ? "soon" : ""}">Due ${fmtDay(dueAt)}</span>`; }
+  const ty = a.inst ? instText(a, bal).split(" · ")[0] : a.inNet === false ? TYPES[a.type] + " · not in net worth" : TYPES[a.type];
+  return `<div class="tile" data-row="${i}" style="--tint:${tint}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
+    <div class="bot">${chip}<div class="bal num ${bal < 0 ? "neg" : ""}">${money(bal)}</div><div class="ty">${esc(ty)}</div></div></div>`;
+}
 function accIcon(a) {
   if (!a) return `<div class="ico">•</div>`;
   const b = BRANDS.find(([re]) => re.test(a.name));
@@ -333,7 +370,7 @@ function reviewItems() {
     if (i.dir === "stmt") { row.stmt = true; row.acc = bankAcc(i.bank); row.text = `Statement: ${money(i.amt)} due`; out.push(row); return; }
     const from = bankAcc(i.bank);
     // a transfer between my own accounts shows up as one "out" and one "in" email with the same amount
-    const pair = items.find(j => !used.has(j.id) && j.dir !== i.dir && j.dir !== "stmt" && Math.abs(j.amt - i.amt) < 0.01 && Math.abs(j.t - i.t) < 3 * 3600e3 && j.bank !== i.bank);
+    const pair = i.amt != null && items.find(j => !used.has(j.id) && j.amt != null && j.dir !== i.dir && j.dir !== "stmt" && Math.abs(j.amt - i.amt) < 0.01 && Math.abs(j.t - i.t) < 3 * 3600e3 && j.bank !== i.bank);
     let text;
     if (pair) {
       used.add(pair.id); row.ids.push(pair.id);
@@ -341,6 +378,8 @@ function reviewItems() {
       const a = bankAcc(out1.bank), b2 = bankAcc(in1.bank);
       text = `${al(a)} > ${al(b2)} ${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
       row.desc = `${accName(a && a.id)} → ${accName(b2 && b2.id)}`;
+    } else if (i.amt == null) { // foreign-currency charge: the peso amount isn't in the email yet
+      const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${m} ${al(from)}`; row.desc = `${m} · ${i.fx || "?"}`; row.fx = i.fx;
     } else if (i.dir === "out") {
       const loan = accs(true).find(a => a.type === "loan" && a.inst && Math.abs(a.inst.amt - i.amt) < 0.01);
       if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
@@ -349,7 +388,7 @@ function reviewItems() {
     row.text = text + " " + fmtDay(i.t).toLowerCase().replace(",", "");
     row.parsed = P.parse(row.text, ctx());
     // already logged by hand? same amount, same account, within 2 days
-    row.dup = txs().find(t => !t.ext && Math.abs(t.amt - i.amt) < 0.01 && Math.abs(t.t - i.t) < 2 * DAY && (t.acc === row.parsed.acc || t.to === row.parsed.acc));
+    row.dup = i.amt != null && txs().find(t => !t.ext && Math.abs(t.amt - i.amt) < 0.01 && Math.abs(t.t - i.t) < 2 * DAY && (t.acc === row.parsed.acc || t.to === row.parsed.acc));
     out.push(row);
   });
   return out;
@@ -445,6 +484,9 @@ function home() {
     <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div><div class="small ${due > w.liquid ? "neg" : "muted"}">${due > w.liquid ? "Kulang ng " + money(due - w.liquid) : up.length + " payment" + (up.length === 1 ? "" : "s")}</div></div>
     <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div><div class="small muted">spent · ${money(ms.inc)} in${budTotal ? ` · ${money(budTotal - ms.exp)} budget left` : ""}</div></div>
   </div>`;
+  const b = w.b, dues = {}; upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
+  const shown = accs().filter(a => Math.abs(b[a.id]) >= 0.01 || dues[a.id]);
+  h += `<h2>Accounts <button class="link" data-go="accounts" style="float:right;font-size:13px">See all ›</button></h2><div class="tiles">${shown.slice(0, 8).map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
   if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">Bank emails na hindi pa naka-log</div></div><kbd>R</kbd></div></div>`;
   if (up.length) { h += `<h2>Coming up</h2><div class="list">`; up.slice(0, 4).forEach(u => h += upRow(u)); h += `</div>`; }
   h += `<h2>Recent</h2>` + txList(txs(), 8);
@@ -469,24 +511,16 @@ function activity() {
     <p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> undo</p>`;
 }
 function accounts() {
-  const b = balances(); let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>`;
-  const w = netWorth();
-  h += `<p class="muted">Net worth <b class="num">${money(w.net)}</b> · counts every account marked “in net worth”.</p>`;
+  const b = balances(), w = netWorth(), dues = {};
+  upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
+  let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>
+    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">With MacBook and other assets: ${money(w.all)}</div></div>`;
   Object.keys(TYPES).forEach(ty => {
     const list = accs(true).filter(a => a.type === ty && (!a.hidden || ty === "archive")); if (!list.length) return;
     const tot = list.reduce((s, a) => s + b[a.id], 0);
-    h += `<h2>${TYPES[ty]} <span class="num" style="float:right">${money(tot)}</span></h2><div class="list">`;
-    list.forEach(a => {
-      const i = rows.push({ type: "acc", acc: a }) - 1;
-      let sub = [];
-      if (a.inst) sub.push(instText(a, b[a.id])); if (a.limit) sub.push("Limit " + money(a.limit));
-      if (a.due) sub.push("Due every " + a.due + ordinal(a.due)); if (a.inNet === false) sub.push("not in net worth");
-      h += `<div class="row" data-row="${i}">${accIcon(a)}<div class="main"><div class="t">${esc(a.name)}</div><div class="s">${esc(sub.join(" · ") || TYPES[a.type])}</div></div>
-        <div class="amt num ${b[a.id] < 0 ? "neg" : ""}">${money(b[a.id])}</div></div>`;
-    });
-    h += `</div>`;
+    h += `<h2>${TYPES[ty]} <span class="num" style="float:right">${money(tot)}</span></h2><div class="tiles">${list.map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
   });
-  return h + `<p class="hint kbonly"><kbd>Enter</kbd> see entries · <kbd>B</kbd> set real balance · <kbd>E</kbd> edit account</p>`;
+  return h + `<p class="hint kbonly"><kbd>J</kbd><kbd>K</kbd> move · <kbd>Enter</kbd> see entries · <kbd>B</kbd> set real balance · <kbd>E</kbd> edit account</p>`;
 }
 const ordinal = n => (n % 10 === 1 && n !== 11) ? "st" : (n % 10 === 2 && n !== 12) ? "nd" : (n % 10 === 3 && n !== 13) ? "rd" : "th";
 function upcomingView() {
@@ -546,6 +580,7 @@ function review() {
       p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
       `<span class="chip">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip">${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
     const amt = r.stmt ? r.item.amt : p.amt;
+    if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} <span class="chip warn">type the peso amount</span></div></div><div class="amt num">${esc(r.fx)}</div></div>`; return; }
     h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}</div></div>
       <div class="amt num ${!r.stmt && p.kind === "inc" ? "pos" : ""}">${money(amt)}</div></div>`;
   });

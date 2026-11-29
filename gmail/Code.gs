@@ -39,8 +39,11 @@ const noDigits = s => s ? s.replace(/\s*-\s*\d{3,}\s*$/, "").replace(/\s*\*{2,}\
 function parseMessage(from, subj, s) {
   from = String(from).toLowerCase();
   if (from.includes("maribank")) {
-    if (/MariCard Debit transaction was successful/i.test(s))
-      return { dir: "out", bank: "maribank", amt: num(pick(new RegExp("Transaction Amount:\\s*" + AMT, "i"), s)), merchant: pick(/Merchant:\s*([^\n]+)/i, s) };
+    if (/MariCard Debit transaction was successful/i.test(s)) {
+      const m = s.match(/Transaction Amount:\s*([A-Z]{3})\s*([\d,]+(?:\.\d+)?)/i), merchant = pick(/Merchant:\s*(.+?)(?:\s+Please save|\n|$)/i, s);
+      if (m && m[1].toUpperCase() !== "PHP") return { dir: "out", bank: "maribank", amt: null, fx: m[1].toUpperCase() + " " + m[2], merchant }; // foreign charge: peso amount comes later
+      return { dir: "out", bank: "maribank", amt: m ? num(m[2]) : null, merchant };
+    }
     if (/received a funds? transfer/i.test(s))
       return { dir: "in", bank: "maribank", amt: num(pick(new RegExp("Transfer amount:\\s*" + AMT, "i"), s)), party: noDigits(pick(/Transfer from:\s*([^\n]+)/i, s)) };
     if (/Your transfer of PHP/i.test(s))

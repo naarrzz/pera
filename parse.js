@@ -6,7 +6,7 @@
   const DEFAULT_CATS = [
     { name: "Food & coffee", icon: "🍔", type: "exp", kw: "food coffee kape lunch dinner breakfast meal kain snack starbucks dunkin jollibee mcdo 7-eleven 7eleven seven chagee pickup rice water tubig siomai pares zus samgyup lawson ministop alfamart" },
     { name: "Transport", icon: "🚗", type: "exp", kw: "jeep tric tricycle bus grab moveit move angkas joyride indrive lrt mrt taxi gas transpo pamasahe beep van ejeep pitx parking toll lalamove" },
-    { name: "Bills & subs", icon: "💡", type: "exp", kw: "load wifi meralco kuryente electric water-bill icloud spotify netflix youtube claude chatgpt capcut subscription bill dito globe smart tnt pldt converge haircut" },
+    { name: "Bills & subs", icon: "💡", type: "exp", kw: "load wifi meralco kuryente electric water-bill icloud spotify netflix youtube claude anthropic chatgpt openai capcut subscription bill dito globe smart tnt pldt converge haircut" },
     { name: "Gym & supps", icon: "🏋️", type: "exp", kw: "gym creatine whey protein pocari gatorade supps supplements preworkout session locker" },
     { name: "Dates", icon: "👫", type: "exp", kw: "date dates" },
     { name: "Family", icon: "👪", type: "exp", kw: "nanay tatay family lola lolo pamilya mama papa" },
