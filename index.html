@@ -76,7 +76,7 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 [hidden]{display:none!important}
 .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;font-weight:500;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .gbtn svg{width:18px;height:18px;flex:none}.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 6px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
-.ios-app .gbtn,.ios-app .or{display:none}
+.ios-app:not(.native-google) .gbtn,.ios-app:not(.native-google) .or{display:none}
 .wdots{display:flex;gap:6px;margin-bottom:6px}.wdots i{width:22px;height:5px;border-radius:3px;background:var(--fill)}.wdots i.on{background:var(--acc)}
 .wiz h1{margin-top:4px}.wiz .lead{color:var(--sub);margin:0 0 12px}
 .starter{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer}.starter:first-child{border-top:0}
@@ -231,7 +231,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.9.2";
+const VERSION = "0.9.3";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1326,11 +1326,18 @@ $("#lgoogle").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
   const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: "select_account" });
   const show = e => { const m = authMsg(e); if (m) showLogin(m); };
+  // The iPhone app runs it in the system sign-in sheet and calls peraGoogle with the result.
+  if (window.peraNativeGoogle) return window.webkit.messageHandlers.peraGoogle.postMessage("signIn");
   if (installed()) return auth.signInWithRedirect(prov).catch(show); // home screen apps can't open popups
   auth.signInWithPopup(prov).catch(err => {
     if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(prov).catch(show);
     show(err);
   });
+};
+window.peraGoogle = (token, error) => {
+  if (error === "cancelled" || !auth) return;
+  if (!token) return showLogin("Hindi maka-sign in sa Google. Try ulit.");
+  auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)).catch(e => { const m = authMsg(e); if (m) showLogin(m); });
 };
 $("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") signingUp ? $("#lpass2").focus() : $("#lgo").click(); });
 $("#lpass2").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo").click(); });
