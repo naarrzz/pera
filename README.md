@@ -2,7 +2,7 @@
 
 A keyboard-first money tracker: many accounts, loans and installments, budgets, upcoming payments. Works offline and syncs when back online (Firebase, same login as [Time Log](https://github.com/naarrzz/time-log)). Made for the Mac keyboard, works on iPhone from the Home Screen.
 
-**Live:** https://naarrzz.github.io/pera
+**Live:** https://pera.narzangelo.com
 
 This repo holds code only. No balances, accounts or transactions are stored here.
 
