@@ -17,7 +17,10 @@ This repo holds code only. No balances, accounts or transactions are stored here
 Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` search, `R` review Gmail, `P` mark paid, `B` set a real balance, `?` all shortcuts.
 
 ## Gmail auto-log
-`gmail/` is a Google Apps Script that reads bank alert emails (MariBank, BPI, CIMB, Metrobank, Maya statements) read-only and hands them to Pera's Review list. Transfers between your own accounts get paired; ones you already logged get linked, not doubled. Put the secret in `gmail/Key.gs` (`const PERA_KEY = "...";`, not committed), push with clasp, deploy as a web app, then paste the link and key in Settings.
+`gmail/` is a Google Apps Script that reads bank alert emails (MariBank, BPI, CIMB, Metrobank, Maya statements) read-only and hands them to Pera's Review list. Transfers between your own accounts get paired; ones you already logged get linked, not doubled. New users: the setup wizard (shown on a new account, or Settings → Setup guide) walks them through copying the shared template script, deploying it as a web app and pasting the link. Pera makes a random key and sends it once (`?claim=`); the script keeps the first one it gets, so nobody else can connect to it later. `gmail/push-template.sh` updates the template from `Code.gs`. (Older setup: `gmail/Key.gs` with `const PERA_KEY = "...";`, not committed, still works.)
+
+## Sign in
+Email and password (with Create account), or Continue with Google. The Google button is hidden in the iOS app, since Google blocks sign-in inside app web views.
 
 ## Texts (SMS) auto-log
 iPhone apps can't read other apps' texts or notifications, so an iOS Shortcuts automation sends them instead: *Message contains "Ref"* and *"bill of"* → **Get Contents of URL** (POST JSON `key`, `from`, `text`) to the same script. One-time codes are refused and never stored. Texts Pera can't read still show up in Review so you can type the amount. Send `"test": true` to see how a text parses without saving it.

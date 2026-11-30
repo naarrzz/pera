@@ -73,6 +73,18 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 #fab{display:none}
 #login{max-width:360px;margin:12vh auto;padding:0 20px}
 #login h1{font-size:34px}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.gbtn b{font-size:17px;color:#4285f4}.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 6px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.ios-app .gbtn,.ios-app .or{display:none}
+.wdots{display:flex;gap:6px;margin-bottom:6px}.wdots i{width:22px;height:5px;border-radius:3px;background:var(--fill)}.wdots i.on{background:var(--acc)}
+.wiz h1{margin-top:4px}.wiz .lead{color:var(--sub);margin:0 0 12px}
+.starter{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer}.starter:first-child{border-top:0}
+.starter .nm{flex:1}.starter input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.starter input.bal{width:120px;text-align:right;padding:6px 8px}.starter:not(.on) input.bal{opacity:.35}
+.choice{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;margin:8px 0;border-radius:14px;background:var(--fill)}
+.choice .t{font-weight:700}.choice .s{color:var(--sub);font-size:13px}.choice .ok{color:var(--acc);font-weight:700;margin-left:auto}
+.steps{margin:0;padding-left:22px;line-height:1.55}.steps li{margin:8px 0}.steps b{font-weight:650}
+.copyrow{display:flex;gap:6px;align-items:center;margin-top:4px}.copyrow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--fill);border-radius:7px;padding:5px 8px;font-size:12px}
 svg text{fill:var(--sub);font-size:11px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* liquid glass: translucent panels over a soft color field, with a lit top edge */
@@ -188,11 +200,14 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <body>
 <div id="login" hidden>
   <h1>Pera</h1>
-  <p class="muted">Same account as Time Log. Your money data stays in your account only.</p>
+  <p class="muted">Same account as Time Log. Your money data stays in your account only, walang ibang nakakakita.</p>
   <div class="field"><label>Email</label><input id="lemail" type="email" autocomplete="username"></div>
   <div class="field"><label>Password</label><input id="lpass" type="password" autocomplete="current-password"></div>
   <p id="lerr" class="neg small" hidden></p>
-  <div class="btns" style="justify-content:space-between"><button id="ldemo" class="link">Try demo (this browser only)</button><button id="lgo" class="pri">Sign in</button></div>
+  <div class="btns" style="justify-content:space-between"><button id="lnew" class="link">Wala pang account? Gumawa</button><button id="lgo" class="pri">Sign in</button></div>
+  <div class="or">or</div>
+  <button id="lgoogle" class="gbtn"><b>G</b> Continue with Google</button>
+  <p style="text-align:center;margin-top:18px"><button id="ldemo" class="link">Try demo (this browser only)</button></p>
 </div>
 <div id="app" hidden>
   <nav id="nav"></nav>
@@ -214,7 +229,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.8.0";
+const VERSION = "0.9.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -860,7 +875,7 @@ function review() {
   if (pick) { const keys = new Set(list.map(rkey)); pick.forEach(k => keys.has(k) || pick.delete(k)); }
   let h = pick ? `<h1>${pick.size ? pick.size + " selected" : "Select"}<span class="sp"></span><button data-act="pickall">${pick.size === list.length && list.length ? "Clear" : "Select all"}</button><button data-act="pickoff">Done</button></h1>`
     : `<h1>Review<span class="sp"></span>${list.length ? `<button data-act="pickon">Select</button>` : ""}<button data-act="gmail">Check Gmail now</button></h1>`;
-  if (!g.url) h += `<div class="card">Gmail and texts aren't connected yet. Open <button class="link" data-act="settings">Settings</button> and paste the script link and key.</div>`;
+  if (!g.url) h += `<div class="card">Hindi pa naka-connect ang Gmail at texts. <button class="link" data-act="setupgmail">I-setup (mga 3 minuto)</button></div>`;
   else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list${pick ? " picking" : ""}">`;
@@ -961,10 +976,10 @@ function setLimit(c) {
 function openSettings() {
   const g = st().gmail || {};
   modal(`<form><h1>Settings</h1>
-    <h2>Gmail auto-log</h2><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? "I-setup ang texts (iPhone) →" : "Paano i-connect? Step-by-step →"}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
     <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
-      <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button></div>
+      <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button><button type="button" data-act="setup">Setup guide</button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
     <p class="small muted">${mode === "db" ? "Signed in · syncs to your account, works offline" : "Demo mode · saved in this browser only"} · v${VERSION}</p>
     <div class="btns"><button type="button" data-act="signout" style="margin-right:auto">${mode === "db" ? "Sign out" : "Leave demo"}</button><button type="button" data-act="close">Close</button><button class="pri">Save</button></div></form>`, fd => {
@@ -1133,6 +1148,12 @@ document.addEventListener("click", e => {
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "settings") openSettings(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
+  else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
+  else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }
+  else if (x === "setuptexts") { closeModal(); setTimeout(setupTexts); } else if (x === "setupnext") { closeModal(); setTimeout(setupInstall); }
+  else if (x === "setupauto") { closeModal(); setTimeout(setupAuto); } else if (x === "setupacc") { closeModal(); setTimeout(setupAccounts); }
+  else if (x === "copy") navigator.clipboard.writeText(a.dataset.v).then(() => toast("Copied"));
+  else if (x === "connect") connectGmail();
   else if (x === "prevm") shiftMonth(-1); else if (x === "nextm") shiftMonth(1);
   else if (x === "back") go(backTo);
   else if (x === "pickon") { pick = new Set(); render(); }
@@ -1155,9 +1176,119 @@ document.addEventListener("click", e => {
   else if (x === "signout") { if (mode === "db") auth.signOut().then(() => location.reload()); else { localStorage.removeItem("pera-demo"); localStorage.removeItem("pera-mode"); location.reload(); } }
 });
 
+// ---------- first-run setup ----------
+// New account: pick accounts with balances, connect Gmail/texts (optional), install. Reopen from Settings → Setup guide.
+const TEMPLATE = "https://script.google.com/d/1R9ghvh8fyH71WW119IsovM4e_UfpYne-CJNBeN3zlHZefACmtS6ViOma/edit";
+const STARTERS = [["GCash", "wallet", null, "gcash gc"], ["Maya", "wallet", null, "maya"], ["ShopeePay", "wallet", null, "shopee spay"], ["Cash on hand", "cash", null, "cash"],
+  ["BPI", "savings", "bpi", "bpi"], ["BDO", "savings", null, "bdo"], ["MariBank", "savings", "maribank", "mari"], ["CIMB", "savings", "cimb", "cimb"],
+  ["Metrobank", "savings", "metrobank", "metro"], ["GoTyme", "savings", null, "gotyme gt"], ["UnionBank", "savings", null, "ub unionbank"], ["Landbank", "savings", null, "lb landbank"]];
+const dots = n => `<div class="wdots">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+const isPhone = () => /iphone|ipad|android/i.test(navigator.userAgent);
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone || document.documentElement.classList.contains("ios-app");
+function setupWelcome() {
+  modal(`<form class="wiz">${dots(1)}<h1>Welcome sa Pera 👋</h1>
+    <p class="lead">Isang minuto lang: piliin ang accounts mo at ilagay ang balance ngayon. Pwede ring i-connect ang Gmail para kusang pumasok ang bank transactions.</p>
+    <div class="list"><div class="row"><div class="ico">₱</div><div class="main"><div class="t">Accounts at balances</div><div class="s">GCash, banks, cash, loans</div></div></div>
+    <div class="row"><div class="ico">✉</div><div class="main"><div class="t">Auto-log (optional)</div><div class="s">Bank emails at texts papunta sa Review</div></div></div>
+    <div class="row"><div class="ico">📲</div><div class="main"><div class="t">I-install as app</div><div class="s">Home Screen sa iPhone, Dock sa Mac</div></div></div></div>
+    <div class="btns"><button type="button" data-act="setupskip" style="margin-right:auto">Laktawan</button><button class="pri">Simulan</button></div></form>`, () => { setTimeout(setupAccounts); });
+}
+function setupAccounts() {
+  const have = new Set(accs(true).map(a => a.name.toLowerCase()));
+  const list = STARTERS.filter(([n]) => !have.has(n.toLowerCase()));
+  modal(`<form class="wiz">${dots(2)}<h1>Anong accounts mo?</h1>
+    <p class="lead">I-tick ang gamit mo at ilagay ang balance ngayon (tingnan sa app ng bank). Pwede mo pang dagdagan o palitan mamaya.</p>
+    <div class="list">${list.map(([n], i) => { const fake = { name: n }; return `<label class="starter" data-i="${i}"><input type="checkbox" name="on${i}">${accIcon(fake)}<span class="nm">${esc(n)}</span><input class="bal" name="bal${i}" inputmode="decimal" placeholder="0.00"></label>`; }).join("")}</div>
+    <div class="split" style="margin-top:8px"><div class="field"><label>Iba pa (pangalan)</label><input name="xname" placeholder="hal. Seabank, Wise"></div>
+    <div class="field"><label>Balance</label><input name="xbal" inputmode="decimal" placeholder="0.00"></div></div>
+    <p class="small muted">May utang o installment (hal. credit line, phone/laptop)? Idagdag sa Accounts → + Account pagkatapos, type Loan.</p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Laktawan</button><button class="pri">Next</button></div></form>`, fd => {
+    const ops = [], now = Date.now();
+    const add = (name, type, bank, alias, bal, order) => {
+      const a = { id: uid(), name, type, bank, alias: alias.split(" "), order, inNet: true }; ops.push({ kind: "acc", id: a.id, next: a });
+      if (bal) { const t = { id: uid(), t: now, kind: "adj", amt: bal, acc: a.id, note: "Opening balance", src: "manual", c: now }; ops.push({ kind: "tx", id: t.id, next: t }); }
+    };
+    list.forEach(([n, type, bank, alias], i) => { const bal = P.num(fd.get("bal" + i) || ""); if (fd.get("on" + i) || bal) add(n, type, bank, alias, bal || 0, 10 + i); });
+    const xn = (fd.get("xname") || "").trim(); if (xn) add(xn, /cash/i.test(xn) ? "cash" : "savings", null, xn.toLowerCase().split(/\s+/)[0], P.num(fd.get("xbal") || "") || 0, 40);
+    if (ops.length) changeMany(ops, "Added " + ops.filter(o => o.kind === "acc").length + " accounts");
+    setTimeout(setupAuto);
+  });
+  $("#mbody").querySelectorAll(".starter").forEach(l => {
+    const cb = l.querySelector("[type=checkbox]"), b = l.querySelector(".bal"), sync = () => l.classList.toggle("on", cb.checked);
+    cb.onchange = () => { sync(); if (cb.checked) b.focus(); };
+    b.oninput = () => { if (b.value && !cb.checked) { cb.checked = true; sync(); } };
+  });
+}
+function setupAuto() {
+  const g = st().gmail || {}, has = id => accs().some(a => a.bank === id || new RegExp(id, "i").test(a.name));
+  const banks = ["BPI", "MariBank", "CIMB", "Metrobank", "Maya"].filter(b => has(b.toLowerCase().replace("bank", ""))).join(", ");
+  modal(`<form class="wiz">${dots(3)}<h1>Auto-log</h1>
+    <p class="lead">Para hindi mo na i-type lahat: papasok sa <b>Review</b> ang bawat transaction, ikaw pa rin ang mag-a-approve.</p>
+    <button type="button" class="choice" data-act="setupgmail"><div class="ico">✉</div><div><div class="t">Gmail (bank emails)</div><div class="s">${banks ? banks + " at iba pa" : "BPI, MariBank, CIMB, Metrobank, Maya"} · mga 3 minuto, mas madali sa computer</div></div>${g.url ? `<span class="ok">✓</span>` : ""}</button>
+    <button type="button" class="choice" data-act="setuptexts"><div class="ico">💬</div><div><div class="t">Texts (iPhone)</div><div class="s">GCash at banks na nagte-text · gamit ang Shortcuts app</div></div></button>
+    <div class="btns"><button type="button" data-act="setupnext" class="pri">${g.url ? "Next" : "Mamaya na"}</button></div></form>`, () => {});
+}
+function setupGmail() {
+  modal(`<form class="wiz">${dots(3)}<h1>I-connect ang Gmail</h1>
+    <p class="lead">Gagawa ka ng sarili mong copy ng maliit na script sa Google account mo. Siya ang magbabasa ng bank emails (read-only, hindi siya nagse-send o nagde-delete), at sa Pera mo lang niya ibibigay.</p>
+    <ol class="steps">
+      <li><a href="${TEMPLATE}" target="_blank" rel="noopener"><b>Buksan ang template ↗</b></a>, tapos sa kaliwa i-click ang <b>ⓘ Overview</b> → <b>Make a copy</b> (icon sa kanan sa taas).</li>
+      <li>Sa copy mo: <b>Deploy</b> → <b>New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>, Who has access: <b>Anyone</b> → <b>Deploy</b>.</li>
+      <li>Hihingi ng permission. Kapag lumabas ang "Google hasn't verified this app": <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Normal ito kasi ikaw mismo ang may-ari ng copy.</li>
+      <li>I-copy ang <b>Web app URL</b> at i-paste dito:</li></ol>
+    <div class="field"><input id="gurl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc((st().gmail || {}).url || "")}"></div>
+    <p id="gerr" class="neg small" hidden></p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="connect">Connect</button></div></form>`, () => false);
+}
+async function connectGmail() {
+  const url = ($("#gurl").value || "").trim(), err = m => { $("#gerr").textContent = m; $("#gerr").hidden = false; };
+  if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) return err("Dapat ganito ang link: https://script.google.com/macros/s/…/exec (yung Web app URL, hindi yung editor link).");
+  const g = st().gmail || {};
+  let key = g.url === url && g.key ? g.key : "";
+  if (!key) { const b = crypto.getRandomValues(new Uint8Array(24)); key = btoa(String.fromCharCode(...b)).replace(/[+/=]/g, c => ({ "+": "-", "/": "_", "=": "" }[c])); }
+  $("#gerr").hidden = true; const btn = $('[data-act="connect"]'); btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const j = await (await fetch(url + "?claim=" + encodeURIComponent(key))).json();
+    if (j.error) throw new Error(j.error === "already connected to another Pera account" ? "Naka-connect na ang script na ito sa ibang Pera account. Gumawa ng bagong copy." : j.error);
+    Store.put("state", { gmail: Object.assign({}, g, { url, key, last: 0 }) });
+    toast("Gmail connected ✓"); closeModal(); syncGmail(true); setTimeout(setupAuto, 400);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Connect";
+    err(/fetch|network|json/i.test(e.message) ? "Hindi ma-reach ang script. I-check na Who has access = Anyone, at na-Allow mo ang permission." : e.message);
+  }
+}
+function setupTexts() {
+  const g = st().gmail || {};
+  if (!g.url) return modal(`<form class="wiz">${dots(3)}<h1>Texts</h1><p class="lead">Parehong script ang tumatanggap ng texts, kaya i-connect muna ang Gmail script (kahit hindi ka gagamit ng bank emails).</p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupgmail">I-connect ang script</button></div></form>`, () => false);
+  const cp = (label, v) => `<div class="copyrow"><code>${esc(v)}</code><button type="button" data-act="copy" data-v="${esc(v)}">Copy ${label}</button></div>`;
+  modal(`<form class="wiz">${dots(3)}<h1>Texts sa iPhone</h1>
+    <p class="lead">Hindi kayang basahin ng kahit anong app ang texts sa iPhone, kaya ang Shortcuts app ang magpapasa. Isang beses lang ito.</p>
+    <ol class="steps">
+      <li>Buksan ang <b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Message</b>.</li>
+      <li><b>Message Contains</b>: <b>Ref</b> → piliin ang <b>Run Immediately</b> → Next → <b>New Blank Automation</b>.</li>
+      <li>Add action <b>Get Contents of URL</b>. URL:${cp("link", g.url)}</li>
+      <li>I-tap ang ▸: Method <b>POST</b>, Request Body <b>JSON</b>, tapos tatlong field (Text):<br><b>key</b> = ${cp("key", g.key)}<b>from</b> = Shortcut Input → <b>Sender</b><br><b>text</b> = Shortcut Input → <b>Content</b></li>
+      <li>Ulitin para sa <b>Message Contains: bill of</b> kung may bills na tine-text (hal. TikTok PayLater).</li></ol>
+    <p class="small muted">Hindi sine-save ang OTP o one-time codes. Ang texts na hindi mabasa ng Pera ay lalabas pa rin sa Review para ikaw ang mag-type ng amount.</p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupnext">Next</button></div></form>`, () => false);
+}
+function setupInstall() {
+  const done = () => { Store.put("state", { setup: 1 }); toast("Ready na ✓ Try mo: 150 coffee gcash"); setTimeout(() => openQA(""), 600); };
+  if (installed()) return done();
+  const ios = /iphone|ipad/i.test(navigator.userAgent), mac = /mac/i.test(navigator.platform) && !ios, safari = /safari/i.test(navigator.userAgent) && !/chrome|crios|android/i.test(navigator.userAgent);
+  const how = ios ? `Sa <b>Safari</b>: i-tap ang <b>Share</b> (⬆) → <b>Add to Home Screen</b> → Add.` : mac && safari ? `Sa Safari: <b>File</b> → <b>Add to Dock</b>.`
+    : /android/i.test(navigator.userAgent) ? `Sa Chrome: <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b>.` : `Sa Chrome o Edge: i-click ang <b>Install</b> icon sa dulo ng address bar.`;
+  modal(`<form class="wiz">${dots(4)}<h1>I-install as app</h1>
+    <p class="lead">Para isang tap lang buksan, full screen, at gumagana kahit offline.</p>
+    <div class="card">${how}</div>
+    <div class="btns"><button class="pri">Tapos na</button></div></form>`, () => { done(); });
+}
+
 // ---------- start ----------
 function startApp() {
   $("#login").hidden = true; $("#app").hidden = false; render();
+  if (!st().setup && !Object.keys(D.acc).length) setTimeout(setupWelcome, 400);
   setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
   window.addEventListener("online", () => syncGmail(false));
 }
@@ -1177,7 +1308,24 @@ function showLogin(msg) { $("#app").hidden = true; $("#login").hidden = false; i
 $("#ldemo").onclick = startDemo;
 $("#lgo").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
-  auth.signInWithEmailAndPassword($("#lemail").value.trim(), $("#lpass").value).catch(err => showLogin(err.code === "auth/network-request-failed" ? "Walang internet." : "Mali ang email o password."));
+  const email = $("#lemail").value.trim(), pass = $("#lpass").value;
+  if (signingUp && pass.length < 6) return showLogin("Dapat 6 characters pataas ang password.");
+  (signingUp ? auth.createUserWithEmailAndPassword(email, pass) : auth.signInWithEmailAndPassword(email, pass)).catch(err => showLogin(authMsg(err)));
+};
+let signingUp = false;
+$("#lnew").onclick = () => { signingUp = !signingUp; $("#lgo").textContent = signingUp ? "Create account" : "Sign in"; $("#lnew").textContent = signingUp ? "May account na? Sign in" : "Wala pang account? Gumawa"; $("#lpass").autocomplete = signingUp ? "new-password" : "current-password"; $("#lerr").hidden = true; };
+function authMsg(err) {
+  return ({ "auth/network-request-failed": "Walang internet.", "auth/email-already-in-use": "May account na ang email na ito. Mag-sign in na lang.", "auth/invalid-email": "Mali ang format ng email.",
+    "auth/weak-password": "Dapat 6 characters pataas ang password.", "auth/operation-not-allowed": "Hindi pa naka-on ang ganitong sign in.", "auth/popup-closed-by-user": "",
+    "auth/account-exists-with-different-credential": "May account na ang email na ito gamit ang password. Mag-sign in gamit ang email at password." })[err.code] ?? (signingUp ? "Hindi nagawa ang account: " + err.message : "Mali ang email o password.");
+}
+$("#lgoogle").onclick = () => {
+  if (!auth) return showLogin("Offline: sign in once with internet.");
+  const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: "select_account" });
+  auth.signInWithPopup(prov).catch(err => {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(prov);
+    const m = authMsg(err); if (m) showLogin(m);
+  });
 };
 $("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo").click(); });
 

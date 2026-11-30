@@ -1,6 +1,7 @@
 // Pera Gmail reader (Google Apps Script, runs in your own Google account).
 // Reads bank alert emails and returns them as JSON for Pera's Review list. Read-only: it never sends, labels or deletes mail.
-// The secret key lives in Key.gs (not in the public repo): const PERA_KEY = "...";
+// The key: Pera makes one and sends it once with ?claim=KEY; the first claim is kept in this script's own storage.
+// (Older setup: a Key.gs file with const PERA_KEY = "..."; still works and wins.)
 // Deploy as a web app: Execute as "Me", access "Anyone" — the key is what keeps others out.
 
 const SENDERS = [
@@ -8,9 +9,25 @@ const SENDERS = [
   "no-reply.ph@cimb.com", "ebanking@metrobank.com.ph", "noreply@mayabank.ph"
 ];
 
+function savedKey() {
+  if (typeof PERA_KEY !== "undefined" && PERA_KEY) return PERA_KEY;
+  return PropertiesService.getScriptProperties().getProperty("key") || "";
+}
+function keyOk(k) { const s = savedKey(); return !!k && !!s && String(k) === s; }
+
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (!p.key || p.key !== PERA_KEY) return json({ error: "bad key" });
+  if (p.claim) { // first connect from Pera: keep this key if none is set yet
+    const k = String(p.claim);
+    if (k.length < 24) return json({ error: "short key" });
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      const s = savedKey();
+      if (!s) { PropertiesService.getScriptProperties().setProperty("key", k); return json({ ok: true, claimed: true }); }
+      return s === k ? json({ ok: true }) : json({ error: "already connected to another Pera account" });
+    } finally { lock.releaseLock(); }
+  }
+  if (!keyOk(p.key)) return json({ error: "bad key" });
   const since = Math.max(+p.since || 0, Date.now() - 60 * 864e5);
   return json({ items: readSince(since).concat(smsSince(since)) });
 }
@@ -21,7 +38,7 @@ function doGet(e) {
 function doPost(e) {
   let b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ error: "bad json" }); }
-  if (!b.key || b.key !== PERA_KEY) return json({ error: "bad key" });
+  if (!keyOk(b.key)) return json({ error: "bad key" });
   if (Array.isArray(b.del)) { // remove saved texts by id
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
     try { const props = PropertiesService.getScriptProperties(), list = JSON.parse(props.getProperty("sms") || "[]");
