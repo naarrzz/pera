@@ -73,8 +73,9 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 #fab{display:none}
 #login{max-width:360px;margin:12vh auto;padding:0 20px}
 #login h1{font-size:34px}
-.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-.gbtn b{font-size:17px;color:#4285f4}.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 6px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+[hidden]{display:none!important}
+.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;font-weight:500;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.gbtn svg{width:18px;height:18px;flex:none}.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 6px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 .ios-app .gbtn,.ios-app .or{display:none}
 .wdots{display:flex;gap:6px;margin-bottom:6px}.wdots i{width:22px;height:5px;border-radius:3px;background:var(--fill)}.wdots i.on{background:var(--acc)}
 .wiz h1{margin-top:4px}.wiz .lead{color:var(--sub);margin:0 0 12px}
@@ -203,10 +204,11 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
   <p class="muted">Same account as Time Log. Your money data stays in your account only, walang ibang nakakakita.</p>
   <div class="field"><label>Email</label><input id="lemail" type="email" autocomplete="username"></div>
   <div class="field"><label>Password</label><input id="lpass" type="password" autocomplete="current-password"></div>
+  <div class="field" id="lpass2f" hidden><label>Confirm password</label><input id="lpass2" type="password" autocomplete="new-password"></div>
   <p id="lerr" class="neg small" hidden></p>
   <div class="btns" style="justify-content:space-between"><button id="lnew" class="link">Wala pang account? Gumawa</button><button id="lgo" class="pri">Sign in</button></div>
   <div class="or">or</div>
-  <button id="lgoogle" class="gbtn"><b>G</b> Continue with Google</button>
+  <button id="lgoogle" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
   <p style="text-align:center;margin-top:18px"><button id="ldemo" class="link">Try demo (this browser only)</button></p>
 </div>
 <div id="app" hidden>
@@ -229,7 +231,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.9.0";
+const VERSION = "0.9.1";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1310,24 +1312,27 @@ $("#lgo").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
   const email = $("#lemail").value.trim(), pass = $("#lpass").value;
   if (signingUp && pass.length < 6) return showLogin("Dapat 6 characters pataas ang password.");
+  if (signingUp && pass !== $("#lpass2").value) return showLogin("Hindi magkapareho ang password at confirm password.");
   (signingUp ? auth.createUserWithEmailAndPassword(email, pass) : auth.signInWithEmailAndPassword(email, pass)).catch(err => showLogin(authMsg(err)));
 };
 let signingUp = false;
-$("#lnew").onclick = () => { signingUp = !signingUp; $("#lgo").textContent = signingUp ? "Create account" : "Sign in"; $("#lnew").textContent = signingUp ? "May account na? Sign in" : "Wala pang account? Gumawa"; $("#lpass").autocomplete = signingUp ? "new-password" : "current-password"; $("#lerr").hidden = true; };
+$("#lnew").onclick = () => { signingUp = !signingUp; $("#lgo").textContent = signingUp ? "Create account" : "Sign in"; $("#lnew").textContent = signingUp ? "May account na? Sign in" : "Wala pang account? Gumawa"; $("#lpass").autocomplete = signingUp ? "new-password" : "current-password"; $("#lpass2f").hidden = !signingUp; $("#lpass2").value = ""; $("#lerr").hidden = true; };
 function authMsg(err) {
   return ({ "auth/network-request-failed": "Walang internet.", "auth/email-already-in-use": "May account na ang email na ito. Mag-sign in na lang.", "auth/invalid-email": "Mali ang format ng email.",
-    "auth/weak-password": "Dapat 6 characters pataas ang password.", "auth/operation-not-allowed": "Hindi pa naka-on ang ganitong sign in.", "auth/popup-closed-by-user": "",
+    "auth/weak-password": "Dapat 6 characters pataas ang password.", "auth/operation-not-allowed": "Hindi pa naka-on ang ganitong sign in.", "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/unauthorized-domain": "Hindi pa naka-allow ang Google sign in sa site na ito. Email at password muna.",
     "auth/account-exists-with-different-credential": "May account na ang email na ito gamit ang password. Mag-sign in gamit ang email at password." })[err.code] ?? (signingUp ? "Hindi nagawa ang account: " + err.message : "Mali ang email o password.");
 }
 $("#lgoogle").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
   const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: "select_account" });
   auth.signInWithPopup(prov).catch(err => {
-    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(prov);
-    const m = authMsg(err); if (m) showLogin(m);
+    const show = e => { const m = authMsg(e); if (m) showLogin(m); };
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(prov).catch(show);
+    show(err);
   });
 };
-$("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo").click(); });
+$("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") signingUp ? $("#lpass2").focus() : $("#lgo").click(); });
+$("#lpass2").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo").click(); });
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 if (localStorage.getItem("pera-mode") === "demo" || /[?&]demo\b/.test(location.search)) startDemo();
@@ -1336,6 +1341,7 @@ else {
   firebase.initializeApp(FB_CONFIG); auth = firebase.auth(); db = firebase.firestore();
   db.settings({ ignoreUndefinedProperties: true, merge: true });
   db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  auth.getRedirectResult().catch(err => { const m = authMsg(err); if (m) showLogin(m); });
   auth.onAuthStateChanged(u => { if (u) { if (mode !== "db") startDb(u); } else showLogin(); });
 }
 window.__pera = { D, Store, balances, upcoming, reviewItems, netWorth }; // for debugging in the console
