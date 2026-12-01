@@ -29,6 +29,10 @@ t("320 shopee order tpl", { kind: "exp", acc: "tpl", cat: "Shopping" });
 t("dec 30 120 kape", { amt: 120, t: new Date(2025, 11, 30).getTime() });
 t("₱99 load gc", { amt: 99, cat: "Bills & subs", acc: "gc" });
 t("+4500 clinic client gcash", { kind: "inc", cat: "Clients & business" });
+t("3300 shoes tpl 3mos", { kind: "exp", amt: 3300, acc: "tpl", mos: 3, note: "shoes", cat: "Shopping" });
+t("1200 headset tpl 12 months", { amt: 1200, acc: "tpl", mos: 12, note: "headset" });
+t("500 6 buwan tpl", { amt: 500, mos: 6 });
+t("250 lunch gcash", { mos: undefined });
 console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEIT"), "|", P.cleanMerchant("DITO TELECOMMUNITY COR"), "|", P.cleanMerchant("LANDMARK ALABANG SUPER"));
 // pasted list from Notes: date header applies to the lines under it, no account = lastAcc
 {

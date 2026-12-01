@@ -231,7 +231,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script>
 (() => {
 "use strict";
-const VERSION = "0.9.3";
+const VERSION = "0.10.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -323,6 +323,35 @@ function balances() {
   Object.keys(b).forEach(k => b[k] = Math.round(b[k] * 100) / 100);
   return b;
 }
+// ---------- PayLater items ----------
+// A loan like TikTok PayLater where each purchase has its own months to pay: an expense on the loan with mos = months.
+// Its schedule starts on the loan's next due day after the purchase (or due1 if he changed it). How much was paid toward
+// items comes from the balance, so payments, Set real balance and old debt all stay consistent; payments go to the
+// oldest due installments first. Debt that isn't an item (e.g. an opening balance) shows as "other".
+const round2 = v => Math.round(v * 100) / 100;
+function monthDay(t, add, day) { // same day-of-month, add months later (31 on a 30-day month → 30)
+  const d = new Date(t), x = new Date(d.getFullYear(), d.getMonth() + add, 1, 12);
+  x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x.getTime();
+}
+function firstDue(a, t) { const day = a.due || new Date(t).getDate(), d = monthDay(t, 0, day); return d > startOfDay(t) + DAY ? d : monthDay(t, 1, day); }
+const itemTxs = a => Object.values(D.tx).filter(t => t.acc === a.id && t.kind === "exp" && t.mos >= 1).sort((x, y) => x.t - y.t);
+const usesItems = a => !!a && a.type === "loan" && !a.inst && (a.items || itemTxs(a).length > 0);
+function loanItems(a, bal) {
+  const list = itemTxs(a); if (!list.length) return null;
+  const all = [];
+  const items = list.map(t => {
+    const n = t.mos, total = round2(+t.amt + (+t.fee || 0)), per = round2(total / n), d1 = t.due1 || firstDue(a, t.t), day = new Date(d1).getDate();
+    const it = { tx: t, n, total, per, d1, rows: [] };
+    for (let k = 0; k < n; k++) { const amt = k === n - 1 ? round2(total - per * (n - 1)) : per; const r = { it, k: k + 1, when: monthDay(d1, k, day), amt, left: amt }; it.rows.push(r); all.push(r); }
+    return it;
+  });
+  const total = items.reduce((s, i) => s + i.total, 0), owed = Math.max(0, -bal);
+  let paid = Math.max(0, total - owed);
+  all.sort((x, y) => x.when - y.when || x.it.tx.t - y.it.tx.t).forEach(r => { const p = Math.min(r.left, paid); r.left = round2(r.left - p); paid = round2(paid - p); });
+  items.forEach(i => { i.left = round2(i.rows.reduce((s, r) => s + r.left, 0)); i.paidN = i.rows.filter(r => r.left < 0.005).length; i.next = i.rows.find(r => r.left >= 0.005) || null; });
+  const open = all.filter(r => r.left >= 0.005), left = round2(open.reduce((s, r) => s + r.left, 0));
+  return { items, open, left, other: round2(Math.max(0, owed - left)) };
+}
 const accs = (all) => Object.values(D.acc).filter(a => all || (!a.hidden && a.type !== "archive")).sort((x, y) => (x.order ?? 99) - (y.order ?? 99) || x.name.localeCompare(y.name));
 // Account icons in each brand's color with a short label (no logo images, so nothing trademarked is stored here)
 const BRANDS = [[/gcash/i, "#0a6cff", "#fff", "G"], [/mari|seabank/i, "#ff6a13", "#fff", "M"], [/bpi.*invest|uitf/i, "#7a0c10", "#fff", "BPI"],
@@ -340,7 +369,8 @@ function accTile(a, bal, dueAt) {
   const tint = br ? (br.bg === "#000" || br.bg === "#3a3a3c" ? br.fg : br.bg) : "var(--blue)";
   let chip = "";
   if (dueAt) { const d = Math.round((startOfDay(dueAt) - startOfDay(Date.now())) / DAY); chip = `<span class="due ${d < 0 ? "late" : d <= 5 ? "soon" : ""}">Due ${fmtDay(dueAt)}</span>`; }
-  const ty = a.inst ? instText(a, bal).split(" · ")[0] : TYPES[a.type];
+  const L = usesItems(a) ? loanItems(a, bal) : null, nOpen = L ? L.items.filter(i => i.left >= 0.005).length : 0;
+  const ty = a.inst ? instText(a, bal).split(" · ")[0] : nOpen ? nOpen + (nOpen === 1 ? " item" : " items") + " to pay" : TYPES[a.type];
   const pill = a.type === "archive" ? "" : `<button class="netpill ${a.inNet === false ? "off" : ""}" data-act="togglenet" data-id="${a.id}" title="Count in net worth (W)">${a.inNet === false ? "Not in net worth" : "✓ Net worth"}</button>`;
   return `<div class="tile" data-row="${i}" style="--tint:${tint}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
     <div class="bot">${chip}<div class="bal num ${bal < 0 ? "neg" : ""}">${money(bal)}</div><div class="ty">${esc(ty)}</div>${pill}</div></div>`;
@@ -381,7 +411,24 @@ function nextDue(day, isPaid) {
 }
 function upcoming() {
   const b = balances(), out = [];
-  accs().filter(a => a.due).forEach(a => {
+  accs().filter(a => a.due || usesItems(a)).forEach(a => {
+    const L = usesItems(a) ? loanItems(a, b[a.id]) : null;
+    if (L || (usesItems(a) && -b[a.id] > 0.009)) {
+      // per-item: everything overdue, else the installments on the next due date; debt that isn't an item is added on top
+      const today = startOfDay(Date.now()), open = L ? L.open : [], late = open.filter(r => r.when < today);
+      const nx = late.length ? null : open[0], grp = late.length ? late : nx ? open.filter(r => dayKey(r.when) === dayKey(nx.when)) : [];
+      let when = grp.length ? grp[0].when : a.due ? nextDue(a.due, () => false) : today, amt = grp.reduce((s, r) => s + r.left, 0) + (L ? L.other : -b[a.id]);
+      if (amt <= 0.009) return;
+      const n = L ? L.items.filter(i => i.left >= 0.005).length : 0;
+      let sub = n ? n + (n === 1 ? " item" : " items") + (L.other ? " + other balance" : "") : "Full balance";
+      if (a.stmtDue && a.stmtAmt && a.stmtDue >= today - 7 * DAY) {
+        const paidSince = txs().filter(t => t.kind === "xfer" && t.to === a.id && t.t >= (a.stmtAt || 0)).reduce((s, t) => s + t.amt, 0);
+        if (paidSince < a.stmtAmt - 0.01) { when = a.stmtDue; amt = a.stmtAmt - paidSince; sub = "Statement"; }
+      }
+      out.push({ id: "acc:" + a.id, kind: "loan", acc: a, when, amt: round2(Math.min(amt, -b[a.id])), name: a.name, sub });
+      return;
+    }
+    if (!a.due) return;
     const pays = txs().filter(t => t.kind === "xfer" && t.to === a.id).map(t => t.t);
     const left = -b[a.id];
     if (left <= 0.009) return;
@@ -419,11 +466,13 @@ function openQA(text, editTx, inboxIds) {
   $("#qa").classList.add("on");
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   $("#qhelp").innerHTML = (editTx ? "<b>Editing.</b> " : "") +
-    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
+    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> hulugan · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
     (editTx ? "" : `<br><button class="link" data-act="bulk">Paste a list…</button>`) +
     "<br><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   preview();
 }
+// months to pay when this entry is a purchase on a per-item loan (PayLater), else 0
+function itemMos(r) { const la = D.acc[r.acc]; return r.kind === "exp" && la && la.type === "loan" && !la.inst && (r.mos || usesItems(la)) ? r.mos || 1 : 0; }
 function closeQA() { $("#qin").blur(); $("#qa").classList.remove("on"); qaEdit = qaInbox = null; }
 function preview() {
   const r = P.parse($("#qin").value, ctx());
@@ -434,6 +483,9 @@ function preview() {
   if (r.kind === "xfer") parts.push(`<span class="chip">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>`);
   else { parts.push(`<span class="chip">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
   if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
+  if (itemMos(r)) {
+    const n = itemMos(r); parts.push(`<span class="chip">${n === 1 ? "1 month" : n + " months"}${r.amt && n > 1 ? " · " + money(round2((r.amt + (r.fee || 0)) / n)) + "/mo" : ""}</span>`);
+  }
   parts.push(`<span class="chip">${r.t ? fmtDay(r.t) : qaEdit ? fmtDay(qaEdit.t) : "Today"}</span>`);
   if (r.note) parts.push(`<span class="chip muted">“${esc(r.note)}”</span>`);
   $("#qprev").innerHTML = parts.join("");
@@ -447,6 +499,10 @@ function saveQA(again) {
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
   const tx = { id: qaEdit ? qaEdit.id : uid(), t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now() };
+  if (itemMos(r)) {
+    tx.mos = r.mos || (qaEdit && qaEdit.mos) || 1; // on a per-item loan, no months typed = 1 month
+    if (qaEdit && qaEdit.due1 && qaEdit.acc === tx.acc && Math.abs(qaEdit.t - t) < DAY) tx.due1 = qaEdit.due1;
+  }
   if (qaInbox) { tx.ext = qaInbox.join(","); qaInbox.forEach(id => D.inbox[id] && D.inbox[id].fx && learnRate(D.inbox[id].fx, tx.amt)); }
   const ops = [{ kind: "tx", id: tx.id, next: tx }];
   (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
@@ -470,6 +526,7 @@ function openBulk() {
       const d = r.t ? new Date(r.t) : new Date(now); d.setHours(now.getHours(), now.getMinutes(), 0, 0);
       const tx = { id: uid(), t: d.getTime() + i * 1000, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
         cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "manual", c: Date.now() + i };
+      if (itemMos(r)) tx.mos = itemMos(r);
       return { kind: "tx", id: tx.id, next: tx };
     });
     changeMany(ops, `Added ${ops.length} ${ops.length === 1 ? "entry" : "entries"}`);
@@ -497,7 +554,7 @@ function txText(t) {
   const fee = t.fee ? " fee " + t.fee : "";
   if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${t.amt}${fee}${t.note ? " " + t.note : ""} ${date}`;
   const cat = "#" + t.cat.split(/[ &]/)[0].toLowerCase();
-  return `${t.kind === "inc" ? "+" : ""}${t.amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${fee} ${date}`;
+  return `${t.kind === "inc" ? "+" : ""}${t.amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${fee} ${date}`;
 }
 
 // ---------- gmail review ----------
@@ -646,7 +703,7 @@ function txRow(t, b) {
   const c = catOf(t.cat), x = t.kind === "xfer";
   const sign = t.kind === "inc" ? 1 : t.kind === "exp" ? -1 : t.kind === "adj" ? Math.sign(t.amt) : 0;
   const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
-  const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}`;
+  const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
     <div class="main"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
     <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
@@ -784,6 +841,20 @@ function acctView() {
       <div class="small muted" style="margin-top:4px">Total amount due</div><div class="num">${money(u.amt)}</div></div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`
       : `<div class="card"><div class="empty" style="padding:8px">Walang due ngayon.</div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`;
   } else if (saves) h += `<div class="tip">Use the <b>Interest &amp; cashback</b> income category to record interest on this account.</div>`;
+  if (isLoan && !a.inst) {
+    const L = loanItems(a, bal);
+    if (L) {
+      const live = L.items.filter(i => i.left >= 0.005).reverse(), done = L.items.filter(i => i.left < 0.005).reverse();
+      const itemRow = i => { const ri = rows.push({ type: "item", it: i, acc: a }) - 1, c = catOf(i.tx.cat);
+        const sub = i.left < 0.005 ? `Paid · ${i.n === 1 ? "1 month" : i.n + " months"}` : `${i.n === 1 ? "1 month" : money(i.per) + " × " + i.n} · next ${fmtDay(i.next.when)}${i.next.when < startOfDay(Date.now()) ? ` <span class="neg">overdue</span>` : ""}`;
+        return `<div class="row" data-row="${ri}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t">${esc(i.tx.note || c.name)}</div><div class="s">${sub}</div></div>
+          <div class="amt num">${i.left < 0.005 ? "✓" : money(i.left)}<div class="s">${i.paidN}/${i.n} paid</div></div></div>`; };
+      h += `<h2>Items to pay</h2><div class="list">${live.length ? live.map(itemRow).join("") : `<div class="empty">Bayad na lahat.</div>`}</div>`;
+      if (L.other) h += `<p class="small muted">Plus ${money(L.other)} na hindi item (e.g. lumang balance).</p>`;
+      if (done.length) h += `<h2>Paid items</h2><div class="list">${done.slice(0, 10).map(itemRow).join("")}</div>`;
+    }
+    h += `<div class="tip">Per item months: type <b>3300 shoes ${esc(al(a))} 3mos</b>. Walang months = 1 month. Tap an item to change its months or first due date.</div>`;
+  }
   const list = txs().filter(t => (t.acc === a.id || t.to === a.id) && !isSync(t));
   h += `<h2>Transactions${list.length > 5 ? ` <button class="link" data-act="acctentries" style="float:right;font-size:13px;text-transform:none">View all ›</button>` : ""}</h2>` + txList(list, 5);
   h += `<div class="btns" style="justify-content:center"><button data-act="setbal">Set real balance</button></div>`;
@@ -952,6 +1023,19 @@ function editAcc(a) {
     changeMany(ops, "Saved " + n.name);
   });
 }
+// one PayLater item: months to pay and the first due date (if TikTok's schedule differs from Pera's guess)
+function editItem(it) {
+  const t = it.tx, iso = ms => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  modal(`<form><h1>${esc(t.note || t.cat)}</h1><p class="muted">${money(it.total)} · bought ${fmtDay(t.t)} · ${it.paidN}/${it.n} paid</p>
+    <div class="split"><div class="field"><label>Months to pay</label><input name="n" inputmode="numeric" value="${it.n}"></div>
+    <div class="field"><label>First due date</label><input name="d1" type="date" value="${iso(it.d1)}"></div></div>
+    <div class="btns"><button type="button" data-act="edititx" style="margin-right:auto">Edit entry</button><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const n = Math.round(+fd.get("n")); if (!(n >= 1 && n <= 60)) return false;
+    const [y, m, d] = String(fd.get("d1") || "").split("-").map(Number), d1 = y ? new Date(y, m - 1, d, 12).getTime() : null;
+    change("tx", t.id, Object.assign({}, t, { mos: n, due1: d1 && Math.abs(d1 - firstDue(D.acc[t.acc], t.t)) > DAY / 2 ? d1 : null }), `Saved: ${n === 1 ? "1 month" : n + " months"}`);
+  });
+  $("#mbody").querySelector('[data-act="edititx"]').onclick = () => { closeModal(); openQA(txText(t), t); };
+}
 function editRec(r) {
   const isNew = !r; r = r || { id: uid(), name: "", amt: "", day: "", acc: st().lastAcc, cat: "Bills & subs" };
   const cats = st().cats.filter(c => c.type === "exp");
@@ -1034,6 +1118,9 @@ function act(key, given) {
     if (key === "paid" || (key === "open" && !r.paid)) payLoan(r.acc);
     if (key === "edit") editAcc(r.acc);
     if (key === "open" && r.paid) { accFilter = r.acc.id; view = "activity"; sel = 0; render(); }
+  } else if (r.type === "item") {
+    if (key === "open" || key === "edit") editItem(r.it);
+    if (key === "paid") payLoan(r.acc);
   } else if (r.type === "up") {
     const u = r.up;
     if (key === "open" && u.kind === "loan") return openAcct(u.acc);

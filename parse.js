@@ -28,6 +28,7 @@
     { name: "Debt payments", icon: "🏦", type: "exp", kw: "paylater spaylater installment hulog" }
   ];
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const MOS = /^(mos?|months?|buwan)$/i;
   const STOP = new Set(["from", "sa", "to", "using", "via", "gamit", "with", "for", "ng", "at", "today", "ngayon", "php", "p"]);
 
   // "1,234.50" "1.5k" "₱300" → number; anything else → null
@@ -81,6 +82,10 @@
     for (let i = 0; i < toks.length; i++) {
       const w = toks[i], lw = w.toLowerCase();
       if (lw === "fee" && num(toks[i + 1]) != null) { r.fee = num(toks[++i]); continue; }
+      // months to pay (PayLater items): "3mos" "12months" "6 mos" "3 buwan"
+      const mo = lw.match(/^(\d{1,2})(mos?|months?|buwan)$/);
+      if (mo && +mo[1] >= 1) { r.mos = +mo[1]; continue; }
+      if (r.amt != null && /^\d{1,2}$/.test(lw) && +lw >= 1 && MOS.test(toks[i + 1] || "")) { r.mos = +lw; i++; continue; }
       if (r.amt == null && num(w) != null) { r.amt = Math.abs(num(w)); continue; } // month days are taken by the "nov 20" rule below first
       if (["in", "income", "kita", "received", "natanggap"].includes(lw)) { r.kind = r.kind || "inc"; continue; }
       if (["pay", "bayad", "paid", "payment", "hulog"].includes(lw)) { pay = true; if (lw === "bayad" || lw === "hulog") words.push(w); continue; }
