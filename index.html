@@ -227,11 +227,11 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="parse.js"></script>
+<script src="parse.js?v=0.10.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.10.0";
+const VERSION = "0.10.1";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
