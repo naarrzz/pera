@@ -214,15 +214,16 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 <body>
 <div id="login" hidden>
   <h1>Pera</h1>
-  <p class="muted">Same account as Time Log. Your money data stays in your account only, walang ibang nakakakita.</p>
+  <p class="muted" id="llead"></p>
   <div class="field"><label>Email</label><input id="lemail" type="email" autocomplete="username"></div>
   <div class="field"><label>Password</label><input id="lpass" type="password" autocomplete="current-password"></div>
   <div class="field" id="lpass2f" hidden><label>Confirm password</label><input id="lpass2" type="password" autocomplete="new-password"></div>
   <p id="lerr" class="neg small" hidden></p>
-  <div class="btns" style="justify-content:space-between"><button id="lnew" class="link">Wala pang account? Gumawa</button><button id="lgo" class="pri">Sign in</button></div>
+  <div class="btns" style="justify-content:space-between"><button id="lnew" class="link"></button><button id="lgo" class="pri">Sign in</button></div>
   <div class="or">or</div>
   <button id="lgoogle" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
   <p style="text-align:center;margin-top:18px"><button id="ldemo" class="link">Try demo (this browser only)</button></p>
+  <p id="llang" style="text-align:center;margin-top:14px"></p>
 </div>
 <div id="app" hidden>
   <nav id="nav"></nav>
@@ -239,12 +240,15 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="parse.js?v=0.11.0"></script>
+<script src="lang.js?v=0.12.0"></script>
+<script src="parse.js?v=0.12.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.11.0";
+const VERSION = "0.12.0";
 const P = window.PeraParse;
+const { lang, L } = PeraLang;
+const langSeg = () => `<span class="seg" translate="no"><button type="button" data-act="lang" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-act="lang" data-l="fil" class="${lang === "fil" ? "on" : ""}">Filipino</button></span>`;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const money = (n, sign) => (n < 0 ? "-" : sign && n > 0 ? "+" : "") + "₱" + Math.abs(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -435,7 +439,7 @@ function accTile(a, bal, dueAt) {
   const L = usesItems(a) ? loanItems(a, bal) : null, nOpen = L ? L.items.filter(i => i.left >= 0.005).length : 0;
   const ty = a.inst ? instText(a, bal).split(" · ")[0] : nOpen ? nOpen + (nOpen === 1 ? " item" : " items") + " to pay" : TYPES[a.type];
   const pill = a.type === "archive" ? "" : `<button class="netpill ${a.inNet === false ? "off" : ""}" data-act="togglenet" data-id="${a.id}" title="Count in net worth (W)">${a.inNet === false ? "Not in net worth" : "✓ Net worth"}</button>`;
-  return `<div class="tile" data-row="${i}" style="${look}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
+  return `<div class="tile" data-row="${i}" style="${look}"><div class="top">${accIcon(a)}<div class="nm" translate="no">${esc(a.name)}</div></div>
     <div class="bot">${chip}<div class="bal num">${mf(cur ? NAT[a.id] : bal, cur)}</div><div class="ty">${cur ? `<span class="num">≈ ${money(bal)}</span>` : esc(ty)}</div>${pill}</div></div>`;
 }
 function accIcon(a) {
@@ -529,7 +533,7 @@ function openQA(text, editTx, inboxIds) {
   $("#qa").classList.add("on");
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   $("#qhelp").innerHTML = (editTx ? "<b>Editing.</b> " : "") +
-    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> hulugan · <kbd>$12 spotify gcash</kbd> <kbd>50 sgd</kbd> ibang currency · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
+    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> installment · <kbd>$12 spotify gcash</kbd> <kbd>50 sgd</kbd> another currency · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
     (editTx ? "" : `<br><button class="link" data-act="bulk">Paste a list…</button>`) +
     "<br><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   preview();
@@ -545,19 +549,19 @@ function preview() {
   else parts.push(`<span class="chip">${k}</span><span class="chip num">${r.cur ? mf(r.fa, r.cur) + " ≈ " : ""}${money(r.amt)}${!r.cur && accCur(r.acc) ? " ≈ " + mf(r.cv[accCur(r.acc)], accCur(r.acc)) : ""}</span>`);
   if (r.cur && r.amt != null) parts.push(`<span class="chip muted num">1 ${r.cur} = ₱${r.rate.toLocaleString("en-PH", { maximumFractionDigits: r.rate < 1 ? 5 : 2 })}</span>`);
   if (r.kind === "xfer") parts.push(`<span class="chip">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>`);
-  else { parts.push(`<span class="chip">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
+  else { parts.push(`<span class="chip" translate="no">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip" translate="no">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
   if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
   if (itemMos(r)) {
     const n = itemMos(r); parts.push(`<span class="chip">${n === 1 ? "1 month" : n + " months"}${r.amt && n > 1 ? " · " + money(round2((r.amt + (r.fee || 0)) / n)) + "/mo" : ""}</span>`);
   }
   parts.push(`<span class="chip">${r.t ? fmtDay(r.t) : qaEdit ? fmtDay(qaEdit.t) : "Today"}</span>`);
-  if (r.note) parts.push(`<span class="chip muted">“${esc(r.note)}”</span>`);
+  if (r.note) parts.push(`<span class="chip muted" translate="no">“${esc(r.note)}”</span>`);
   $("#qprev").innerHTML = parts.join("");
   return r;
 }
 function saveQA(again) {
   const r = preview();
-  if (r.amt == null || !r.acc || (r.kind === "xfer" && !r.to)) { $("#qin").focus(); return toast("Kulang pa: " + (r.amt == null ? "amount" : "account")); }
+  if (r.amt == null || !r.acc || (r.kind === "xfer" && !r.to)) { $("#qin").focus(); return toast(L("Still missing: ", "Kulang pa: ") + (r.amt == null ? "amount" : "account")); }
   let t = r.t;
   if (qaEdit) { if (!t) t = qaEdit.t; else { const o = new Date(qaEdit.t), n = new Date(t); n.setHours(o.getHours(), o.getMinutes()); t = n.getTime(); } }
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
@@ -580,7 +584,7 @@ function openBulk() {
   modal(`<form><h1>Paste a list</h1>
     <p class="muted small">One entry per line, same as quick add. A line with only a date (<span class="ex"><kbd>nov 28</kbd></span>) sets the day for the lines under it.</p>
     <div class="field"><textarea name="list" rows="7" autocapitalize="off" spellcheck="false" placeholder="nov 28&#10;195 baon&#10;15 tric pa school&#10;37 coffee 7-eleven maribank"></textarea></div>
-    <div class="field"><label>No account written? Use</label><select name="acc">${list.map(a => `<option value="${a.id}" ${a.id === def ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+    <div class="field"><label>No account written? Use</label><select name="acc" translate="no">${list.map(a => `<option value="${a.id}" ${a.id === def ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
     <div id="bprev"></div>
     <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri" id="bgo" disabled>Add</button></div></form>`, fd => {
     const ok = bulkRows(fd.get("list"), fd.get("acc")).filter(x => x.ok);
@@ -600,7 +604,7 @@ function openBulk() {
     const rows = bulkRows(ta.value, sel.value), n = rows.filter(x => x.ok).length, bad = rows.length - n;
     $("#bprev").innerHTML = !rows.length ? "" : `<div class="list" style="margin:4px 0 10px;max-height:30vh;overflow:auto">` + rows.map(({ r, ok, line }) => {
       const what = r.kind === "xfer" ? `${esc(accName(r.acc))} → ${esc(accName(r.to))}` : `${esc(catOf(r.cat).icon)} ${esc(r.cat)} · ${esc(r.acc ? accName(r.acc) : "?")}`;
-      return `<div class="row"><div class="main"><div class="t">${esc(r.note || line)}</div><div class="s">${ok ? what + " · " + (r.t ? fmtDay(r.t) : "Today") : `<span class="chip warn">${r.amt == null ? "no amount" : "no account"}, skipped</span>`}</div></div>
+      return `<div class="row"><div class="main"><div class="t" translate="no">${esc(r.note || line)}</div><div class="s">${ok ? what + " · " + (r.t ? fmtDay(r.t) : "Today") : `<span class="chip warn">${r.amt == null ? "no amount" : "no account"}, skipped</span>`}</div></div>
         <div class="amt num ${r.kind === "inc" ? "pos" : ""}">${r.amt == null ? "" : (r.kind === "inc" ? "+" : "") + money(r.amt)}</div></div>`;
     }).join("") + `</div>` + (bad ? `<p class="small muted">${bad} line${bad === 1 ? "" : "s"} will be skipped.</p>` : "");
     const b = $("#bgo"); b.disabled = !n; b.textContent = n ? `Add ${n}` : "Add";
@@ -701,15 +705,15 @@ function reviewOps(row) {
 function acceptReview(row) {
   const o = reviewOps(row);
   if (o) return changeMany(o.ops, o.label);
-  if (row.stmt) return toast("Walang account na naka-link sa bank na ito");
+  if (row.stmt) return toast(L("No account is linked to this bank", "Walang account na naka-link sa bank na ito"));
   openQA(row.text, null, row.ids);
 }
 // many rows at once (Add all, or the ones you picked): one undo for the whole batch
 function acceptMany(list) {
   const ops = [], need = [];
   list.forEach(r => { const o = reviewOps(r); if (o) ops.push(...o.ops); else need.push(r); });
-  if (ops.length) changeMany(ops, `Added ${list.length - need.length}` + (need.length ? ` · ${need.length} kailangan i-check` : ""));
-  else if (need.length) toast(`${need.length} kailangan i-check isa-isa (tap mo)`);
+  if (ops.length) changeMany(ops, `Added ${list.length - need.length}` + (need.length ? ` · ${need.length} ${L("to check", "kailangan i-check")}` : ""));
+  else if (need.length) toast(`${need.length} ${L("need a check one by one (tap them)", "kailangan i-check isa-isa (i-tap mo)")}`);
   return need;
 }
 // what a card really charges per unit: today's rate times the bank's markup, learned from charges you confirmed
@@ -738,13 +742,13 @@ async function syncGmail(manual) {
     const fresh = (j.items || []).filter(i => !known.has(i.id)).map(i => Object.assign(i, { status: "new" }));
     if (fresh.length) await Store.bulk("inbox", fresh);
     Store.put("state", { gmail: Object.assign({}, g, { last: Date.now() }) });
-    if (manual) toast(fresh.length ? fresh.length + " new from Gmail" : "Walang bago sa Gmail");
+    if (manual) toast(fresh.length ? fresh.length + " new from Gmail" : L("Nothing new in Gmail", "Walang bago sa Gmail"));
   } catch (e) { if (manual) toast("Gmail sync failed: " + e.message); }
   syncing = false;
 }
 
 // ---------- views ----------
-const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", "Accounts", "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
+const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", L("Accounts", "Account"), "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
 const svg = d => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = { home: svg('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>'), activity: svg('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
   accounts: svg('<rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'),
@@ -761,11 +765,11 @@ function render() {
   if ($("#app").hidden) return;
   const nRev = reviewItems().length;
   const here = isDetail(view) ? backTo : view;
-  $("#nav").innerHTML = `<div class="brand">Pera</div>` + VIEWS.map(([k, l, i], n) =>
+  $("#nav").innerHTML = `<div class="brand" translate="no">Pera</div>` + VIEWS.map(([k, l, i], n) =>
     `<button data-go="${k}" class="${MORE.some(m => m[0] === k) ? "sub " : ""}${here === k ? "on" : ""}">${ICONS[k]}<span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
     // phones: Home, Activity, +, Accounts, More (same as the iPhone app)
     `<button class="mob plus" data-act="add" aria-label="Add">+</button><button class="mob more ${MORE.some(m => m[0] === here) ? "on" : ""}" data-act="more">${ICONS.more}<span>More</span>${nRev ? `<span class="badge">${nRev}</span>` : ""}</button>` +
-    `<div class="sp"></div><button class="desk" data-act="rates"><span>Palitan</span></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
+    `<div class="sp"></div><button class="desk" data-act="rates"><span>Exchange rates</span></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
   rows = []; document.body.classList.toggle("picking", !!pick);
   $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
@@ -784,11 +788,11 @@ function txRow(t, b) {
   const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
   const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
-    <div class="main"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
+    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
     <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
-  if (!list.length) return `<div class="list"><div class="empty">Wala pa.<span class="kbonly"> Press <kbd>N</kbd> to add.</span></div></div>`;
+  if (!list.length) return `<div class="list"><div class="empty">${L("Nothing yet.", "Wala pa.")}<span class="kbonly"> ${L("Press", "Pindutin ang")} <kbd>N</kbd> ${L("to add.", "para magdagdag.")}</span></div></div>`;
   let h = "", last = "";
   list.slice(0, limit || 400).forEach(t => { const k = dayKey(t.t); if (k !== last) { h += `<div class="day">${fmtDay(t.t)}${k === dayKey(Date.now()) ? " · Today" : ""}</div>`; last = k; } h += txRow(t); });
   return `<div class="list">${h}</div>`;
@@ -807,7 +811,7 @@ function home() {
   const b = w.b, dues = {}; upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   const shown = accs().filter(a => Math.abs(b[a.id]) >= 0.01 || dues[a.id]);
   h += `<h2>Accounts <button class="link" data-go="accounts" style="float:right;font-size:13px">See all ›</button></h2><div class="tiles">${shown.slice(0, 8).map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
-  if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">Bank emails na hindi pa naka-log</div></div><kbd>R</kbd></div></div>`;
+  if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">${L("Bank emails not logged yet", "Bank emails na hindi pa naka-log")}</div></div><kbd>R</kbd></div></div>`;
   if (up.length) { h += `<h2>Coming up</h2><div class="list">`; up.slice(0, 4).forEach(u => h += upRow(u)); h += `</div>`; }
   h += `<h2>Recent</h2>` + txList(txs().filter(t => !isSync(t)), 8);
   return h;
@@ -815,7 +819,7 @@ function home() {
 function upRow(u) {
   const i = rows.push({ type: "up", up: u }) - 1, days = Math.round((startOfDay(u.when) - startOfDay(Date.now())) / DAY);
   const when = days < 0 ? `<span class="neg">${-days}d overdue</span>` : days === 0 ? `<span class="neg">Today</span>` : days <= 3 ? `<span style="color:var(--amber)">in ${days}d</span>` : `in ${days}d`;
-  return `<div class="row" data-row="${i}">${u.kind === "loan" ? accIcon(u.acc) : `<div class="ico">🔁</div>`}<div class="main"><div class="t">${esc(u.name)}</div><div class="s">${fmtDay(u.when)} · ${esc(u.sub)}</div></div>
+  return `<div class="row" data-row="${i}">${u.kind === "loan" ? accIcon(u.acc) : `<div class="ico">🔁</div>`}<div class="main"><div class="t" translate="no">${esc(u.name)}</div><div class="s"${u.kind === "rec" ? ' translate="no"' : ""}>${fmtDay(u.when)} · ${esc(u.sub)}</div></div>
     <div class="amt num">${money(u.amt)}<div class="s">${when}</div></div></div>`;
 }
 // "Balance synced with Lemoneyd" rows only set starting balances: they still count, but lists skip them (search still finds them)
@@ -848,7 +852,7 @@ const ordinal = n => (n % 10 === 1 && n !== 11) ? "st" : (n % 10 === 2 && n !== 
 function upcomingView() {
   const up = upcoming();
   let h = `<h1>Upcoming<span class="sp"></span><button data-act="newrec">+ Bill</button></h1>`;
-  h += up.length ? `<div class="list">${up.map(upRow).join("")}</div>` : `<div class="list"><div class="empty">Walang bayarin. Set a due day on a loan, or add a bill.</div></div>`;
+  h += up.length ? `<div class="list">${up.map(upRow).join("")}</div>` : `<div class="list"><div class="empty">${L("No bills. Set a due day on a loan, or add a bill.", "Walang bayarin. Maglagay ng araw ng bayad sa utang, o magdagdag ng bayarin.")}</div></div>`;
   const tot = up.filter(u => u.when < Date.now() + 31 * DAY).reduce((s, u) => s + u.amt, 0);
   return h + `<p class="muted">Next 30 days: <b class="num">${money(tot)}</b></p><p class="hint kbonly"><kbd>P</kbd> mark paid · <kbd>E</kbd> edit · <kbd>⌫</kbd> remove bill</p>`;
 }
@@ -861,7 +865,7 @@ function loanView() {
   const up = upcoming().find(u => u.kind === "loan" && u.acc.id === a.id);
   let due = up ? new Date(up.when) : a.due ? new Date(nextDue(a.due, () => false)) : null;
   const pct = total ? Math.min(100, paid / total * 100) : 0;
-  let h = `<h1><button data-act="back" title="Back (Esc)">‹</button>${accIcon(a)}<span>${esc(a.name)}</span><span class="sp"></span><button data-act="loanentries">Entries</button><button data-act="editloan">Edit <kbd>E</kbd></button></h1>
+  let h = `<h1><button data-act="back" title="Back (Esc)">‹</button>${accIcon(a)}<span translate="no">${esc(a.name)}</span><span class="sp"></span><button data-act="loanentries">Entries</button><button data-act="editloan">Edit <kbd>E</kbd></button></h1>
   <div class="card inst"><div class="ihead"><b>Monthly</b><span class="pill">${paidN}/${n}</span></div>
     <div class="itot"><div class="small muted">Total amount</div><div class="num">${money(total)}</div><div class="small muted">${money(amt)} × ${n}${a.due ? ` · due every ${a.due}${ordinal(a.due)}` : ""}</div></div>
     <div class="isplit"><div><div class="small muted">Total paid</div><div class="big num">${money(paid)}</div></div>
@@ -893,8 +897,8 @@ function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.
 function acctView() {
   const a = D.acc[loanAcc]; if (!a) { view = "accounts"; return accounts(); }
   const bal = balances()[a.id], cur = accCur(a.id), nat = NAT[a.id], isLoan = a.type === "loan", saves = a.type === "savings" || a.type === "invest";
-  let h = `<h1 class="dtitle"><button data-act="back" title="Back (Esc)">‹</button><span>${esc(a.name.split(" ")[0])} – ${esc(TYPES[a.type] || "")}</span><span class="sp"></span></h1>
-  <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${mf(nat, cur)}</div>${cur ? `<div class="small muted num">≈ ${money(bal)} · 1 ${cur} = ${rateText(cur)}</div>` : ""}</div><button data-act="editacc">Edit</button></div>`;
+  let h = `<h1 class="dtitle"><button data-act="back" title="Back (Esc)">‹</button><span><span translate="no">${esc(a.name.split(" ")[0])}</span> – <span>${esc(TYPES[a.type] || "")}</span></span><span class="sp"></span></h1>
+  <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm" translate="no">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${mf(nat, cur)}</div>${cur ? `<div class="small muted num">≈ ${money(bal)} · 1 ${cur} = ${rateText(cur)}</div>` : ""}</div><button data-act="editacc">Edit</button></div>`;
   if (saves) {
     const now = new Date(), yr = now.getFullYear(), mk = monthKey(Date.now());
     const intr = txs().filter(t => t.acc === a.id && t.kind === "inc" && /interest/i.test(t.cat || ""));
@@ -915,24 +919,24 @@ function acctView() {
   h += `</div>`;
   if (isLoan) {
     const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id);
-    h += `<div class="tip">Use <b>Pay Bill</b> to record a payment from another account.</div>`;
+    h += `<div class="tip">${L("Use <b>Pay Bill</b> to record a payment from another account.", "Gamitin ang <b>Magbayad</b> para ilista ang bayad mula sa ibang account.")}</div>`;
     h += u ? `<div class="card"><div class="duebox"><span class="tag">PAYMENT DUE</span><div class="small" style="margin-top:8px">Due date: <b>${new Date(u.when).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</b></div>
       <div class="small muted" style="margin-top:4px">Total amount due</div><div class="num">${money(u.amt)}</div></div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`
-      : `<div class="card"><div class="empty" style="padding:8px">Walang due ngayon.</div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`;
-  } else if (saves) h += `<div class="tip">Use the <b>Interest &amp; cashback</b> income category to record interest on this account.</div>`;
+      : `<div class="card"><div class="empty" style="padding:8px">${L("Nothing due now.", "Walang due ngayon.")}</div><button class="paybtn" data-act="paybill">Pay Bill</button></div>`;
+  } else if (saves) h += `<div class="tip">${L("Use the <b>Interest &amp; cashback</b> income category to record interest on this account.", "Gamitin ang income category na <b>Interest &amp; cashback</b> para ilista ang interes ng account na ito.")}</div>`;
   if (isLoan && !a.inst) {
-    const L = loanItems(a, bal);
-    if (L) {
-      const live = L.items.filter(i => i.left >= 0.005).reverse(), done = L.items.filter(i => i.left < 0.005).reverse();
+    const items = loanItems(a, bal);
+    if (items) {
+      const live = items.items.filter(i => i.left >= 0.005).reverse(), done = items.items.filter(i => i.left < 0.005).reverse();
       const itemRow = i => { const ri = rows.push({ type: "item", it: i, acc: a }) - 1, c = catOf(i.tx.cat);
         const sub = i.left < 0.005 ? `Paid · ${i.n === 1 ? "1 month" : i.n + " months"}` : `${i.n === 1 ? "1 month" : money(i.per) + " × " + i.n} · next ${fmtDay(i.next.when)}${i.next.when < startOfDay(Date.now()) ? ` <span class="neg">overdue</span>` : ""}`;
-        return `<div class="row" data-row="${ri}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t">${esc(i.tx.note || c.name)}</div><div class="s">${sub}</div></div>
+        return `<div class="row" data-row="${ri}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t" translate="no">${esc(i.tx.note || c.name)}</div><div class="s">${sub}</div></div>
           <div class="amt num">${i.left < 0.005 ? "✓" : money(i.left)}<div class="s">${i.paidN}/${i.n} paid</div></div></div>`; };
-      h += `<h2>Items to pay</h2><div class="list">${live.length ? live.map(itemRow).join("") : `<div class="empty">Bayad na lahat.</div>`}</div>`;
-      if (L.other) h += `<p class="small muted">Plus ${money(L.other)} na hindi item (e.g. lumang balance).</p>`;
+      h += `<h2>Items to pay</h2><div class="list">${live.length ? live.map(itemRow).join("") : `<div class="empty">${L("All paid.", "Bayad na lahat.")}</div>`}</div>`;
+      if (items.other) h += `<p class="small muted">${L("Plus", "May")} ${money(items.other)} ${L("that isn't an item (e.g. an old balance).", "pa na hindi item (hal. lumang balance).")}</p>`;
       if (done.length) h += `<h2>Paid items</h2><div class="list">${done.slice(0, 10).map(itemRow).join("")}</div>`;
     }
-    h += `<div class="tip">Per item months: type <b>3300 shoes ${esc(al(a))} 3mos</b>. Walang months = 1 month. Tap an item to change its months or first due date.</div>`;
+    h += `<div class="tip">${L("Months per item: type", "Buwan kada item: i-type ang")} <b translate="no">3300 shoes ${esc(al(a))} 3mos</b>. ${L("No months = 1 month. Tap an item to change its months or first due date.", "Walang months = 1 buwan. I-tap ang item para baguhin ang buwan o unang due date.")}</div>`;
   }
   const list = txs().filter(t => (t.acc === a.id || t.to === a.id) && !isSync(t));
   h += `<h2>Transactions${list.length > 5 ? ` <button class="link" data-act="acctentries" style="float:right;font-size:13px;text-transform:none">View all ›</button>` : ""}</h2>` + txList(list, 5);
@@ -948,7 +952,7 @@ function budget() {
   h += `<div class="card"><div class="lbl">Spent / budget</div><div class="big num">${money(ms.exp)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : "no limits yet"}</span></div>${tot ? bar(ms.exp, tot) : ""}</div><h2>Per category</h2><div class="list">`;
   cats.forEach(c => {
     const i = rows.push({ type: "bud", cat: c }) - 1, sp = ms.byCat[c.name] || 0, lim = +bud[c.name] || 0;
-    h += `<div class="row" data-row="${i}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t">${esc(c.name)}</div>${lim ? bar(sp, lim) : `<div class="s">No limit</div>`}</div>
+    h += `<div class="row" data-row="${i}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t" translate="no">${esc(c.name)}</div>${lim ? bar(sp, lim) : `<div class="s">No limit</div>`}</div>
       <div class="amt num">${money(sp)}<div class="s">${lim ? (sp > lim ? `<span class="neg">${money(sp - lim)} over</span>` : money(lim - sp) + " left") : ""}</div></div></div>`;
   });
   return h + `</div><p class="hint kbonly"><kbd>E</kbd> set limit · <kbd>Enter</kbd> see entries</p>`;
@@ -974,10 +978,10 @@ function insights() {
   h += `<h2>${MON[m - 1]} ${y}</h2><div class="minis io">
     <div class="card in"><div class="lbl"><span class="dot"></span>Money in</div><div class="big num">${money(s.inc)}</div></div>
     <div class="card out"><div class="lbl"><span class="dot"></span>Money out</div><div class="big num">${money(s.exp)}</div></div>
-    <div class="card net ${net < 0 ? "minus" : ""}"><div class="lbl"><span class="dot"></span>Total</div><div class="big num ${net < 0 ? "neg" : "pos"}">${money(net, true)}</div>${kept !== null ? `<div class="small muted">${net < 0 ? "Mas malaki ang labas" : kept + "% natira"}</div>` : ""}</div>
-  </div><h2>Saan napunta</h2><div class="list">`;
+    <div class="card net ${net < 0 ? "minus" : ""}"><div class="lbl"><span class="dot"></span>Total</div><div class="big num ${net < 0 ? "neg" : "pos"}">${money(net, true)}</div>${kept !== null ? `<div class="small muted">${net < 0 ? L("Spent more than came in", "Mas malaki ang labas") : kept + L("% kept", "% natira")}</div>` : ""}</div>
+  </div><h2>${L("Where it went", "Saan napunta")}</h2><div class="list">`;
   cats.forEach(([c, v]) => { const i = rows.push({ type: "cat", cat: c }) - 1;
-    h += `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t">${esc(c)}</div>${bar(v, cats[0][1])}</div><div class="amt num">${money(v)}<div class="s">${Math.round(v / s.exp * 100)}%</div></div></div>`; });
+    h += `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t" translate="no">${esc(c)}</div>${bar(v, cats[0][1])}</div><div class="amt num">${money(v)}<div class="s">${Math.round(v / s.exp * 100)}%</div></div></div>`; });
   if (!cats.length) h += `<div class="empty">No expenses this month</div>`;
   return h + `</div>` + monthTable(months);
 }
@@ -1010,35 +1014,35 @@ function monthTable(months) {
   const hasOther = cols.some(c => Math.abs(c.other) >= 0.005);
   const row = (label, k, cls = "", color) => `<tr class="${cls}"><th>${label}</th>${cols.map(c => `<td class="num ${c.mk === month ? "on" : ""} ${color && c[k] < -0.004 ? "neg" : ""}">${n(c[k])}</td>`).join("")}</tr>`;
   const sec = t => `<tr class="sec"><th>${t}</th><td colspan="${cols.length}"></td></tr>`;
-  return `<h2>Buwan-buwan</h2><div class="card mtab"><table><thead><tr><th></th>${cols.map(c => { const [y, m] = c.mk.split("-").map(Number);
+  return `<h2>${L("Month by month</h2>", "Buwan-buwan</h2>")}<div class="card mtab"><table><thead><tr><th></th>${cols.map(c => { const [y, m] = c.mk.split("-").map(Number);
       return `<td data-month="${c.mk}" class="${c.mk === month ? "on" : ""}">${MON[m - 1]}${m === 1 || c === cols[0] ? " ’" + String(y).slice(2) : ""}</td>`; }).join("")}</tr></thead><tbody>
     ${row("Net cash flow", "flow", "tot", 1)}
-    ${sec("Investments")}${row("Nilagay", "put")}${row("Kinuha", "out")}${row("Net this month", "net", "", 1)}${row("Total na nilagay", "cum", "", 1)}
+    ${sec("Investments")}${row(L("Put in", "Nilagay"), "put")}${row(L("Taken out", "Kinuha"), "out")}${row("Net this month", "net", "", 1)}${row(L("Total put in", "Total na nilagay"), "cum", "", 1)}
     ${row("Value", "value", "tot", 1)}${row("Gain", "gain", "", 1)}
-    ${sec("Balance")}${row("Starting cash", "start", "", 1)}${row("Ending cash", "cash", "tot", 1)}${row("Investments", "value", "", 1)}${hasOther ? row("Utang at iba pa", "other", "", 1) : ""}
+    ${sec("Balance")}${row("Starting cash", "start", "", 1)}${row("Ending cash", "cash", "tot", 1)}${row("Investments", "value", "", 1)}${hasOther ? row(L("Debts and other", "Utang at iba pa"), "other", "", 1) : ""}
     ${row("Net worth", "worth", "worth", 1)}
-  </tbody></table></div><p class="hint">Investments = transfers papunta o galing sa Investment accounts; kasama sa Total na nilagay ang opening balance nila. Value = balance nila sa end ng month, Gain = Value minus Total na nilagay. Cash = Cash, Wallet at Savings.</p>`;
+  </tbody></table></div><p class="hint">${L("Investments = transfers to and from Investment accounts; Total put in includes their opening balance. Value = their balance at the end of the month, Gain = Value minus Total put in. Cash = Cash, Wallet and Savings.", "Investments = transfers papunta o galing sa Investment accounts; kasama sa Total na nilagay ang opening balance nila. Halaga = balance nila sa dulo ng buwan, Tubo = Halaga minus Total na nilagay. Cash = Cash, Wallet at Ipon.")}</p>`;
 }
 function review() {
   const list = reviewItems(), g = st().gmail || {};
   if (pick) { const keys = new Set(list.map(rkey)); pick.forEach(k => keys.has(k) || pick.delete(k)); }
   let h = pick ? `<h1>${pick.size ? pick.size + " selected" : "Select"}<span class="sp"></span><button data-act="pickall">${pick.size === list.length && list.length ? "Clear" : "Select all"}</button><button data-act="pickoff">Done</button></h1>`
     : `<h1>Review<span class="sp"></span>${list.length ? `<button data-act="pickon">Select</button>` : ""}<button data-act="gmail">Check Gmail now</button></h1>`;
-  if (!g.url) h += `<div class="card">Hindi pa naka-connect ang Gmail at texts. <button class="link" data-act="setupgmail">I-setup (mga 3 minuto)</button></div>`;
+  if (!g.url) h += `<div class="card">${L("Gmail and texts aren't connected yet.", "Hindi pa naka-connect ang Gmail at texts.")} <button class="link" data-act="setupgmail">${L("Set up (about 3 minutes)", "I-setup (mga 3 minuto)")}</button></div>`;
   else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list${pick ? " picking" : ""}">`;
   list.forEach(r => {
     const i = rows.push({ type: "rev", rev: r }) - 1, p = r.parsed, n0 = h.length;
-    const chips = r.stmt ? `<span class="chip">${esc(r.acc ? r.acc.name : "?")}</span>` : r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat || "")} · ${fmtDay(r.dup.t)}</span>` :
-      p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
-      `<span class="chip">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip">${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
+    const chips = r.stmt ? `<span class="chip" translate="no">${esc(r.acc ? r.acc.name : "?")}</span>` : r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat || "")} · ${fmtDay(r.dup.t)}</span>` :
+      p.kind === "xfer" ? `<span class="chip">Transfer</span><span class="chip" translate="no">${esc(accName(p.acc))} → ${esc(accName(p.to))}</span>` :
+      `<span class="chip" translate="no">${esc(catOf(p.cat).icon)} ${esc(p.cat)}</span><span class="chip"${p.acc ? ' translate="no"' : ""}>${p.acc ? esc(accName(p.acc)) : "account?"}</span>`;
     const amt = r.stmt ? r.item.amt : p.amt;
     const done = () => { h = h.slice(0, n0) + reviewWrap(h.slice(n0), r, i); };
-    if (r.raw) { h += `<div class="row" data-row="${i}"><div class="ico">💬</div><div class="main"><div class="t" style="white-space:normal">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.subj || r.item.bank)} <span class="chip warn">type the amount</span></div></div></div>`; return done(); }
-    if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat)} · ${money(r.dup.amt)}</span>` : `<span class="chip warn">check the peso amount</span>`}</div></div><div class="amt num">${esc(r.fx)}${r.est && !r.dup ? `<div class="s">≈ ${money(r.est)}</div>` : ""}</div></div>`; return done(); }
+    if (r.raw) { h += `<div class="row" data-row="${i}"><div class="ico">💬</div><div class="main"><div class="t" translate="no" style="white-space:normal">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.subj || r.item.bank)} <span class="chip warn">type the amount</span></div></div></div>`; return done(); }
+    if (r.fx) { h += `<div class="row" data-row="${i}"><div class="ico">✉</div><div class="main"><div class="t" translate="no">${esc(r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${r.dup ? `<span class="chip warn">Same as your entry: ${esc(r.dup.note || r.dup.cat)} · ${money(r.dup.amt)}</span>` : `<span class="chip warn">check the peso amount</span>`}</div></div><div class="amt num">${esc(r.fx)}${r.est && !r.dup ? `<div class="s">≈ ${money(r.est)}</div>` : ""}</div></div>`; return done(); }
     const isSms = String(r.item.id).startsWith("sms-"), bal = r.item.bal != null ? `<span class="chip">bank says bal ${money(r.item.bal)}</span>` : "";
-    h += `<div class="row" data-row="${i}"><div class="ico">${isSms ? "💬" : "✉"}</div><div class="main"><div class="t">${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}${bal}</div></div>
+    h += `<div class="row" data-row="${i}"><div class="ico">${isSms ? "💬" : "✉"}</div><div class="main"><div class="t"${r.stmt ? "" : ' translate="no"'}>${esc(r.stmt ? r.text : r.desc)}</div><div class="s">${fmtDay(r.t)} · ${esc(r.item.bank)} ${chips}${bal}</div></div>
       <div class="amt num ${!r.stmt && p.kind === "inc" ? "pos" : ""}">${money(amt)}</div></div>`;
     done();
   });
@@ -1064,7 +1068,7 @@ function modal(html, onSubmit) {
 function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on"); $("#mbody").innerHTML = ""; }
 function setBalance(a) {
   balances(); const b = NAT[a.id], c = accCur(a.id);
-  modal(`<form><h1>${esc(a.name)}</h1><p class="muted">Pera says <b class="num">${mf(b, c)}</b>. Type what the app/bank shows; the difference is saved as an adjustment.</p>
+  modal(`<form><h1 translate="no">${esc(a.name)}</h1><p class="muted">${L("Pera says", "Sabi ng Pera,")} <b class="num">${mf(b, c)}</b>. ${L("Type what the app/bank shows; the difference is saved as an adjustment.", "I-type ang nakikita mo sa app o bank; ise-save ang diperensya bilang ayos ng balance.")}</p>
     <div class="field"><label>Real balance${c ? ` (${c})` : ""}</label><input name="v" inputmode="decimal" value="${b}"></div><div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const v = P.num(fd.get("v")); if (v == null) return false;
     const d = Math.round((v - b) * 100) / 100; if (!d) return;
@@ -1078,20 +1082,20 @@ const curOptions = on => Object.entries(P.CURS).map(([c, n]) => `<option value="
 // Palitan: converter plus today's rates
 function openRates() {
   loadRates();
-  modal(`<form><h1>Palitan</h1>
+  modal(`<form><h1>Exchange rates</h1>
     <div class="split conv"><div class="field"><label>Amount</label><input name="v" inputmode="decimal" value="1"></div><div class="field"><label>From</label><select name="a">${curOptions("USD")}</select></div></div>
     <div class="field"><label>To</label><select name="b">${curOptions("PHP")}</select></div><div class="card convout num" id="cout"></div>
-    <h2>1 unit sa piso</h2><div class="list ratelist" style="max-height:34vh;overflow:auto">${Object.keys(P.CURS).filter(c => c !== "PHP").map(c => `<div class="row"><div class="main"><div class="t">${P.CURS[c]}</div><div class="s">${c}</div></div><div class="amt num">${rateText(c)}</div></div>`).join("")}</div>
-    <p class="small muted">${FX.at ? "Updated " + fmtDay(FX.at) + ", araw-araw nagbabago" : "Offline: tantya lang muna ito"}. Mid-market rate ito, kaya medyo iba ang bigay ng bank o card. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
+    <h2>${L("1 unit in pesos", "1 unit sa piso")}</h2><div class="list ratelist" style="max-height:34vh;overflow:auto">${Object.keys(P.CURS).filter(c => c !== "PHP").map(c => `<div class="row"><div class="main"><div class="t">${P.CURS[c]}</div><div class="s">${c}</div></div><div class="amt num">${rateText(c)}</div></div>`).join("")}</div>
+    <p class="small muted">${FX.at ? L("Updated ", "Na-update ") + fmtDay(FX.at) + L(", changes daily", ", araw-araw nagbabago") : L("Offline: these are estimates for now", "Offline: tantya lang muna ito")}. ${L("This is the mid-market rate, so your bank or card will give a slightly different one.", "Mid-market rate ito, kaya medyo iba ang bigay ng bank o card.")} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
     <div class="btns"><button class="pri">Close</button></div></form>`, () => {});
   const f = $("#mbody form"), draw = () => { const v = P.num(f.v.value) || 0; $("#cout").textContent = `${mf(v, f.a.value)} = ${mf(v * rate(f.a.value) / rate(f.b.value), f.b.value)}`; };
   f.oninput = draw; draw();
 }
-const MORE = [["review", "Review", "Bank emails at texts"], ["upcoming", "Upcoming", "Bills at loans na babayaran"], ["budget", "Budget", "Limit kada category"], ["insights", "Insights", "Buwan-buwan na buod"]];
+const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at texts")], ["upcoming", "Upcoming", L("Bills and loans to pay", "Bills at loans na babayaran")], ["budget", "Budget", L("A limit per category", "Limit kada category")], ["insights", "Insights", L("Month-by-month summary", "Buwan-buwan na buod")]];
 function openMore() {
   const n = reviewItems().length, r = (attr, ic, t, s, b) => `<button type="button" class="row" ${attr}><span class="ico">${ic}</span><span class="main"><span class="t">${t}</span><span class="s">${s}</span></span>${b || ""}<span class="muted">›</span></button>`;
   modal(`<form class="morelist"><h1>More</h1><div class="list">${MORE.map(([k, t, s]) => r(`data-go="${k}"`, ICONS[k], t, s, k === "review" && n ? `<span class="badge">${n}</span>` : "")).join("")}</div>
-    <div class="list" style="margin-top:12px">${r('data-act="rates"', ICONS.rates, "Palitan", "Dollar, euro, yen at iba pa")}${r('data-act="settings"', ICONS.settings, "Settings", "Gmail, backup, sign out")}</div></form>`, () => {});
+    <div class="list" style="margin-top:12px">${r('data-act="rates"', ICONS.rates, "Exchange rates", L("Dollar, euro, yen and more", "Dollar, euro, yen at iba pa"))}${r('data-act="settings"', ICONS.settings, "Settings", L("Language, Gmail, backup, sign out", "Wika, Gmail, backup, sign out"))}</div></form>`, () => {});
 }
 function editAcc(a) {
   const isNew = !a; a = a || { id: uid(), name: "", type: "wallet", order: 50 };
@@ -1099,9 +1103,9 @@ function editAcc(a) {
   modal(`<form><h1>${isNew ? "New account" : "Edit account"}</h1>
     <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(a.name)}" required></div>
     <div class="field"><label>Type</label><select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
-    <div class="field"><label>Currency (hindi pwede sa Loan)</label><select name="cur">${curOptions(a.cur || "PHP")}</select></div>
+    <div class="field"><label>${L("Currency (not for loans)", "Currency (hindi pwede sa utang)")}</label><select name="cur">${curOptions(a.cur || "PHP")}</select></div>
     <div class="split"><div class="field"><label>Short names for quick add (space-separated)</label><input name="alias" value="${esc(al)}" placeholder="gcash gc"></div>
-    <div class="field"><label>Bank (for Gmail)</label><select name="bank"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Bank (for Gmail)</label><select name="bank" translate="no"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
     <div class="split"><div class="field"><label>Due day (1–31, loans)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
     <div class="field"><label>Credit limit</label><input name="limit" inputmode="decimal" value="${a.limit || ""}"></div></div>
     <div class="split"><div class="field"><label>Savings goal</label><input name="goal" inputmode="decimal" value="${a.goal || ""}"></div>
@@ -1126,7 +1130,7 @@ function editAcc(a) {
 // one PayLater item: months to pay and the first due date (if TikTok's schedule differs from Pera's guess)
 function editItem(it) {
   const t = it.tx, iso = ms => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  modal(`<form><h1>${esc(t.note || t.cat)}</h1><p class="muted">${money(it.total)} · bought ${fmtDay(t.t)} · ${it.paidN}/${it.n} paid</p>
+  modal(`<form><h1 translate="no">${esc(t.note || t.cat)}</h1><p class="muted">${money(it.total)} · bought ${fmtDay(t.t)} · ${it.paidN}/${it.n} paid</p>
     <div class="split"><div class="field"><label>Months to pay</label><input name="n" inputmode="numeric" value="${it.n}"></div>
     <div class="field"><label>First due date</label><input name="d1" type="date" value="${iso(it.d1)}"></div></div>
     <div class="btns"><button type="button" data-act="edititx" style="margin-right:auto">Edit entry</button><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
@@ -1142,8 +1146,8 @@ function editRec(r) {
   modal(`<form><h1>${isNew ? "New bill" : "Edit bill"}</h1>
     <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(r.name)}" placeholder="iCloud" required></div><div class="field"><label>Amount</label><input name="amt" inputmode="decimal" value="${r.amt}" required></div></div>
     <div class="split"><div class="field"><label>Day of month</label><input name="day" inputmode="numeric" value="${r.day}" required></div>
-    <div class="field"><label>Category</label><select name="cat">${cats.map(c => `<option ${c.name === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
-    <div class="field"><label>Paid from</label><select name="acc">${accs().map(a => `<option value="${a.id}" ${a.id === r.acc ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+    <div class="field"><label>Category</label><select name="cat" translate="no">${cats.map(c => `<option ${c.name === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Paid from</label><select name="acc" translate="no">${accs().map(a => `<option value="${a.id}" ${a.id === r.acc ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
     <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const n = { id: r.id, name: fd.get("name").trim(), amt: P.num(fd.get("amt")), day: +fd.get("day"), cat: fd.get("cat"), acc: fd.get("acc") };
     if (!n.amt || !n.day) return false;
@@ -1153,7 +1157,7 @@ function editRec(r) {
 }
 function setLimit(c) {
   const cur = (st().budgets || {})[c.name] || "";
-  modal(`<form><h1>${esc(c.icon)} ${esc(c.name)}</h1><div class="field"><label>Monthly limit (blank = none)</label><input name="v" inputmode="decimal" value="${cur}"></div>
+  modal(`<form><h1 translate="no">${esc(c.icon)} ${esc(c.name)}</h1><div class="field"><label>Monthly limit (blank = none)</label><input name="v" inputmode="decimal" value="${cur}"></div>
     <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const b = Object.assign({}, st().budgets); const v = P.num(fd.get("v")); if (v) b[c.name] = v; else delete b[c.name];
     change("state", null, { budgets: b }, "Budget saved");
@@ -1162,9 +1166,10 @@ function setLimit(c) {
 function openSettings() {
   const g = st().gmail || {};
   modal(`<form><h1>Settings</h1>
-    <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? "I-setup ang texts (iPhone) →" : "Paano i-connect? Step-by-step →"}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="yn" style="margin:0 0 6px"><span>${L("Language", "Wika")}</span>${langSeg()}</div>
+    <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
-    <h2>Ibang currency</h2><div class="btns" style="justify-content:flex-start"><button type="button" data-act="rates">Palitan ngayon</button></div>
+    <h2>${L("Other currencies", "Ibang currency")}</h2><div class="btns" style="justify-content:flex-start"><button type="button" data-act="rates">${L("Today's rates", "Palitan ngayon")}</button></div>
     <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
       <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button><button type="button" data-act="setup">Setup guide</button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
@@ -1185,9 +1190,9 @@ function help() {
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 async function importFile(file) {
   const j = JSON.parse(await file.text());
-  if (!j.accounts && !j.acc) return toast("Hindi Pera import file");
+  if (!j.accounts && !j.acc) return toast(L("Not a Pera import file", "Hindi Pera import file"));
   const accList = j.accounts || Object.values(j.acc), txList = j.transactions || Object.values(j.tx || {});
-  if (!confirm(`Import ${accList.length} accounts and ${txList.length} entries? Same IDs get replaced, nothing else is removed.`)) return;
+  if (!confirm(L(`Import ${accList.length} accounts and ${txList.length} entries? Same IDs get replaced, nothing else is removed.`, `I-import ang ${accList.length} account at ${txList.length} entry? Mapapalitan ang may parehong ID, walang ibang mabubura.`))) return;
   await Store.bulk("acc", accList); await Store.bulk("tx", txList);
   if (j.state) Store.put("state", j.state);
   closeModal(); toast(`Imported ${txList.length} entries`); go("home");
@@ -1315,7 +1320,7 @@ document.addEventListener("keydown", e => {
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
     Enter: () => act("open"), e: () => view === "acct" ? editAcc(D.acc[loanAcc]) : act("edit"), Backspace: () => act("del"), Delete: () => act("del"),
     b: () => view === "acct" ? setBalance(D.acc[loanAcc]) : act("bal"), w: () => view === "acct" ? toggleNet(D.acc[loanAcc]) : act("net"), p: () => act("paid"), x: () => act("skip"),
-    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && !r.raw && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); if (list.length) acceptMany(list); else toast("Walang maa-add nang diretso"); } },
+    a: () => { if (view === "review") { const list = reviewItems().filter(r => !r.stmt && !r.raw && (!r.fx || r.dup) && r.parsed.acc && r.parsed.amt != null); if (list.length) acceptMany(list); else toast(L("Nothing can be added directly", "Walang maa-add nang diretso")); } },
     "[": () => shiftMonth(-1), "]": () => shiftMonth(1),
     Escape: () => { if (pick) { pick = null; return render(); } if (isDetail(view)) return go(backTo); if (accFilter || search) { accFilter = null; search = ""; render(); } } };
   if (map[k]) { e.preventDefault(); map[k](); }
@@ -1341,6 +1346,7 @@ document.addEventListener("click", e => {
   else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }
   else if (x === "setuptexts") { closeModal(); setTimeout(setupTexts); } else if (x === "setupnext") { closeModal(); setTimeout(setupInstall); }
   else if (x === "setupauto") { closeModal(); setTimeout(setupAuto); } else if (x === "setupacc") { closeModal(); setTimeout(setupAccounts); }
+  else if (x === "lang") PeraLang.set(a.dataset.l);
   else if (x === "copy") navigator.clipboard.writeText(a.dataset.v).then(() => toast("Copied"));
   else if (x === "connect") connectGmail();
   else if (x === "prevm") shiftMonth(-1); else if (x === "nextm") shiftMonth(1);
@@ -1375,23 +1381,24 @@ const dots = n => `<div class="wdots">${[1, 2, 3, 4].map(i => `<i class="${i <= 
 const isPhone = () => /iphone|ipad|android/i.test(navigator.userAgent);
 const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone || document.documentElement.classList.contains("ios-app");
 function setupWelcome() {
-  modal(`<form class="wiz">${dots(1)}<h1>Welcome sa Pera 👋</h1>
-    <p class="lead">Isang minuto lang: piliin ang accounts mo at ilagay ang balance ngayon. Pwede ring i-connect ang Gmail para kusang pumasok ang bank transactions.</p>
-    <div class="list"><div class="row"><div class="ico">₱</div><div class="main"><div class="t">Accounts at balances</div><div class="s">GCash, banks, cash, loans</div></div></div>
-    <div class="row"><div class="ico">✉</div><div class="main"><div class="t">Auto-log (optional)</div><div class="s">Bank emails at texts papunta sa Review</div></div></div>
-    <div class="row"><div class="ico">📲</div><div class="main"><div class="t">I-install as app</div><div class="s">Home Screen sa iPhone, Dock sa Mac</div></div></div></div>
-    <div class="btns"><button type="button" data-act="setupskip" style="margin-right:auto">Laktawan</button><button class="pri">Simulan</button></div></form>`, () => { setTimeout(setupAccounts); });
+  modal(`<form class="wiz">${dots(1)}<h1>${L("Welcome to Pera 👋", "Welcome sa Pera 👋")}</h1>
+    <p style="margin:0 0 10px">${langSeg()}</p>
+    <p class="lead">${L("Just a minute: pick your accounts and enter today's balances. You can also connect Gmail so bank transactions come in by themselves.", "Isang minuto lang: piliin ang accounts mo at ilagay ang balance ngayon. Pwede ring i-connect ang Gmail para kusang pumasok ang bank transactions.")}</p>
+    <div class="list"><div class="row"><div class="ico">₱</div><div class="main"><div class="t">${L("Accounts and balances", "Accounts at balances")}</div><div class="s">GCash, banks, cash, loans</div></div></div>
+    <div class="row"><div class="ico">✉</div><div class="main"><div class="t">Auto-log (optional)</div><div class="s">${L("Bank emails and texts go to Review", "Bank emails at texts papunta sa Review")}</div></div></div>
+    <div class="row"><div class="ico">📲</div><div class="main"><div class="t">${L("Install as an app", "I-install as app")}</div><div class="s">${L("Home Screen on iPhone, Dock on Mac", "Home Screen sa iPhone, Dock sa Mac")}</div></div></div></div>
+    <div class="btns"><button type="button" data-act="setupskip" style="margin-right:auto">${L("Skip</button>", "Laktawan</button>")}<button class="pri">${L("Start", "Simulan")}</button></div></form>`, () => { setTimeout(setupAccounts); });
 }
 function setupAccounts() {
   const have = new Set(accs(true).map(a => a.name.toLowerCase()));
   const list = STARTERS.filter(([n]) => !have.has(n.toLowerCase()));
-  modal(`<form class="wiz">${dots(2)}<h1>Anong accounts mo?</h1>
-    <p class="lead">I-tick ang gamit mo at ilagay ang balance ngayon (tingnan sa app ng bank). Pwede mo pang dagdagan o palitan mamaya.</p>
-    <div class="list">${list.map(([n], i) => { const fake = { name: n }; return `<label class="starter" data-i="${i}"><input type="checkbox" name="on${i}">${accIcon(fake)}<span class="nm">${esc(n)}</span><input class="bal" name="bal${i}" inputmode="decimal" placeholder="0.00"></label>`; }).join("")}</div>
-    <div class="split" style="margin-top:8px"><div class="field"><label>Iba pa (pangalan)</label><input name="xname" placeholder="hal. Seabank, Wise"></div>
+  modal(`<form class="wiz">${dots(2)}<h1>${L("Which accounts do you have?", "Anong accounts mo?")}</h1>
+    <p class="lead">${L("Tick the ones you use and enter today's balance (check your bank's app). You can add or change them later.", "I-tick ang gamit mo at ilagay ang balance ngayon (tingnan sa app ng bank). Pwede mo pang dagdagan o palitan mamaya.")}</p>
+    <div class="list">${list.map(([n], i) => { const fake = { name: n }; return `<label class="starter" data-i="${i}"><input type="checkbox" name="on${i}">${accIcon(fake)}<span class="nm" translate="no">${esc(n)}</span><input class="bal" name="bal${i}" inputmode="decimal" placeholder="0.00"></label>`; }).join("")}</div>
+    <div class="split" style="margin-top:8px"><div class="field"><label>${L("Other (name)", "Iba pa (pangalan)")}</label><input name="xname" placeholder="${L("e.g. Seabank, Wise", "hal. Seabank, Wise")}"></div>
     <div class="field"><label>Balance</label><input name="xbal" inputmode="decimal" placeholder="0.00"></div></div>
-    <p class="small muted">May utang o installment (hal. credit line, phone/laptop)? Idagdag sa Accounts → + Account pagkatapos, type Loan.</p>
-    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Laktawan</button><button class="pri">Next</button></div></form>`, fd => {
+    <p class="small muted">${L("Have a loan or installment (e.g. credit line, phone/laptop)? Add it after this in Accounts → + Account, type Loan.", "May utang o installment (hal. credit line, phone/laptop)? Idagdag pagkatapos sa Mga account → + Account, uri: Utang.")}</p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">${L("Skip</button>", "Laktawan</button>")}<button class="pri">Next</button></div></form>`, fd => {
     const ops = [], now = Date.now();
     const add = (name, type, bank, alias, bal, order) => {
       const a = { id: uid(), name, type, bank, alias: alias.split(" "), order, inNet: true }; ops.push({ kind: "acc", id: a.id, next: a });
@@ -1412,66 +1419,66 @@ function setupAuto() {
   const g = st().gmail || {}, has = id => accs().some(a => a.bank === id || new RegExp(id, "i").test(a.name));
   const banks = ["BPI", "MariBank", "CIMB", "Metrobank", "Maya"].filter(b => has(b.toLowerCase().replace("bank", ""))).join(", ");
   modal(`<form class="wiz">${dots(3)}<h1>Auto-log</h1>
-    <p class="lead">Para hindi mo na i-type lahat: papasok sa <b>Review</b> ang bawat transaction, ikaw pa rin ang mag-a-approve.</p>
-    <button type="button" class="choice" data-act="setupgmail"><div class="ico">✉</div><div><div class="t">Gmail (bank emails)</div><div class="s">${banks ? banks + " at iba pa" : "BPI, MariBank, CIMB, Metrobank, Maya"} · mga 3 minuto, mas madali sa computer</div></div>${g.url ? `<span class="ok">✓</span>` : ""}</button>
-    <button type="button" class="choice" data-act="setuptexts"><div class="ico">💬</div><div><div class="t">Texts (iPhone)</div><div class="s">GCash at banks na nagte-text · gamit ang Shortcuts app</div></div></button>
-    <div class="btns"><button type="button" data-act="setupnext" class="pri">${g.url ? "Next" : "Mamaya na"}</button></div></form>`, () => {});
+    <p class="lead">${L("So you don't have to type everything: each transaction lands in <b>Review</b>, and you still approve it.", "Para hindi mo na i-type lahat: papasok sa <b>Review</b> ang bawat transaction, ikaw pa rin ang mag-a-approve.")}</p>
+    <button type="button" class="choice" data-act="setupgmail"><div class="ico">✉</div><div><div class="t">Gmail (bank emails)</div><div class="s">${banks ? banks + L(" and more", " at iba pa") : "BPI, MariBank, CIMB, Metrobank, Maya"} · ${L("about 3 minutes, easier on a computer", "mga 3 minuto, mas madali sa computer")}</div></div>${g.url ? `<span class="ok">✓</span>` : ""}</button>
+    <button type="button" class="choice" data-act="setuptexts"><div class="ico">💬</div><div><div class="t">Texts (iPhone)</div><div class="s">${L("GCash and banks that text you · uses the Shortcuts app", "GCash at banks na nagte-text · gamit ang Shortcuts app")}</div></div></button>
+    <div class="btns"><button type="button" data-act="setupnext" class="pri">${g.url ? "Next" : L("Later", "Mamaya na")}</button></div></form>`, () => {});
 }
 function setupGmail() {
-  modal(`<form class="wiz">${dots(3)}<h1>I-connect ang Gmail</h1>
-    <p class="lead">Gagawa ka ng sarili mong copy ng maliit na script sa Google account mo. Siya ang magbabasa ng bank emails (read-only, hindi siya nagse-send o nagde-delete), at sa Pera mo lang niya ibibigay.</p>
+  modal(`<form class="wiz">${dots(3)}<h1>${L("Connect Gmail", "I-connect ang Gmail")}</h1>
+    <p class="lead">${L("You'll make your own copy of a small script in your Google account. It reads your bank emails (read-only, it never sends or deletes) and gives them only to your Pera.", "Gagawa ka ng sarili mong copy ng maliit na script sa Google account mo. Siya ang magbabasa ng bank emails (read-only, hindi siya nagse-send o nagde-delete), at sa Pera mo lang niya ibibigay.")}</p>
     <ol class="steps">
-      <li><a href="${TEMPLATE}" target="_blank" rel="noopener"><b>Buksan ang template ↗</b></a>, tapos sa kaliwa i-click ang <b>ⓘ Overview</b> → <b>Make a copy</b> (icon sa kanan sa taas).</li>
-      <li>Sa copy mo: <b>Deploy</b> → <b>New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>, Who has access: <b>Anyone</b> → <b>Deploy</b>.</li>
-      <li>Hihingi ng permission. Kapag lumabas ang "Google hasn't verified this app": <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. Normal ito kasi ikaw mismo ang may-ari ng copy.</li>
-      <li>I-copy ang <b>Web app URL</b> at i-paste dito:</li></ol>
+      <li><a href="${TEMPLATE}" target="_blank" rel="noopener">${L("<b>Open the template ↗</b>", "<b>Buksan ang template ↗</b>")}</a>${L(", then on the left click <b>ⓘ Overview</b> → <b>Make a copy</b> (icon at the top right).", ", tapos sa kaliwa i-click ang <b>ⓘ Overview</b> → <b>Make a copy</b> (icon sa kanan sa taas).")}</li>
+      <li>${L("In your copy: <b>Deploy</b>", "Sa copy mo: <b>Deploy</b>")} → <b>New deployment</b> → ⚙ → <b>Web app</b>. Execute as: <b>Me</b>, Who has access: <b>Anyone</b> → <b>Deploy</b>.</li>
+      <li>${L("It will ask for permission. If you see \"Google hasn't verified this app\":", "Hihingi ng permission. Kapag lumabas ang \"Google hasn't verified this app\":")} <b>Advanced</b> → <b>Go to … (unsafe)</b> → <b>Allow</b>. ${L("This is normal because you own the copy.", "Normal ito kasi ikaw mismo ang may-ari ng copy.")}</li>
+      <li>${L("Copy the <b>Web app URL</b> and paste it here:", "I-copy ang <b>Web app URL</b> at i-paste dito:")}</li></ol>
     <div class="field"><input id="gurl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc((st().gmail || {}).url || "")}"></div>
     <p id="gerr" class="neg small" hidden></p>
     <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="connect">Connect</button></div></form>`, () => false);
 }
 async function connectGmail() {
   const url = ($("#gurl").value || "").trim(), err = m => { $("#gerr").textContent = m; $("#gerr").hidden = false; };
-  if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) return err("Dapat ganito ang link: https://script.google.com/macros/s/…/exec (yung Web app URL, hindi yung editor link).");
+  if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) return err(L("The link should look like https://script.google.com/macros/s/…/exec (the Web app URL, not the editor link).", "Dapat ganito ang link: https://script.google.com/macros/s/…/exec (yung Web app URL, hindi yung editor link)."));
   const g = st().gmail || {};
   let key = g.url === url && g.key ? g.key : "";
   if (!key) { const b = crypto.getRandomValues(new Uint8Array(24)); key = btoa(String.fromCharCode(...b)).replace(/[+/=]/g, c => ({ "+": "-", "/": "_", "=": "" }[c])); }
   $("#gerr").hidden = true; const btn = $('[data-act="connect"]'); btn.disabled = true; btn.textContent = "Checking…";
   try {
     const j = await (await fetch(url + "?claim=" + encodeURIComponent(key))).json();
-    if (j.error) throw new Error(j.error === "already connected to another Pera account" ? "Naka-connect na ang script na ito sa ibang Pera account. Gumawa ng bagong copy." : j.error);
+    if (j.error) throw new Error(j.error === "already connected to another Pera account" ? L("This script is already connected to another Pera account. Make a new copy.", "Naka-connect na ang script na ito sa ibang Pera account. Gumawa ng bagong copy.") : j.error);
     Store.put("state", { gmail: Object.assign({}, g, { url, key, last: 0 }) });
     toast("Gmail connected ✓"); closeModal(); syncGmail(true); setTimeout(setupAuto, 400);
   } catch (e) {
     btn.disabled = false; btn.textContent = "Connect";
-    err(/fetch|network|json/i.test(e.message) ? "Hindi ma-reach ang script. I-check na Who has access = Anyone, at na-Allow mo ang permission." : e.message);
+    err(/fetch|network|json/i.test(e.message) ? L("Can't reach the script. Check that Who has access = Anyone, and that you allowed the permission.", "Hindi ma-reach ang script. I-check na Who has access = Anyone, at na-Allow mo ang permission.") : e.message);
   }
 }
 function setupTexts() {
   const g = st().gmail || {};
-  if (!g.url) return modal(`<form class="wiz">${dots(3)}<h1>Texts</h1><p class="lead">Parehong script ang tumatanggap ng texts, kaya i-connect muna ang Gmail script (kahit hindi ka gagamit ng bank emails).</p>
-    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupgmail">I-connect ang script</button></div></form>`, () => false);
+  if (!g.url) return modal(`<form class="wiz">${dots(3)}<h1>Texts</h1><p class="lead">${L("The same script receives your texts, so connect the Gmail script first (even if you won't use bank emails).", "Parehong script ang tumatanggap ng texts, kaya i-connect muna ang Gmail script (kahit hindi ka gagamit ng bank emails).")}</p>
+    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupgmail">${L("Connect the script", "I-connect ang script")}</button></div></form>`, () => false);
   const cp = (label, v) => `<div class="copyrow"><code>${esc(v)}</code><button type="button" data-act="copy" data-v="${esc(v)}">Copy ${label}</button></div>`;
-  modal(`<form class="wiz">${dots(3)}<h1>Texts sa iPhone</h1>
-    <p class="lead">Hindi kayang basahin ng kahit anong app ang texts sa iPhone, kaya ang Shortcuts app ang magpapasa. Isang beses lang ito.</p>
+  modal(`<form class="wiz">${dots(3)}<h1>${L("Texts on iPhone", "Texts sa iPhone")}</h1>
+    <p class="lead">${L("No app can read texts on an iPhone, so the Shortcuts app passes them along. You only do this once.", "Hindi kayang basahin ng kahit anong app ang texts sa iPhone, kaya ang Shortcuts app ang magpapasa. Isang beses lang ito.")}</p>
     <ol class="steps">
-      <li>Buksan ang <b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Message</b>.</li>
-      <li><b>Message Contains</b>: <b>Ref</b> → piliin ang <b>Run Immediately</b> → Next → <b>New Blank Automation</b>.</li>
+      <li>${L("Open <b>Shortcuts</b>", "Buksan ang <b>Shortcuts</b>")} → <b>Automation</b> → <b>+</b> → <b>Message</b>.</li>
+      <li><b>Message Contains</b>: <b>Ref</b> → ${L("choose <b>Run Immediately</b>", "piliin ang <b>Run Immediately</b>")} → Next → <b>New Blank Automation</b>.</li>
       <li>Add action <b>Get Contents of URL</b>. URL:${cp("link", g.url)}</li>
-      <li>I-tap ang ▸: Method <b>POST</b>, Request Body <b>JSON</b>, tapos tatlong field (Text):<br><b>key</b> = ${cp("key", g.key)}<b>from</b> = Shortcut Input → <b>Sender</b><br><b>text</b> = Shortcut Input → <b>Content</b></li>
-      <li>Ulitin para sa <b>Message Contains: bill of</b> kung may bills na tine-text (hal. TikTok PayLater).</li></ol>
-    <p class="small muted">Hindi sine-save ang OTP o one-time codes. Ang texts na hindi mabasa ng Pera ay lalabas pa rin sa Review para ikaw ang mag-type ng amount.</p>
+      <li>${L("Tap ▸:", "I-tap ang ▸:")} Method <b>POST</b>, Request Body <b>JSON</b>, ${L("then three fields (Text):", "tapos tatlong field (Text):")}<br><b>key</b> = ${cp("key", g.key)}<b>from</b> = Shortcut Input → <b>Sender</b><br><b>text</b> = Shortcut Input → <b>Content</b></li>
+      <li>${L("Repeat for <b>Message Contains: bill of</b> if you get bills by text (e.g. TikTok PayLater).", "Ulitin para sa <b>Message Contains: bill of</b> kung may bills na tine-text (hal. TikTok PayLater).")}</li></ol>
+    <p class="small muted">${L("OTPs and one-time codes are never saved. Texts Pera can't read still show up in Review so you can type the amount.", "Hindi sine-save ang OTP o one-time codes. Ang texts na hindi mabasa ng Pera ay lalabas pa rin sa Review para ikaw ang mag-type ng amount.")}</p>
     <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupnext">Next</button></div></form>`, () => false);
 }
 function setupInstall() {
-  const done = () => { Store.put("state", { setup: 1 }); toast("Ready na ✓ Try mo: 150 coffee gcash"); setTimeout(() => openQA(""), 600); };
+  const done = () => { Store.put("state", { setup: 1 }); toast(L("Ready ✓ Try: 150 coffee gcash", "Ready na ✓ Try mo: 150 coffee gcash")); setTimeout(() => openQA(""), 600); };
   if (installed()) return done();
   const ios = /iphone|ipad/i.test(navigator.userAgent), mac = /mac/i.test(navigator.platform) && !ios, safari = /safari/i.test(navigator.userAgent) && !/chrome|crios|android/i.test(navigator.userAgent);
-  const how = ios ? `Sa <b>Safari</b>: i-tap ang <b>Share</b> (⬆) → <b>Add to Home Screen</b> → Add.` : mac && safari ? `Sa Safari: <b>File</b> → <b>Add to Dock</b>.`
-    : /android/i.test(navigator.userAgent) ? `Sa Chrome: <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b>.` : `Sa Chrome o Edge: i-click ang <b>Install</b> icon sa dulo ng address bar.`;
-  modal(`<form class="wiz">${dots(4)}<h1>I-install as app</h1>
-    <p class="lead">Para isang tap lang buksan, full screen, at gumagana kahit offline.</p>
+  const how = ios ? `${L("In <b>Safari</b>: tap <b>Share</b>", "Sa <b>Safari</b>: i-tap ang <b>Share</b>")} (⬆) → <b>Add to Home Screen</b> → Add.` : mac && safari ? `${L("In Safari: <b>File", "Sa Safari: <b>File")}</b> → <b>Add to Dock</b>.`
+    : /android/i.test(navigator.userAgent) ? `${L("In Chrome: <b>⋮", "Sa Chrome: <b>⋮")}</b> → <b>Add to Home screen</b> / <b>Install app</b>.` : `${L("In Chrome or Edge: click the <b>Install</b> icon at the end of the address bar.", "Sa Chrome o Edge: i-click ang <b>Install</b> icon sa dulo ng address bar.")}`;
+  modal(`<form class="wiz">${dots(4)}<h1>${L("Install as an app", "I-install as app")}</h1>
+    <p class="lead">${L("So it opens in one tap, full screen, and works offline.", "Para isang tap lang buksan, full screen, at gumagana kahit offline.")}</p>
     <div class="card">${how}</div>
-    <div class="btns"><button class="pri">Tapos na</button></div></form>`, () => { done(); });
+    <div class="btns"><button class="pri">${L("Done</button>", "Tapos na</button>")}</div></form>`, () => { done(); });
 }
 
 // ---------- start ----------
@@ -1495,20 +1502,24 @@ function startDb(user) {
   db.doc(root + "/pera/state").onSnapshot(d => { D.state = d.exists ? d.data() : {}; if (!listen.state) { listen.state = 1; ready(); } else schedule(); }, () => { if (!listen.state) { listen.state = 1; ready(); } });
 }
 function showLogin(msg) { $("#app").hidden = true; $("#login").hidden = false; if (msg) { $("#lerr").textContent = msg; $("#lerr").hidden = false; } }
-$("#ldemo").onclick = startDemo;
+$("#llang").innerHTML = langSeg();
+$("#llang").onclick = e => { const b = e.target.closest("[data-l]"); if (b) PeraLang.set(b.dataset.l); };
+$("#llead").textContent = L("Same account as Time Log. Your money data stays in your account only, no one else can see it.", "Parehong account sa Time Log. Sa account mo lang ang data ng pera mo, walang ibang nakakakita.");
+const NEWACC = L("No account yet? Create one", "Wala pang account? Gumawa");
+$("#lnew").textContent = NEWACC;
 $("#lgo").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
   const email = $("#lemail").value.trim(), pass = $("#lpass").value;
-  if (signingUp && pass.length < 6) return showLogin("Dapat 6 characters pataas ang password.");
-  if (signingUp && pass !== $("#lpass2").value) return showLogin("Hindi magkapareho ang password at confirm password.");
+  if (signingUp && pass.length < 6) return showLogin(L("The password needs at least 6 characters.", "Dapat 6 characters pataas ang password."));
+  if (signingUp && pass !== $("#lpass2").value) return showLogin(L("The passwords don't match.", "Hindi magkapareho ang password at confirm password."));
   (signingUp ? auth.createUserWithEmailAndPassword(email, pass) : auth.signInWithEmailAndPassword(email, pass)).catch(err => showLogin(authMsg(err)));
 };
 let signingUp = false;
-$("#lnew").onclick = () => { signingUp = !signingUp; $("#lgo").textContent = signingUp ? "Create account" : "Sign in"; $("#lnew").textContent = signingUp ? "May account na? Sign in" : "Wala pang account? Gumawa"; $("#lpass").autocomplete = signingUp ? "new-password" : "current-password"; $("#lpass2f").hidden = !signingUp; $("#lpass2").value = ""; $("#lerr").hidden = true; };
+$("#lnew").onclick = () => { signingUp = !signingUp; $("#lgo").textContent = signingUp ? "Create account" : "Sign in"; $("#lnew").textContent = signingUp ? L("Have an account? Sign in", "May account na? Sign in") : NEWACC; $("#lpass").autocomplete = signingUp ? "new-password" : "current-password"; $("#lpass2f").hidden = !signingUp; $("#lpass2").value = ""; $("#lerr").hidden = true; };
 function authMsg(err) {
-  return ({ "auth/network-request-failed": "Walang internet.", "auth/email-already-in-use": "May account na ang email na ito. Mag-sign in na lang.", "auth/invalid-email": "Mali ang format ng email.",
-    "auth/weak-password": "Dapat 6 characters pataas ang password.", "auth/operation-not-allowed": "Hindi pa naka-on ang ganitong sign in.", "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/unauthorized-domain": "Hindi pa naka-allow ang Google sign in sa site na ito. Email at password muna.",
-    "auth/account-exists-with-different-credential": "May account na ang email na ito gamit ang password. Mag-sign in gamit ang email at password." })[err.code] ?? (signingUp ? "Hindi nagawa ang account: " + err.message : "Mali ang email o password.");
+  return ({ "auth/network-request-failed": L("No internet.", "Walang internet."), "auth/email-already-in-use": L("This email already has an account. Sign in instead.", "May account na ang email na ito. Mag-sign in na lang."), "auth/invalid-email": L("That email address isn't valid.", "Mali ang format ng email."),
+    "auth/weak-password": L("The password needs at least 6 characters.", "Dapat 6 characters pataas ang password."), "auth/operation-not-allowed": L("This way of signing in isn't turned on yet.", "Hindi pa naka-on ang ganitong sign in."), "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/unauthorized-domain": L("Google sign in isn't allowed on this site yet. Use email and password for now.", "Hindi pa naka-allow ang Google sign in sa site na ito. Email at password muna."),
+    "auth/account-exists-with-different-credential": L("This email already has an account with a password. Sign in with email and password.", "May account na ang email na ito gamit ang password. Mag-sign in gamit ang email at password.") })[err.code] ?? (signingUp ? L("Couldn't create the account: ", "Hindi nagawa ang account: ") + err.message : L("Wrong email or password.", "Mali ang email o password."));
 }
 $("#lgoogle").onclick = () => {
   if (!auth) return showLogin("Offline: sign in once with internet.");
@@ -1524,7 +1535,7 @@ $("#lgoogle").onclick = () => {
 };
 window.peraGoogle = (token, error) => {
   if (error === "cancelled" || !auth) return;
-  if (!token) return showLogin("Hindi maka-sign in sa Google. Try ulit.");
+  if (!token) return showLogin(L("Couldn't sign in with Google. Try again.", "Hindi maka-sign in sa Google. Try ulit."));
   auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(token)).catch(e => { const m = authMsg(e); if (m) showLogin(m); });
 };
 $("#lpass").addEventListener("keydown", e => { if (e.key === "Enter") signingUp ? $("#lpass2").focus() : $("#lgo").click(); });
@@ -1532,7 +1543,7 @@ $("#lpass2").addEventListener("keydown", e => { if (e.key === "Enter") $("#lgo")
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 if (localStorage.getItem("pera-mode") === "demo" || /[?&]demo\b/.test(location.search)) startDemo();
-else if (!window.firebase) showLogin("Hindi ma-load ang sync. I-check ang internet tapos buksan ulit.");
+else if (!window.firebase) showLogin(L("Sync couldn't load. Check your internet and open Pera again.", "Hindi ma-load ang sync. I-check ang internet tapos buksan ulit."));
 else {
   firebase.initializeApp(FB_CONFIG); auth = firebase.auth(); db = firebase.firestore();
   db.settings({ ignoreUndefinedProperties: true, merge: true });
