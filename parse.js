@@ -85,10 +85,12 @@
     return t;
   }
 
-  // ctx: { accs:[{id,name,type,alias,cur}], cats, lastAcc, history:[tx], now, rate: cur => pesos per unit }
+  // ctx: { accs:[{id,name,type,alias,cur}], cats, lastAcc, history:[tx], now, rate: cur => pesos per unit,
+  //        pick: { kind, acc, to, cat, t, mos } = what was tapped in the Add form; it wins over the guesses }
+  // r.said = the parts that were really written in the text, not guessed
   function parse(text, ctx) {
     const now = ctx.now ? new Date(ctx.now) : new Date();
-    const accs = ctx.accs || [], cats = ctx.cats || DEFAULT_CATS;
+    const accs = ctx.accs || [], cats = ctx.cats || DEFAULT_CATS, pick = ctx.pick || {};
     let s = String(text || "").trim();
     const r = { kind: null, amt: null, fee: 0, acc: null, to: null, cat: null, t: null, note: "" };
     if (s.startsWith("+")) { r.kind = "inc"; s = s.slice(1); }
@@ -137,6 +139,13 @@
         r.kind = "xfer"; r.to = found[0]; r.acc = ctx.lastAcc && !loanOf(ctx.lastAcc) ? ctx.lastAcc : null;
       } else r.acc = found[0] || null;
     }
+    r.said = { kind: r.kind, acc: found.length || arrow && r.kind === "xfer" ? r.acc : null, to: r.to, cat: forced && forced.name, t: r.t, mos: r.mos || null };
+    if (pick.kind === "xfer" && r.kind !== "xfer") { r.kind = "xfer"; r.acc = r.acc || ctx.lastAcc || null; }
+    else if (pick.kind) { if (r.kind === "xfer" && pick.kind !== "xfer") r.to = null; r.kind = pick.kind; if (forced && forced.type !== r.kind) forced = null; }
+    if (pick.acc) r.acc = pick.acc;
+    if (pick.to && r.kind === "xfer") r.to = pick.to;
+    if (pick.t) r.t = pick.t;
+    if ("mos" in pick) r.mos = pick.mos || undefined;
     if (r.kind !== "xfer") {
       // category: #tag, then a keyword in the words, then what this note was filed under last time
       let cat = forced;
@@ -152,19 +161,20 @@
       }
       if (cat && cat.type !== r.kind && !forced) cat = null;
       r.cat = cat ? cat.name : (r.kind === "inc" ? "Other income" : "Other");
+      const pc = pick.cat && cats.find(c => c.name === pick.cat); if (pc && pc.type === r.kind) r.cat = pc.name;
       if (!r.acc) r.acc = ctx.lastAcc || null;
     }
-    toPeso(r, accs, ctx.rate, cur, feeCur, at);
+    toPeso(r, accs, ctx.rate, cur, feeCur, at, pick.acc || pick.to);
     return r;
   }
 
   // Turns the typed amount into pesos. With no currency written, the account's own currency is meant.
   // r.cur / r.fa = what was typed; r.cv = the amount in each foreign currency involved (a USD account's balance is a sum of these).
-  function toPeso(r, accs, rate, cur, feeCur, at) {
+  function toPeso(r, accs, rate, cur, feeCur, at, tapped) {
     const own = id => (accs.find(a => a.id === id) || {}).cur || "PHP", src = own(r.acc), dst = r.kind === "xfer" ? own(r.to) : "PHP";
     cur = cur || src;
     const need = [cur, src, dst].filter((c, i, l) => c !== "PHP" && l.indexOf(c) === i);
-    if (!need.length && (!feeCur || feeCur === "PHP")) { if (at) r.note = (r.note + " @" + at).trim(); return; } // not a rate after all
+    if (!need.length && (!feeCur || feeCur === "PHP")) { if (at && !tapped) r.note = (r.note + " @" + at).trim(); return; } // not a rate after all
     const rateOf = c => c === "PHP" ? 1 : at && c === (cur !== "PHP" ? cur : need[0]) ? at : (rate && rate(c)) || null;
     const fr = rateOf(feeCur || cur);
     if (need.concat(feeCur || []).some(c => !rateOf(c))) { if (r.amt != null) r.noRate = need.concat(feeCur || []).find(c => !rateOf(c)); r.amt = null; return; }

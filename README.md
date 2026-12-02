@@ -6,7 +6,9 @@ A keyboard-first money tracker: many accounts, loans and installments, budgets, 
 
 This repo holds code only. No balances, accounts or transactions are stored here.
 
-## Quick add (press N or ⌘K)
+## Add (press N or ⌘K)
+Type one line, tap the form under it, or mix both: `150 coffee`, then tap an account. Typing lights up the matching account and category; a tap wins over the guess. Tabs: Expense, Income, Transfer, Installment. Every account shows its logo and balance. **☆** saves an entry you often add; **Saved entries** fills it back in.
+
 - `150 coffee gcash`: expense
 - `+2000 coaching gcash`: income
 - `mari > gcash 500`: transfer

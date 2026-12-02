@@ -57,4 +57,20 @@ console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEI
   t2("500 php coffee gcash", { amt: 500, cur: undefined, cv: undefined, note: "coffee" }); t2("5 sgd kopi gcash", { amt: null, noRate: "SGD" });
   t2("500 usd", { acc: "cash", fa: 500 }); t2("200 constructor", { amt: 200, cur: undefined });
 }
+// the Add form: what was tapped wins over the guesses, and r.said tells what was really typed
+{
+  const c3 = { ...ctx, accs: [...accs, { id: "wise", name: "Wise", type: "savings", cur: "USD" }], rate: c => ({ USD: 60 })[c] };
+  const t3 = (s, pick, want) => { const r = P.parse(s, { ...c3, pick }); const bad = Object.keys(want).filter(k => JSON.stringify(r[k]) !== JSON.stringify(want[k]));
+    if (bad.length) { fail++; console.log("FAIL", s, bad.map(k => `${k}: got ${JSON.stringify(r[k])} want ${JSON.stringify(want[k])}`).join("; ")); } else console.log("ok  ", s, JSON.stringify(pick)); };
+  t3("150 coffee", { acc: "gc" }, { kind: "exp", amt: 150, acc: "gc", cat: "Food & coffee" });
+  t3("150 coffee gcash", { acc: "mb" }, { acc: "mb", note: "coffee" });
+  t3("150 coffee", { cat: "Dates" }, { cat: "Dates" }); t3("500 coffee", { kind: "inc" }, { kind: "inc", cat: "Other income" });
+  t3("500 coffee", { kind: "inc", cat: "Dates" }, { cat: "Other income" }); t3("500 #salary", { kind: "exp" }, { kind: "exp", cat: "Other" });
+  t3("500", { kind: "xfer" }, { kind: "xfer", acc: "cash", to: null }); t3("500 fee 10", { kind: "xfer", acc: "mb", to: "gc" }, { acc: "mb", to: "gc", fee: 10 });
+  t3("mari > gcash 500", { kind: "exp" }, { kind: "exp", acc: "mb", to: null, cat: "Other" });
+  t3("12 coffee", { acc: "wise" }, { amt: 720, cur: "USD", fa: 12 }); t3("₱600 coffee wise @60", { acc: "gc" }, { amt: 600, note: "coffee", cv: undefined });
+  t3("3300 shoes", { kind: "exp", acc: "tpl", mos: 3 }, { mos: 3, acc: "tpl" }); t3("3300 shoes 3mos", { mos: 0 }, { mos: undefined });
+  t3("150 coffee", {}, { said: { kind: null, acc: null, to: null, cat: null, t: null, mos: null } });
+  t3("+500 gcash #baon", {}, { said: { kind: "inc", acc: "gc", to: null, cat: "Baon", t: null, mos: null } });
+}
 process.exit(fail ? 1 : 0);

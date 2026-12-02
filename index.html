@@ -63,9 +63,24 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 #qa,#modal{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:20}
 #qa.on,#modal.on{display:flex}
 .sheet{background:var(--card);border-radius:18px;padding:16px;width:min(620px,94vw);max-height:84vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-#qa input{font-size:20px;padding:12px 14px}
+#qin{font-size:20px;padding:12px 14px}
 #qprev{margin-top:10px;min-height:28px}#qprev .chip{font-size:13px;padding:3px 9px}
-#qhelp{margin-top:10px;color:var(--sub);font-size:12.5px;line-height:1.7}
+#qa{--qfoot:#f4f4f8}@media (prefers-color-scheme:dark){#qa{--qfoot:#34343c}}
+#qa .sheet{padding-bottom:0}
+#qtabs{display:flex;margin-top:12px}#qtabs button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}
+.qlbl{font-size:12px;color:var(--sub);margin:12px 2px 5px;display:flex;justify-content:space-between;align-items:center}.qlbl button{font-size:13px;padding:0}
+.qaccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
+.qacc{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:14px;min-width:0}
+.qacc .ico{width:28px;height:28px;border-radius:8px;font-size:14px}.qacc span{min-width:0;flex:1}.qacc b,.qacc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qacc b{font-size:13.5px;font-weight:600;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qacc small{font-size:12px;color:var(--sub)}
+.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{font-size:13.5px;padding:6px 11px;border-radius:999px}
+.qacc.on,.qchips .on{background:#c9f27a;color:#1b3a00}.qacc.on small{color:#3f5c1c}.qchips .on{font-weight:600}
+#qdate{width:auto;font-size:13.5px;padding:5px 11px;border-radius:999px;min-height:33px}
+.qlinks{display:flex;gap:18px;margin-top:14px;font-size:13.5px}
+#qguide{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin-top:10px;font-size:13px;color:var(--sub);align-items:baseline}#qguide kbd{color:var(--text)}
+#qfoot{position:sticky;bottom:0;display:flex;gap:8px;margin:14px -16px 0;padding:10px 16px 14px;background:var(--qfoot);border-top:1px solid var(--line);z-index:1}
+#qfoot button{padding:11px 14px}#qfoot .pri{flex:1;font-weight:600}
+#qsaved .row{cursor:pointer}#qsaved .row .del{background:none;color:var(--sub);padding:6px 4px 6px 10px}#qsaved .list{margin-top:8px}
 .field{margin:8px 0}.field label{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 2px}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px}
@@ -204,11 +219,11 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
   #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
   .kbonly{display:none}.touchtip{display:inline}
   /* no keyboard on a phone: hide shortcut keys, keep the quick add examples */
-  kbd{display:none}#qhelp kbd,.ex kbd{display:inline}
+  kbd{display:none}#qguide kbd,.ex kbd{display:inline}
   .minis{gap:8px}.minis .card{padding:10px 11px;min-height:78px}.minis .lbl{font-size:11.5px}.minis .big{font-size:15px}
   .hero .big{font-size:30px}
 }
-.ios-app kbd,.ios-app .topadd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
+.ios-app kbd,.ios-app .topadd{display:none}.ios-app #qguide kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
 </style>
 </head>
 <body>
@@ -232,7 +247,16 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 <div id="qa"><div class="sheet">
   <input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="150 coffee gcash">
   <div id="qprev"></div>
-  <div id="qhelp"></div>
+  <div id="qmain">
+    <div id="qtabs" class="seg"></div>
+    <div id="qform"></div>
+    <div class="qlbl">Date</div>
+    <div class="qchips"><span id="qdays" style="display:contents"></span><input id="qdate" type="date" aria-label="Date"></div>
+    <div id="qlinks" class="qlinks"></div>
+    <div id="qguide" hidden></div>
+  </div>
+  <div id="qsaved" hidden></div>
+  <div id="qfoot"><button data-q="keep" title="Save this entry for next time">☆</button><button data-q="save" class="pri" id="qgo">Add</button></div>
 </div></div>
 <div id="modal"><div class="sheet" id="mbody"></div></div>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
@@ -240,12 +264,12 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.12.0"></script>
-<script src="parse.js?v=0.12.0"></script>
+<script src="lang.js?v=0.13.0"></script>
+<script src="parse.js?v=0.13.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.12.0";
+const VERSION = "0.13.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const langSeg = () => `<span class="seg" translate="no"><button type="button" data-act="lang" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-act="lang" data-l="fil" class="${lang === "fil" ? "on" : ""}">Filipino</button></span>`;
@@ -526,42 +550,131 @@ function instText(a, bal) {
 }
 
 // ---------- quick add ----------
-let qaEdit = null, qaInbox = null;
+// The typed line and the form under it are the same entry: typing lights up the form, and a tap (kept in qaPick) wins over the guess.
+let qaEdit = null, qaInbox = null, qaPick = {}, qaSaid = {}, qaBal = {};
 function ctx() { return { accs: accs(true), cats: st().cats, lastAcc: st().lastAcc, history: txs().slice(0, 600), rate }; }
 function openQA(text, editTx, inboxIds) {
   qaEdit = editTx || null; qaInbox = inboxIds || null;
-  $("#qa").classList.add("on");
+  qaPick = editTx ? { kind: editTx.kind, acc: editTx.acc, ...(editTx.to ? { to: editTx.to } : {}), ...(editTx.cat ? { cat: editTx.cat } : {}) } : {};
+  balances(); qaBal = NAT;
+  $("#qa").classList.add("on"); $("#qa .sheet").scrollTop = 0;
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
-  $("#qhelp").innerHTML = (editTx ? "<b>Editing.</b> " : "") +
-    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> installment · <kbd>$12 spotify gcash</kbd> <kbd>50 sgd</kbd> another currency · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
-    (editTx ? "" : `<br><button class="link" data-act="bulk">Paste a list…</button>`) +
-    "<br><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
+  $("#qguide").hidden = true; showSaved(false);
+  // the examples use this person's own accounts
+  const cash = accs().filter(a => LIQUID.includes(a.type)), debt = accs().filter(a => a.type === "loan"), item = debt.filter(a => !a.inst);
+  const A = cash[0] ? al(cash[0]) : "gcash", B = cash[1] ? al(cash[1]) : "cash", M = debt[0] ? al(debt[0]) : "maya", I = item[0] ? al(item.find(usesItems) || item[0]) : "tpl";
+  $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`],
+    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`]]
+    .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
+    "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
+  $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`);
+  $("#qfoot").querySelector('[data-q="keep"]').hidden = !!(editTx || inboxIds);
+  qaSaid = P.parse(i.value, ctx()).said;
   preview();
+}
+// Typing something new (an account, a #category, a date…) replaces what was tapped for it.
+function typedQA() {
+  const s = P.parse($("#qin").value, ctx()).said;
+  if (s.kind !== qaSaid.kind) delete qaPick.kind;
+  ["acc", "to", "cat", "t", "mos"].forEach(k => { if (s[k] && s[k] !== qaSaid[k]) delete qaPick[k]; });
+  qaSaid = s; preview();
+}
+const savedList = () => (st().saved || []).filter(s => D.acc[s.acc] && (s.kind !== "xfer" || D.acc[s.to]));
+function showSaved(on) { $("#qsaved").hidden = !on; $("#qmain").hidden = $("#qfoot").hidden = on; if (on) renderSaved(); }
+function renderSaved() {
+  const l = savedList();
+  $("#qsaved").innerHTML = `<div class="qlbl"><span>Saved entries</span><button class="link" data-q="back">Back</button></div>` + (l.length ? `<div class="list">` + l.map(s =>
+    `<div class="row" data-q="use" data-v="${esc(s.id)}"><div class="ico">${s.kind === "xfer" ? "⇄" : esc(catOf(s.cat).icon)}</div><div class="main"><div class="t" translate="no">${esc(s.note || (s.kind === "xfer" ? accName(s.to) : s.cat))}</div><div class="s" translate="no">${s.kind === "xfer" ? esc(accName(s.acc)) + " → " + esc(accName(s.to)) : esc(s.cat) + " · " + esc(accName(s.acc))}</div></div>
+    <div class="amt num${s.kind === "inc" ? " pos" : ""}">${s.cur ? mf(s.fa, s.cur) : money(s.amt)}</div><button class="del" data-q="unsave" data-v="${esc(s.id)}" aria-label="Remove">✕</button></div>`).join("") + `</div>`
+    : `<div class="empty">${L("Nothing saved yet. Fill in an entry you often add, then tap ☆.", "Wala pang naka-save. Ilagay ang entry na madalas mong idagdag, tapos i-tap ang ☆.")}</div>`) + `<div style="height:16px"></div>`;
+}
+function qaTap(q, v) {
+  const r = P.parse($("#qin").value, Object.assign(ctx(), { pick: qaPick })), loan = D.acc[r.acc] && D.acc[r.acc].type === "loan";
+  if (q === "save") return saveQA();
+  if (q === "guide") { $("#qguide").hidden = !$("#qguide").hidden; if (!$("#qguide").hidden) $("#qguide").scrollIntoView({ block: "center" }); return; }
+  if (q === "saved") return showSaved(true);
+  if (q === "back") return showSaved(false);
+  if (q === "unsave") { const old = st().saved || []; undoStack.push([{ kind: "state", prev: { saved: old } }]); Store.put("state", { saved: old.filter(s => s.id !== v) }); renderSaved(); preview(); return toast("Removed", true); }
+  if (q === "use") {
+    const s = savedList().find(x => x.id === v); if (!s) return;
+    const own = accCur(s.acc) || (s.kind === "xfer" && accCur(s.to));
+    $("#qin").value = [s.cur ? s.fa + " " + s.cur.toLowerCase() : (own ? "₱" : "") + s.amt, s.note, s.fee ? "fee " + s.fee + (s.cur || own ? " php" : "") : ""].filter(Boolean).join(" ");
+    qaPick = { kind: s.kind, acc: s.acc, ...(s.to ? { to: s.to } : {}), ...(s.cat ? { cat: s.cat } : {}), ...(s.mos ? { mos: s.mos } : {}) };
+    qaSaid = P.parse($("#qin").value, ctx()).said; showSaved(false); return preview();
+  }
+  if (q === "keep") {
+    if (!qaReady(r)) return;
+    const s = { id: uid(), kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null, cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", ...(r.cur ? { cur: r.cur, fa: r.fa } : {}), ...(itemMos(r) ? { mos: itemMos(r) } : {}) };
+    const same = x => ["kind", "amt", "acc", "to", "cat", "note"].every(k => x[k] === s[k]);
+    if (!(st().saved || []).some(same)) Store.put("state", { saved: [s].concat(st().saved || []) });
+    preview(); return toast(L("Saved for next time ✓ See Saved entries", "Naka-save na ✓ Nasa Mga naka-save"));
+  }
+  if (q === "kind") {
+    const last = D.acc[st().lastAcc] ? st().lastAcc : (accs().find(a => LIQUID.includes(a.type)) || {}).id;
+    if (v === "inst") { // a purchase paid monthly on a PayLater-style loan
+      const l = accs().filter(a => a.type === "loan" && !a.inst); if (!l.length) return toast(L("Add a loan account first", "Magdagdag muna ng loan account"));
+      qaPick.kind = "exp"; if (!loan || D.acc[r.acc].inst) qaPick.acc = (l.find(usesItems) || l[0]).id; qaPick.mos = r.mos || 1;
+    } else { qaPick.kind = v; delete qaPick.mos; if (r.mos) qaPick.mos = 0; if (loan && last && v !== "xfer" && (v === "inc" || itemMos(r))) qaPick.acc = last; }
+  }
+  else if (q === "acc") { if (r.kind === "xfer" && v === r.to && r.acc) qaPick.to = r.acc; else if (r.kind === "xfer" && v === r.to) return; qaPick.acc = v; }
+  else if (q === "to") qaPick.to = v;
+  else if (q === "cat") { qaPick.cat = v; qaPick.kind = r.kind; }
+  else if (q === "mos") qaPick.mos = +v;
+  else if (q === "day") qaPick.t = +v;
+  preview();
+}
+const inputDay = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function renderQAForm(r) {
+  const mos = itemMos(r), tab = mos ? "inst" : r.kind;
+  const put = (sel, html) => { const el = $(sel); if (el._h === html) return; const f = el.contains(document.activeElement) && document.activeElement.dataset; el._h = html; el.innerHTML = html;
+    if (f) { const b = [...el.querySelectorAll("[data-q]")].find(x => x.dataset.q === f.q && x.dataset.v === f.v); if (b) b.focus(); } };
+  const btn = (q, v, on, label, cls) => `<button data-q="${q}" data-v="${esc(v)}" aria-pressed="${!!on}" class="${cls || ""}${on ? " on" : ""}">${label}</button>`;
+  put("#qtabs", [["exp", "Expense"], ["inc", "Income"], ["xfer", "Transfer"], ["inst", "Installment"]].map(([k, n]) => btn("kind", k, k === tab, n)).join(""));
+  const grid = (q, id, ok) => { const l = accs().filter(ok); if (D.acc[id] && !l.some(a => a.id === id)) l.unshift(D.acc[id]);
+    return `<div class="qaccs">` + l.map(a => btn(q, a.id, a.id === id, `${accIcon(a)}<span translate="no"><b>${esc(a.name)}</b><small class="num">${mf(qaBal[a.id] || 0, accCur(a.id))}</small></span>`, "qacc")).join("") + `</div>`; };
+  const own = a => LIQUID.includes(a.type) || a.type === "invest", lbl = (s, x) => `<div class="qlbl"><span>${s}</span>${x || ""}</div>`;
+  const saved = qaEdit || qaInbox ? "" : `<button class="link" data-q="saved">Saved entries ›</button>`;
+  put("#qform", (tab === "xfer" ? lbl("From", saved) + grid("acc", r.acc, own) + lbl("To") + grid("to", r.to, a => (own(a) || a.type === "loan") && a.id !== r.acc)
+    : lbl(tab === "inc" ? "Goes into" : tab === "inst" ? "Loan" : "Paid from", saved) + grid("acc", r.acc, tab === "inst" ? a => a.type === "loan" && !a.inst : tab === "inc" ? own : a => own(a) || a.type === "loan" && !a.inst && !usesItems(a))) +
+    (mos ? lbl("Months to pay") + `<div class="qchips">` + [...new Set([1, 3, 6, 12, mos])].sort((a, b) => a - b).map(n => btn("mos", n, n === mos, n)).join("") + `</div>` : "") +
+    (r.kind === "xfer" ? "" : lbl("Category") + `<div class="qchips" translate="no">` + st().cats.filter(c => c.type === r.kind && (!c.x || c.name === r.cat)).map(c => btn("cat", c.name, c.name === r.cat, esc(c.icon) + " " + esc(c.name))).join("") + `</div>`));
+  const day0 = inputDay(r.t || (qaEdit ? qaEdit.t : Date.now())), n = new Date(), mid = d => new Date(n.getFullYear(), n.getMonth(), n.getDate() - d).getTime();
+  put("#qdays", [["Today", mid(0)], ["Yesterday", mid(1)]].map(([s, t]) => btn("day", t, inputDay(t) === day0, s)).join(""));
+  if ($("#qdate").value !== day0) $("#qdate").value = day0;
+  $("#qin").placeholder = { exp: "150 coffee", inc: "2000 coaching", xfer: "500", inst: "3300 shoes" }[tab];
+  $("#qgo").textContent = qaEdit ? "Save" : { exp: "Add expense", inc: "Add income", xfer: "Add transfer", inst: "Add installment" }[tab];
 }
 // months to pay when this entry is a purchase on a per-item loan (PayLater), else 0
 function itemMos(r) { const la = D.acc[r.acc]; return r.kind === "exp" && la && la.type === "loan" && !la.inst && (r.mos || usesItems(la)) ? r.mos || 1 : 0; }
 function closeQA() { $("#qin").blur(); $("#qa").classList.remove("on"); qaEdit = qaInbox = null; }
+function qaReady(r) {
+  const miss = r.amt == null ? "amount" : !r.acc || (r.kind === "xfer" && !r.to) ? "account" : null;
+  if (miss) { if (miss === "amount") $("#qin").focus(); toast(L("Still missing: ", "Kulang pa: ") + miss); return false; }
+  if (r.kind === "xfer" && r.acc === r.to) { toast(L("Pick two different accounts", "Pumili ng dalawang magkaibang account")); return false; }
+  return true;
+}
 function preview() {
-  const r = P.parse($("#qin").value, ctx());
-  const k = { exp: "Expense", inc: "Income", xfer: "Transfer" }[r.kind];
-  const parts = [];
+  const r = P.parse($("#qin").value, Object.assign(ctx(), { pick: qaPick }));
+  renderQAForm(r);
+  const parts = qaEdit ? ["<b class='small'>Editing.</b> "] : [];
   if (r.amt == null) parts.push("<span class='chip warn'>amount?</span>");
-  else parts.push(`<span class="chip">${k}</span><span class="chip num">${r.cur ? mf(r.fa, r.cur) + " ≈ " : ""}${money(r.amt)}${!r.cur && accCur(r.acc) ? " ≈ " + mf(r.cv[accCur(r.acc)], accCur(r.acc)) : ""}</span>`);
+  else parts.push(`<span class="chip num">${r.cur ? mf(r.fa, r.cur) + " ≈ " : ""}${money(r.amt)}${!r.cur && accCur(r.acc) ? " ≈ " + mf(r.cv[accCur(r.acc)], accCur(r.acc)) : ""}</span>`);
   if (r.cur && r.amt != null) parts.push(`<span class="chip muted num">1 ${r.cur} = ₱${r.rate.toLocaleString("en-PH", { maximumFractionDigits: r.rate < 1 ? 5 : 2 })}</span>`);
-  if (r.kind === "xfer") parts.push(`<span class="chip">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>`);
+  if (r.kind === "xfer") parts.push(r.acc && r.to ? `<span class="chip" translate="no">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>` : "<span class='chip warn'>account?</span>");
   else { parts.push(`<span class="chip" translate="no">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip" translate="no">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
   if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
   if (itemMos(r)) {
     const n = itemMos(r); parts.push(`<span class="chip">${n === 1 ? "1 month" : n + " months"}${r.amt && n > 1 ? " · " + money(round2((r.amt + (r.fee || 0)) / n)) + "/mo" : ""}</span>`);
   }
-  parts.push(`<span class="chip">${r.t ? fmtDay(r.t) : qaEdit ? fmtDay(qaEdit.t) : "Today"}</span>`);
+  const day = r.t || (qaEdit ? qaEdit.t : Date.now());
+  if (fmtDay(day) !== fmtDay(Date.now())) parts.push(`<span class="chip">${fmtDay(day)}</span>`);
   if (r.note) parts.push(`<span class="chip muted" translate="no">“${esc(r.note)}”</span>`);
   $("#qprev").innerHTML = parts.join("");
   return r;
 }
 function saveQA(again) {
   const r = preview();
-  if (r.amt == null || !r.acc || (r.kind === "xfer" && !r.to)) { $("#qin").focus(); return toast(L("Still missing: ", "Kulang pa: ") + (r.amt == null ? "amount" : "account")); }
+  if (!qaReady(r)) return;
   let t = r.t;
   if (qaEdit) { if (!t) t = qaEdit.t; else { const o = new Date(qaEdit.t), n = new Date(t); n.setHours(o.getHours(), o.getMinutes()); t = n.getTime(); } }
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
@@ -576,7 +689,7 @@ function saveQA(again) {
   (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
   changeMany(ops, (qaEdit ? "Updated " : "Saved ") + amtText(tx) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
   if (!qaEdit && LIQUID.includes((D.acc[r.acc] || {}).type)) Store.put("state", { lastAcc: r.acc });
-  if (again && !qaEdit) { $("#qin").value = ""; preview(); } else closeQA();
+  if (again && !qaEdit) { $("#qin").value = ""; qaPick = {}; qaSaid = P.parse("", ctx()).said; balances(); qaBal = NAT; preview(); } else closeQA();
 }
 // ---------- paste a list (from Notes etc.) ----------
 function openBulk() {
@@ -1301,7 +1414,7 @@ document.addEventListener("keydown", e => {
   if (!$("#app") || $("#app").hidden) return;
   if ($("#qa").classList.contains("on")) {
     if (e.key === "Escape") { e.preventDefault(); closeQA(); }
-    if (e.key === "Enter") { e.preventDefault(); saveQA(e.shiftKey); }
+    if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON" && $("#qsaved").hidden) { e.preventDefault(); saveQA(e.shiftKey); }
     return;
   }
   if ($("#modal").classList.contains("on")) { if (e.key === "Escape") { e.preventDefault(); closeModal(); } return; }
@@ -1326,8 +1439,13 @@ document.addEventListener("keydown", e => {
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 function shiftMonth(d) { if (view !== "activity" && view !== "insights") return; const [y, m] = month.split("-").map(Number); const t = new Date(y, m - 1 + d, 1); month = monthKey(t.getTime()); sel = 0; render(); }
-$("#qin").addEventListener("input", preview);
-$("#qa").addEventListener("mousedown", e => { if (e.target.id === "qa") closeQA(); });
+$("#qin").addEventListener("input", typedQA);
+$("#qdate").addEventListener("change", e => { const [y, m, d] = e.target.value.split("-").map(Number); if (y > 1999) { qaPick.t = new Date(y, m - 1, d).getTime(); preview(); } });
+$("#qa").addEventListener("mousedown", e => {
+  if (e.target.id === "qa") closeQA();
+  else if (e.target.closest("[data-q]") && matchMedia("(hover:hover)").matches) e.preventDefault(); // with a mouse, keep the cursor in the line so Enter still saves
+});
+$("#qa").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) { e.stopPropagation(); qaTap(b.dataset.q, b.dataset.v); } });
 $("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
 $("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
 document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
