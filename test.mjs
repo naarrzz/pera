@@ -42,4 +42,19 @@ console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEI
   const ok = L.length === 6 && L.every((x, i) => x.r.kind === want[i][0] && x.r.amt === want[i][1] && x.r.cat === want[i][2] && (want[i][3] == null || x.r.acc === want[i][3]) && x.r.t === day);
   if (!ok) { fail++; console.log("FAIL parseList", JSON.stringify(L.map(x => [x.r.kind, x.r.amt, x.r.cat, x.r.acc, x.r.t === day]))); } else console.log("ok   parseList");
 }
+// other currencies: saved in pesos, next to what was typed
+{
+  const c2 = { ...ctx, accs: [...accs, { id: "wise", name: "Wise", type: "savings", cur: "USD" }], rate: c => ({ USD: 60, EUR: 70, JPY: 0.4 })[c] };
+  const t2 = (s, want) => { const r = P.parse(s, c2); const bad = Object.keys(want).filter(k => JSON.stringify(r[k]) !== JSON.stringify(want[k]));
+    if (bad.length) { fail++; console.log("FAIL", s, bad.map(k => `${k}: got ${JSON.stringify(r[k])} want ${JSON.stringify(want[k])}`).join("; ")); } else console.log("ok  ", s); };
+  t2("12 usd spotify gcash", { amt: 720, cur: "USD", fa: 12, cv: { USD: 12 }, acc: "gc", note: "spotify" });
+  t2("$12 spotify gcash", { amt: 720, cur: "USD" }); t2("usd 12.50 domain gcash", { amt: 750, fa: 12.5, note: "domain" }); t2("12usd domain", { amt: 720 });
+  t2("1,500 yen ramen cash", { amt: 600, cur: "JPY", fa: 1500, note: "ramen" }); t2("€5 coffee @71", { amt: 355, cur: "EUR", note: "coffee" });
+  t2("12 coffee wise", { amt: 720, cur: "USD", fa: 12, acc: "wise" });              // a dollar account: a plain number is in dollars
+  t2("₱600 coffee wise", { amt: 600, cur: undefined, cv: { USD: 10 }, acc: "wise" });
+  t2("wise > gcash 100 fee 1", { kind: "xfer", amt: 6000, fee: 60, cv: { USD: 100 }, acc: "wise", to: "gc" });
+  t2("gcash > wise 6000", { kind: "xfer", amt: 6000, cv: { USD: 100 }, cur: undefined }); t2("gcash > wise 5900 @59", { amt: 5900, cv: { USD: 100 } });
+  t2("500 php coffee gcash", { amt: 500, cur: undefined, cv: undefined, note: "coffee" }); t2("5 sgd kopi gcash", { amt: null, noRate: "SGD" });
+  t2("500 usd", { acc: "cash", fa: 500 }); t2("200 constructor", { amt: 200, cur: undefined });
+}
 process.exit(fail ? 1 : 0);

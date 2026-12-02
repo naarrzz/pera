@@ -70,7 +70,6 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px}
 #toast.on{display:flex}#toast button{background:#444;color:#fff;padding:4px 10px}
-#fab{display:none}
 #login{max-width:360px;margin:12vh auto;padding:0 20px}
 #login h1{font-size:34px}
 [hidden]{display:none!important}
@@ -106,11 +105,19 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 /* account tiles, like iPhone widgets */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
 .tile{border-radius:24px;padding:14px 14px 12px;min-height:122px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s}
-.tile::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,var(--tint) 0%,transparent 72%);opacity:.26;pointer-events:none}
 .tile:hover{transform:translateY(-2px)}.tile.sel{outline:2px solid var(--blue);outline-offset:2px}
 .tile .top{display:flex;align-items:center;gap:9px;position:relative}.tile .nm{font-weight:600;font-size:14px;line-height:1.2}
-.tile .bot{position:relative}.tile .bal{font-size:20px;font-weight:700;letter-spacing:-.01em}.tile .ty{font-size:12px;color:var(--sub)}
-.tile .ico{width:32px;height:32px;border-radius:10px}
+.tile .bot{position:relative}.tile .bal{font-size:20px;font-weight:700;letter-spacing:-.01em}.tile .ty{font-size:12px;opacity:.88}
+.tile .ico{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.22)}
+/* each tile in its account's own color */
+.tile{background:linear-gradient(150deg,var(--c),var(--c2,color-mix(in srgb,var(--c) 70%,#000)));color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),0 8px 22px color-mix(in srgb,var(--c) 24%,transparent)}
+.ico.brand{overflow:hidden}.ico.brand img{width:100%;height:100%;object-fit:cover;display:block}.tile .ico.brand{box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}
+.tile .due.due{background:rgba(255,255,255,.93);color:#0b6b33}.tile .due.soon{color:#8a4b00}.tile .due.late{color:#c3200f}
+.tile .netpill{background:color-mix(in srgb,currentColor 20%,transparent);color:inherit}.tile .netpill.off{background:none;box-shadow:inset 0 0 0 1px currentColor;opacity:.75}
+nav .ni,nav .mob{display:none}.ni{width:20px;height:20px;flex:none}
+button.row{width:100%;text-align:left;background:none;border-radius:0}button.row .main span{display:block}
+.convout{font-size:20px;font-weight:700;text-align:center;margin:4px 0}
 .due{display:inline-block;background:rgba(46,190,100,.2);color:var(--acc);border-radius:8px;font-size:11px;font-weight:700;padding:1px 7px;margin-bottom:3px}
 .netpill{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;background:rgba(46,190,100,.16);color:var(--acc);position:relative}
 .netpill.off{background:var(--fill);color:var(--sub)}
@@ -136,7 +143,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 #pickbar button{flex:1;padding:13px;border-radius:16px;font-size:16px;font-weight:600;background:var(--glass2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow)}
 #pickbar button:first-child{color:var(--red)}#pickbar button.pri{background:var(--blue);color:#fff}
 #pickbar button:disabled{opacity:.45}
-.touchonly{display:none}body.picking #fab{display:none}
+.touchonly{display:none}
 /* Home: one big net worth tile, three small ones under it */
 .hero{padding:18px 20px}.hero .big{font-size:34px;letter-spacing:-.02em}
 .minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
@@ -177,17 +184,23 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 @media (max-width:800px){
   .touchonly{display:block}
   #pickbar{bottom:calc(92px + env(safe-area-inset-bottom))}
-  .row.sel{background:none}
-  nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:28px;padding:6px}
+  .row.sel{background:none}.tile.sel{outline:none}.ratelist{max-height:none!important}
+  nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:28px;padding:6px;background:color-mix(in srgb,var(--card) 88%,transparent)}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:110px;border-radius:22px}.tile .bal{font-size:17px}
   #app{grid-template-columns:minmax(0,1fr)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.card .big{font-size:20px}
   nav{position:fixed;top:auto;flex-direction:row;z-index:10;gap:0}
   nav .brand,nav .sp,nav .k,nav .desk{display:none}
-  nav button{flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:1px}
-  nav button .badge{position:absolute;margin:-18px 0 0 22px}
+  nav .sub{display:none}nav .ni{display:block;width:24px;height:24px}nav .mob{display:flex}
+  nav button{flex:1;flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:2px;min-height:50px;border-radius:20px;position:relative;color:var(--sub)}
+  nav button.on{color:var(--blue)}
+  nav [data-go="home"]{order:1}nav [data-go="activity"]{order:2}nav .plus{order:3}nav [data-go="accounts"]{order:4}nav .more{order:5}
+  nav .plus{flex:0 0 52px;height:52px;margin:0 6px;border-radius:26px;background:var(--blue);color:#fff;font-size:30px;line-height:1;padding:0 0 3px}
+  nav button .badge{position:absolute;top:3px;left:calc(50% + 5px)}
+  input,select{font-size:16px}.topadd{display:none}
+  button.link{padding:4px 0}
+  #modal:has(.morelist){align-items:flex-end;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
   main{padding:16px 14px 130px}
-  #fab{display:block;position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;font-size:30px;line-height:1;z-index:11;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
   .kbonly{display:none}.touchtip{display:inline}
   /* no keyboard on a phone: hide shortcut keys, keep the quick add examples */
@@ -195,7 +208,7 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
   .minis{gap:8px}.minis .card{padding:10px 11px;min-height:78px}.minis .lbl{font-size:11.5px}.minis .big{font-size:15px}
   .hero .big{font-size:30px}
 }
-.ios-app kbd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
+.ios-app kbd,.ios-app .topadd{display:none}.ios-app #qhelp kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
 </style>
 </head>
 <body>
@@ -215,7 +228,6 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
   <nav id="nav"></nav>
   <main id="main"></main>
 </div>
-<button id="fab" aria-label="Add">+</button>
 <div id="qa"><div class="sheet">
   <input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="150 coffee gcash">
   <div id="qprev"></div>
@@ -227,16 +239,18 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="parse.js?v=0.10.1"></script>
+<script src="parse.js?v=0.11.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.10.1";
+const VERSION = "0.11.0";
 const P = window.PeraParse;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const money = (n, sign) => (n < 0 ? "-" : sign && n > 0 ? "+" : "") + "₱" + Math.abs(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const DAY = 864e5;
+// an amount in another currency: $12.00, SGD 5.00, ¥1,500
+const mf = (n, cur) => !cur || cur === "PHP" ? money(n) : (Math.abs(n) < 0.005 ? 0 : +n).toLocaleString("en-US", { style: "currency", currency: cur });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const fmtDay = t => { const d = new Date(t); return MON[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== new Date().getFullYear() ? ", " + d.getFullYear() : ""); };
@@ -290,17 +304,47 @@ const Store = {
   loadLocal() { try { Object.assign(D, JSON.parse(localStorage.getItem("pera-demo") || "{}")); } catch (e) {} }
 };
 
+// ---------- exchange rates ----------
+// Everything is added up in pesos. Rates (pesos per 1 unit) refresh every 6 hours and stay on this device for offline use;
+// GUESS is only used until the first download works.
+const GUESS = { USD: 61, EUR: 70, GBP: 80, JPY: 0.39, KRW: 0.042, SGD: 47, HKD: 7.8, AUD: 40, CAD: 44, NZD: 35, CHF: 75, CNY: 8.6, TWD: 1.95, THB: 1.9, MYR: 14.7, IDR: 0.0036, VND: 0.0023, INR: 0.68,
+  AED: 16.6, SAR: 16.2, QAR: 16.7, KWD: 198, BHD: 162, OMR: 158, SEK: 6.4, NOK: 6, DKK: 9.4 };
+let FX = { at: 0, got: 0, rates: {} };
+try { const c = JSON.parse(localStorage.getItem("pera-fx") || "null"); if (c && c.rates) FX = c; } catch (e) {}
+const rate = c => !c || c === "PHP" ? 1 : FX.rates[c] || GUESS[c] || null;
+const rateText = c => "₱" + rate(c).toLocaleString("en-PH", { maximumFractionDigits: rate(c) < 1 ? 5 : 2 });
+let fxBusy = false;
+async function loadRates(force) {
+  if (fxBusy || !navigator.onLine || (!force && Date.now() - FX.got < 6 * 3600e3)) return; fxBusy = true;
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const keep = (perUsd, at) => { const php = +perUsd("PHP"), rates = {}; if (!(php > 0)) throw new Error("no PHP rate");
+    Object.keys(P.CURS).forEach(c => { const v = +perUsd(c); if (c !== "PHP" && v > 0) rates[c] = +(php / v).toPrecision(8); });
+    FX = { at, got: Date.now(), rates }; try { localStorage.setItem("pera-fx", JSON.stringify(FX)); } catch (e) {} };
+  try { const j = await get("https://open.er-api.com/v6/latest/USD"); keep(c => j.rates[c], j.time_last_update_unix * 1000); }
+  catch (e) { try { const j = await get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"); keep(c => j.usd[c.toLowerCase()], Date.parse(j.date)); } catch (e2) {} }
+  fxBusy = false; schedule();
+}
+const accCur = id => { const a = D.acc[id]; return a && a.cur && a.cur !== "PHP" && a.type !== "loan" ? a.cur : null; };
+// keeps the amount in the account's own currency with the entry, so a dollar balance never moves when the rate does
+function stampFx(t) {
+  [t.acc, t.kind === "xfer" ? t.to : null].forEach(id => { const c = accCur(id); if (c && !(t.cv && t.cv[c] != null)) t.cv = Object.assign({}, t.cv, { [c]: +(t.amt / rate(c)).toFixed(4) }); });
+  return t;
+}
+const fxOf = r => Object.assign({}, r.cur ? { cur: r.cur, fa: r.fa } : {}, r.cv ? { cv: r.cv } : {});
+const amtText = t => t.cur ? `${mf(t.fa, t.cur)} (${money(t.amt)})` : money(t.amt);
+
 // undo: each change remembers what was there before
 let undoStack = [];
 function change(kind, id, next, label) {
   const prev = kind === "state" ? Object.assign({}, D.state) : D[kind][id] ? JSON.parse(JSON.stringify(D[kind][id])) : null;
+  if (kind === "tx" && next) stampFx(next);
   if (next) Store.put(kind, next); else Store.del(kind, id);
   undoStack.push([{ kind, id, prev }]);
   if (label) toast(label, true);
 }
 function changeMany(ops, label) { // ops: [{kind,id,next}]
   const rec = ops.map(o => ({ kind: o.kind, id: o.id, prev: D[o.kind][o.id] ? JSON.parse(JSON.stringify(D[o.kind][o.id])) : null }));
-  ops.forEach(o => o.next ? Store.put(o.kind, o.next) : Store.del(o.kind, o.id));
+  ops.filter(o => o.kind === "acc" && o.next).concat(ops.filter(o => o.kind !== "acc" || !o.next)).forEach(o => o.next && o.kind === "tx" ? Store.put("tx", stampFx(o.next)) : o.next ? Store.put(o.kind, o.next) : Store.del(o.kind, o.id));
   undoStack.push(rec);
   if (label) toast(label, true);
 }
@@ -311,18 +355,23 @@ function undo() {
 }
 
 // ---------- money math ----------
-function balances() {
-  const b = {}; Object.keys(D.acc).forEach(k => b[k] = 0);
+// Each account adds up in its own currency; n = that, php = pesos at today's rate.
+function ledger(end) {
+  const n = {}, php = {}; Object.keys(D.acc).forEach(k => n[k] = 0);
+  const add = (t, id, v) => { const c = accCur(id); n[id] = (n[id] || 0) + (!c ? v : t.cv && t.cv[c] != null && +t.amt ? v * t.cv[c] / t.amt : v / rate(c)); };
   Object.values(D.tx).forEach(t => {
+    if (end && t.t >= end) return;
     const a = +t.amt || 0, f = +t.fee || 0;
-    if (t.kind === "exp") b[t.acc] = (b[t.acc] || 0) - a - f;
-    else if (t.kind === "inc") b[t.acc] = (b[t.acc] || 0) + a - f;
-    else if (t.kind === "adj") b[t.acc] = (b[t.acc] || 0) + a;
-    else if (t.kind === "xfer") { b[t.acc] = (b[t.acc] || 0) - a - f; b[t.to] = (b[t.to] || 0) + a; }
+    if (t.kind === "exp") add(t, t.acc, -a - f);
+    else if (t.kind === "inc") add(t, t.acc, a - f);
+    else if (t.kind === "adj") add(t, t.acc, a);
+    else if (t.kind === "xfer") { add(t, t.acc, -a - f); add(t, t.to, a); }
   });
-  Object.keys(b).forEach(k => b[k] = Math.round(b[k] * 100) / 100);
-  return b;
+  Object.keys(n).forEach(k => { n[k] = Math.round(n[k] * 100) / 100 || 0; php[k] = Math.round(n[k] * rate(accCur(k)) * 100) / 100 || 0; });
+  return { n, php };
 }
+let NAT = {}; // balances in each account's own currency, from the last balances()
+function balances() { const l = ledger(); NAT = l.n; return l.php; }
 // ---------- PayLater items ----------
 // A loan like TikTok PayLater where each purchase has its own months to pay: an expense on the loan with mos = months.
 // Its schedule starts on the loan's next due day after the purchase (or due1 if he changed it). How much was paid toward
@@ -353,34 +402,48 @@ function loanItems(a, bal) {
   return { items, open, left, other: round2(Math.max(0, owed - left)) };
 }
 const accs = (all) => Object.values(D.acc).filter(a => all || (!a.hidden && a.type !== "archive")).sort((x, y) => (x.order ?? 99) - (y.order ?? 99) || x.name.localeCompare(y.name));
-// Account icons in each brand's color with a short label (no logo images, so nothing trademarked is stored here)
-const BRANDS = [[/gcash/i, "#0a6cff", "#fff", "G"], [/mari|seabank/i, "#ff6a13", "#fff", "M"], [/bpi.*invest|uitf/i, "#7a0c10", "#fff", "BPI"],
-  [/bpi/i, "#c8102e", "#fff", "BPI"], [/maya/i, "#000", "#2bd97c", "maya"], [/cimb/i, "#ec1c24", "#fff", "CIMB"], [/metro/i, "#1d4fa0", "#fff", "MB"],
-  [/shopee|spay/i, "#ee4d2d", "#fff", "S"], [/tiktok/i, "#000", "#fff", "♪"], [/cash/i, "#2e9d55", "#fff", "₱"], [/macbook|laptop/i, "#3a3a3c", "#fff", "💻"],
-  [/landbank/i, "#0a7a3b", "#fff", "LB"], [/unionbank/i, "#ff8000", "#fff", "UB"], [/bdo/i, "#0033a0", "#ffd200", "BDO"], [/gotyme/i, "#00d1c1", "#000", "GT"]];
+// Bank and wallet brands: [name pattern, logos/ file, short label if the logo can't load, tile color, text color, second tile color].
+// The logos belong to their companies; they are here only to tell your accounts apart.
+const BRANDS = [
+  [/gcash/i, "gcash", "G", "#1f6cff"], [/mari\s?bank|\bmari\b|seabank/i, "maribank", "M", "#ea5a08"], [/bpi.*invest|uitf/i, "bpi", "BPI", "#7a0c10"], [/\bbpi\b/i, "bpi", "BPI", "#c62430"],
+  [/maya(?!n)/i, "maya", "MAYA", "#0f7d56", "#fff", "#05130d"], [/cimb/i, "cimb", "CIMB", "#d80c0c"], [/metro\s?bank|\bmetro\b/i, "metrobank", "M", "#5443b0"],
+  [/shopee\s?pay|\bs\s?pay/i, "shopeepay", "S", "#e04526"], [/shopee|\bsloan/i, "shopee", "S", "#e04526"], [/lazada|\blaz/i, "lazada", "L", "#1a1f9c", "#fff", "#e0218a"],
+  [/tik\s?tok/i, "tiktok", "♪", "#0e5a5c", "#fff", "#5c1226"], [/go\s?tyme/i, "gotyme", "G", "#19d7ec", "#06222a", "#12b4d6"], [/gotrade/i, "gotrade", "G", "#0a9663"],
+  [/land\s?bank/i, "landbank", "L", "#248a42"], [/union\s?digital/i, "uniondigital", "U", "#5f4a98"], [/union\s?bank|\bub\b/i, "unionbank", "U", "#e85d00"], [/\bbdo\b/i, "bdo", "BDO", "#0c54a8"],
+  [/atome/i, "atome", "A", "#f0ff5c", "#1c2000", "#d3e636"], [/\baub\b|asia united/i, "aub", "AUB", "#d22f26"], [/\bbeep\b/i, "beep", "BEEP", "#1a1a70"], [/bill\s?ease/i, "billease", "B", "#4a72ea"],
+  [/binance/i, "binance", "B", "#3a2f08", "#fff", "#14181f"], [/bybit/i, "bybit", "B", "#3a2c0c", "#fff", "#15171c"], [/china\s?bank/i, "chinabank", "C", "#d80f19"],
+  [/coins\.?ph|\bcoins\b/i, "coinsph", "C", "#1b6fe0"], [/dragon\s?fi/i, "dragonfi", "D", "#14735a", "#fff", "#07110e"], [/east\s?west/i, "eastwest", "E", "#6b2484"],
+  [/grab/i, "grab", "GRAB", "#078f43"], [/home\s?credit/i, "homecredit", "H", "#d21f37"], [/hsbc/i, "hsbc", "HSBC", "#c8000f"], [/ibkr|interactive brokers/i, "ibkr", "IBKR", "#c01022"],
+  [/juan\s?hand/i, "juanhand", "J", "#543c9c"], [/\bkomo\b/i, "komo", "KOMO", "#a0246c"], [/may\s?bank/i, "maybank", "M", "#ffc80c", "#231a00", "#f0b000"], [/own\s?bank/i, "ownbank", "O", "#33363c"],
+  [/pag-?\s?ibig|\bmp2\b/i, "pagibig", "P", "#246cb4"], [/palawan/i, "palawanpay", "P", "#0c6c3c"], [/payoneer/i, "payoneer", "P", "#d94000"], [/paypal/i, "paypal", "P", "#12309c"],
+  [/\bpdax\b/i, "pdax", "PDAX", "#0c5a40"], [/\bpnb\b/i, "pnb", "PNB", "#243c84"], [/ps\s?bank/i, "psbank", "P", "#c92e1c"], [/rcbc|diskartech/i, "rcbc", "RCBC", "#1279bd"],
+  [/revolut/i, "revolut", "R", "#3b4252", "#fff", "#0c0d10"], [/\bsalmon\b/i, "salmon", "S", "#dd4444"], [/security\s?bank/i, "securitybank", "S", "#33435c"], [/seedbox/i, "seedbox", "S", "#1c7a3c"],
+  [/skyro/i, "skyro", "S", "#3c54f0"], [/starbucks/i, "starbucks", "S", "#0a7d4a"], [/tonik/i, "tonik", "T", "#7446ea"], [/\buno\b|\buno\s?digital/i, "uno", "UNO", "#4a4d55", "#fff", "#1b1c20"],
+  [/\bwise\b/i, "wise", "WISE", "#9fe870", "#163300", "#83d552"], [/\bcash\b/i, "", "₱", "#27864a"], [/macbook|laptop/i, "", "💻", "#5a6070"]];
+const TYPE_COLORS = { cash: "#27864a", wallet: "#2f6fe4", savings: "#0f8a80", invest: "#6d51d8", loan: "#a8483c", asset: "#56607a", archive: "#7b808a" };
 function toggleNet(a) {
   if (!a) return;
   const on = a.inNet === false; // flipping it
   change("acc", a.id, Object.assign({}, a, { inNet: on }), `${a.name}: ${on ? "counted in" : "left out of"} net worth`);
 }
-function brandOf(a) { const b = a && BRANDS.find(([re]) => re.test(a.name)); return b ? { bg: b[1], fg: b[2], txt: b[3] } : null; }
+const brandOf = a => a && BRANDS.find(([re]) => re.test(a.name));
 function accTile(a, bal, dueAt) {
-  const i = rows.push({ type: "acc", acc: a }) - 1, br = brandOf(a);
-  const tint = br ? (br.bg === "#000" || br.bg === "#3a3a3c" ? br.fg : br.bg) : "var(--blue)";
+  const i = rows.push({ type: "acc", acc: a }) - 1, br = brandOf(a) || [], cur = accCur(a.id);
+  const look = `--c:${br[3] || TYPE_COLORS[a.type] || "#56607a"};--ink:${br[4] || "#fff"}${br[5] ? ";--c2:" + br[5] : ""}`;
   let chip = "";
   if (dueAt) { const d = Math.round((startOfDay(dueAt) - startOfDay(Date.now())) / DAY); chip = `<span class="due ${d < 0 ? "late" : d <= 5 ? "soon" : ""}">Due ${fmtDay(dueAt)}</span>`; }
   const L = usesItems(a) ? loanItems(a, bal) : null, nOpen = L ? L.items.filter(i => i.left >= 0.005).length : 0;
   const ty = a.inst ? instText(a, bal).split(" · ")[0] : nOpen ? nOpen + (nOpen === 1 ? " item" : " items") + " to pay" : TYPES[a.type];
   const pill = a.type === "archive" ? "" : `<button class="netpill ${a.inNet === false ? "off" : ""}" data-act="togglenet" data-id="${a.id}" title="Count in net worth (W)">${a.inNet === false ? "Not in net worth" : "✓ Net worth"}</button>`;
-  return `<div class="tile" data-row="${i}" style="--tint:${tint}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
-    <div class="bot">${chip}<div class="bal num ${bal < 0 ? "neg" : ""}">${money(bal)}</div><div class="ty">${esc(ty)}</div>${pill}</div></div>`;
+  return `<div class="tile" data-row="${i}" style="${look}"><div class="top">${accIcon(a)}<div class="nm">${esc(a.name)}</div></div>
+    <div class="bot">${chip}<div class="bal num">${mf(cur ? NAT[a.id] : bal, cur)}</div><div class="ty">${cur ? `<span class="num">≈ ${money(bal)}</span>` : esc(ty)}</div>${pill}</div></div>`;
 }
 function accIcon(a) {
   if (!a) return `<div class="ico">•</div>`;
-  const b = BRANDS.find(([re]) => re.test(a.name));
+  const b = brandOf(a);
   if (!b) return `<div class="ico">${esc(a.icon || P.iconFor(a))}</div>`;
-  const [, bg, fg, txt] = b;
-  return `<div class="ico brand" style="background:${bg};color:${fg};font-size:${txt.length > 3 ? 10 : txt.length > 2 ? 11 : 16}px">${esc(txt)}</div>`;
+  const [, logo, txt, bg, fg] = b;
+  return `<div class="ico brand" style="background:${bg};color:${fg || "#fff"};font-size:${txt.length > 3 ? 10 : txt.length > 2 ? 11 : 16}px">${logo ? `<img src="logos/${logo}.webp" alt="${esc(txt)}" decoding="sync" onerror="this.replaceWith(this.alt)">` : esc(txt)}</div>`;
 }
 const accName = id => D.acc[id] ? D.acc[id].name : "?";
 const catOf = name => st().cats.find(c => c.name === name) || { name: name || "Other", icon: "•" };
@@ -460,13 +523,13 @@ function instText(a, bal) {
 
 // ---------- quick add ----------
 let qaEdit = null, qaInbox = null;
-function ctx() { return { accs: accs(true), cats: st().cats, lastAcc: st().lastAcc, history: txs().slice(0, 600) }; }
+function ctx() { return { accs: accs(true), cats: st().cats, lastAcc: st().lastAcc, history: txs().slice(0, 600), rate }; }
 function openQA(text, editTx, inboxIds) {
   qaEdit = editTx || null; qaInbox = inboxIds || null;
   $("#qa").classList.add("on");
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   $("#qhelp").innerHTML = (editTx ? "<b>Editing.</b> " : "") +
-    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> hulugan · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
+    "<kbd>150 coffee gcash</kbd> expense · <kbd>+2000 coaching gcash</kbd> income · <kbd>mari &gt; gcash 500</kbd> transfer · <kbd>pay maya 2000 from mari</kbd> loan · <kbd>3300 shoes tpl 3mos</kbd> hulugan · <kbd>$12 spotify gcash</kbd> <kbd>50 sgd</kbd> ibang currency · add <kbd>kahapon</kbd> <kbd>nov 20</kbd> <kbd>#dates</kbd> <kbd>fee 10</kbd>" +
     (editTx ? "" : `<br><button class="link" data-act="bulk">Paste a list…</button>`) +
     "<br><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   preview();
@@ -479,7 +542,8 @@ function preview() {
   const k = { exp: "Expense", inc: "Income", xfer: "Transfer" }[r.kind];
   const parts = [];
   if (r.amt == null) parts.push("<span class='chip warn'>amount?</span>");
-  else parts.push(`<span class="chip">${k}</span><span class="chip num">${money(r.amt)}</span>`);
+  else parts.push(`<span class="chip">${k}</span><span class="chip num">${r.cur ? mf(r.fa, r.cur) + " ≈ " : ""}${money(r.amt)}${!r.cur && accCur(r.acc) ? " ≈ " + mf(r.cv[accCur(r.acc)], accCur(r.acc)) : ""}</span>`);
+  if (r.cur && r.amt != null) parts.push(`<span class="chip muted num">1 ${r.cur} = ₱${r.rate.toLocaleString("en-PH", { maximumFractionDigits: r.rate < 1 ? 5 : 2 })}</span>`);
   if (r.kind === "xfer") parts.push(`<span class="chip">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>`);
   else { parts.push(`<span class="chip">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
   if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
@@ -498,15 +562,15 @@ function saveQA(again) {
   if (qaEdit) { if (!t) t = qaEdit.t; else { const o = new Date(qaEdit.t), n = new Date(t); n.setHours(o.getHours(), o.getMinutes()); t = n.getTime(); } }
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
   const tx = { id: qaEdit ? qaEdit.id : uid(), t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
-    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now() };
+    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now(), ...fxOf(r) };
   if (itemMos(r)) {
     tx.mos = r.mos || (qaEdit && qaEdit.mos) || 1; // on a per-item loan, no months typed = 1 month
     if (qaEdit && qaEdit.due1 && qaEdit.acc === tx.acc && Math.abs(qaEdit.t - t) < DAY) tx.due1 = qaEdit.due1;
   }
-  if (qaInbox) { tx.ext = qaInbox.join(","); qaInbox.forEach(id => D.inbox[id] && D.inbox[id].fx && learnRate(D.inbox[id].fx, tx.amt)); }
+  if (qaInbox) { tx.ext = qaInbox.join(","); qaInbox.forEach(id => { const fx = D.inbox[id] && D.inbox[id].fx; if (fx) { learnRate(fx, tx.amt); keepFx(tx, fx); } }); }
   const ops = [{ kind: "tx", id: tx.id, next: tx }];
   (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
-  changeMany(ops, (qaEdit ? "Updated " : "Saved ") + money(tx.amt) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
+  changeMany(ops, (qaEdit ? "Updated " : "Saved ") + amtText(tx) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
   if (!qaEdit && LIQUID.includes((D.acc[r.acc] || {}).type)) Store.put("state", { lastAcc: r.acc });
   if (again && !qaEdit) { $("#qin").value = ""; preview(); } else closeQA();
 }
@@ -525,7 +589,7 @@ function openBulk() {
     const ops = ok.map(({ r }, i) => {
       const d = r.t ? new Date(r.t) : new Date(now); d.setHours(now.getHours(), now.getMinutes(), 0, 0);
       const tx = { id: uid(), t: d.getTime() + i * 1000, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
-        cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "manual", c: Date.now() + i };
+        cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "manual", c: Date.now() + i, ...fxOf(r) };
       if (itemMos(r)) tx.mos = itemMos(r);
       return { kind: "tx", id: tx.id, next: tx };
     });
@@ -551,10 +615,13 @@ function bulkRows(text, acc) {
 function txText(t) {
   const al = id => P.aliasesOf(D.acc[id] || { name: "?" })[0];
   const date = fmtDay(t.t).toLowerCase().replace(",", "");
-  const fee = t.fee ? " fee " + t.fee : "";
-  if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${t.amt}${fee}${t.note ? " " + t.note : ""} ${date}`;
+  // another currency: keep the rate it was saved with ("@61.25"), so editing a note doesn't change the pesos
+  const own = accCur(t.acc) || (t.kind === "xfer" && accCur(t.to)), k = t.cur || !own ? null : (t.cv || {})[own];
+  const r8 = t.cur && t.fa ? t.amt / t.fa : k ? t.amt / k : 0, at = r8 ? " @" + +r8.toPrecision(10) : "", amt = t.cur ? t.fa + " " + t.cur.toLowerCase() : (own ? "₱" : "") + t.amt;
+  const fee = t.fee ? " fee " + (t.cur && r8 ? +(t.fee / r8).toFixed(2) : t.fee) : "";
+  if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${amt}${at}${fee}${t.note ? " " + t.note : ""} ${date}`;
   const cat = "#" + t.cat.split(/[ &]/)[0].toLowerCase();
-  return `${t.kind === "inc" ? "+" : ""}${t.amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${fee} ${date}`;
+  return `${t.kind === "inc" ? "+" : ""}${amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${at}${fee} ${date}`;
 }
 
 // ---------- gmail review ----------
@@ -574,7 +641,7 @@ function reviewItems() {
     const twin = items.find(j => !used.has(j.id) && j.dir === i.dir && j.bank === i.bank && j.amt != null && i.amt != null && Math.abs(j.amt - i.amt) < 0.01 &&
       Math.abs(j.t - i.t) < 3 * 3600e3 && String(j.id).startsWith("sms-") !== String(i.id).startsWith("sms-"));
     if (twin) { used.add(twin.id); row.ids.push(twin.id); }
-    const from = bankAcc(i.bank);
+    const from = bankAcc(i.bank), p = accCur(from && from.id) ? "₱" : ""; // bank emails are in pesos
     // a transfer between my own accounts shows up as one "out" and one "in" email with the same amount
     const pair = i.amt != null && items.find(j => !used.has(j.id) && j.amt != null && j.dir !== i.dir && j.dir !== "stmt" && Math.abs(j.amt - i.amt) < 0.01 && Math.abs(j.t - i.t) < 3 * 3600e3 && j.bank !== i.bank);
     let text;
@@ -582,31 +649,31 @@ function reviewItems() {
       used.add(pair.id); row.ids.push(pair.id);
       const out1 = i.dir === "out" ? i : pair, in1 = i.dir === "out" ? pair : i;
       const a = bankAcc(out1.bank), b2 = bankAcc(in1.bank);
-      text = `${al(a)} > ${al(b2)} ${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
+      text = `${al(a)} > ${al(b2)} ${p}${i.amt}${out1.fee ? " fee " + out1.fee : ""}`;
       row.desc = `${accName(a && a.id)} → ${accName(b2 && b2.id)}`;
     } else if (i.amt == null && !i.fx) { // a text Pera couldn't read: show it, you type the amount
       text = `${al(from)}`; row.desc = String(i.raw || i.subj || "").slice(0, 120); row.raw = true;
     } else if (i.amt == null) { // foreign-currency charge: the peso amount isn't in the email yet
       const m = P.cleanMerchant(i.merchant || i.party || ""), fxAmt = parseFloat(String(i.fx || "").split(" ")[1]) || 0;
       row.est = fxAmt ? Math.round(fxAmt * fxRate(i.fx) * 100) / 100 : null; row.fx = i.fx; row.fxAmt = fxAmt;
-      text = `${row.est || ""} ${m} ${al(from)}`.trim(); row.desc = `${m} · ${i.fx || "?"}`;
+      text = `${row.est ? p + row.est : ""} ${m} ${al(from)}`.trim(); row.desc = `${m} · ${i.fx || "?"}`;
     } else if (i.dir === "out") {
       const loan = accs(true).find(a => a.type === "loan" && a.inst && Math.abs(a.inst.amt - i.amt) < 0.01);
       // "to MARIBANK", "to Seabank…", "to GCash": money going to one of my own accounts is a transfer
       const pb = /mari|seabank/i.test(i.party || "") ? "maribank" : /gcash/i.test(i.party || "") ? "gcash" : /\bbpi\b/i.test(i.party || "") ? "bpi" :
         /cimb/i.test(i.party || "") ? "cimb" : /metrobank/i.test(i.party || "") && i.bank !== "metrobank" ? "metrobank" : null;
       const own = pb && bankAcc(pb);
-      if (!loan && own && from && own.id !== from.id) { text = `${al(from)} > ${al(own)} ${i.amt}${i.fee ? " fee " + i.fee : ""}`; row.desc = `${from.name} → ${own.name}`; }
-      else if (loan) { text = `pay ${al(loan)} ${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
-      else { const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${i.amt} ${m} ${al(from)}${i.fee ? " fee " + i.fee : ""}`; row.desc = m || i.subj; }
-    } else { const m = P.cleanMerchant(i.party || ""); text = `+${i.amt} ${m} ${al(from)}`; row.desc = "From " + (m || "?"); }
+      if (!loan && own && from && own.id !== from.id) { text = `${al(from)} > ${al(own)} ${p}${i.amt}${i.fee ? " fee " + i.fee : ""}`; row.desc = `${from.name} → ${own.name}`; }
+      else if (loan) { text = `pay ${al(loan)} ${p}${i.amt} from ${al(from)}`; row.desc = `Pay ${loan.name}`; }
+      else { const m = P.cleanMerchant(i.merchant || i.party || ""); text = `${p}${i.amt} ${m} ${al(from)}${i.fee ? " fee " + i.fee : ""}`; row.desc = m || i.subj; }
+    } else { const m = P.cleanMerchant(i.party || ""); text = `+${p}${i.amt} ${m} ${al(from)}`; row.desc = "From " + (m || "?"); }
     row.text = text + " " + fmtDay(i.t).toLowerCase().replace(",", "");
     row.parsed = P.parse(row.text, ctx());
     // already logged by hand? same amount, same account, within 2 days
     row.dup = i.amt != null && txs().find(t => !t.ext && Math.abs(t.amt - i.amt) < 0.01 && Math.abs(t.t - i.t) < 2 * DAY && (t.acc === row.parsed.acc || t.to === row.parsed.acc));
     // a foreign charge you already logged in pesos: same account, same category, within 2 days, at a believable exchange rate
     if (row.fx) row.dup = row.fxAmt && txs().find(t => !t.ext && t.kind === "exp" && t.acc === row.parsed.acc && t.cat === row.parsed.cat &&
-      Math.abs(t.t - i.t) < 2 * DAY && t.amt / row.fxAmt > 40 && t.amt / row.fxAmt < 85);
+      Math.abs(t.t - i.t) < 2 * DAY && Math.abs(t.amt / row.fxAmt / rate(row.fx.split(" ")[0]) - 1.02) < 0.16);
     out.push(row);
   });
   return out;
@@ -622,12 +689,13 @@ function reviewOps(row) {
   }
   if (row.dup) {
     if (row.fx) learnRate(row.fx, row.dup.amt);
-    return { ops: [{ kind: "tx", id: row.dup.id, next: Object.assign({}, row.dup, { ext: row.ids.join(",") }) }, ...clear], label: "Linked to your entry" };
+    const linked = Object.assign({}, row.dup, { ext: row.ids.join(",") }); if (row.fx) keepFx(linked, row.fx);
+    return { ops: [{ kind: "tx", id: row.dup.id, next: linked }, ...clear], label: "Linked to your entry" };
   }
   const r = row.parsed;
   if (row.fx || row.raw || !r.acc || r.amt == null) return null; // estimate or unreadable: you confirm it
   const tx = { id: uid(), t: row.t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
-    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "gmail", ext: row.ids.join(","), c: Date.now() };
+    cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: "gmail", ext: row.ids.join(","), c: Date.now(), ...fxOf(r) };
   return { ops: [{ kind: "tx", id: tx.id, next: tx }, ...clear], label: "Added " + money(tx.amt) };
 }
 function acceptReview(row) {
@@ -644,12 +712,14 @@ function acceptMany(list) {
   else if (need.length) toast(`${need.length} kailangan i-check isa-isa (tap mo)`);
   return need;
 }
-// pesos per unit of a foreign currency, learned from charges you confirmed (starts at a rough guess)
-function fxRate(fx) { const cur = String(fx || "").split(" ")[0]; return ((st().fx || {})[cur]) || ({ USD: 59, EUR: 64, SGD: 44, JPY: 0.4 }[cur]) || 1; }
+// what a card really charges per unit: today's rate times the bank's markup, learned from charges you confirmed
+function fxRate(fx) { const cur = String(fx || "").split(" ")[0]; return (rate(cur) || 1) * ((st().fxm || {})[cur] || 1); }
 function learnRate(fx, php) {
-  const [cur, n] = String(fx || "").split(" "), amt = parseFloat(n); if (!cur || !amt || !php) return;
-  Store.put("state", { fx: Object.assign({}, st().fx, { [cur]: Math.round(php / amt * 100) / 100 }) });
+  const [cur, n] = String(fx || "").split(" "), amt = parseFloat(n), m = amt && rate(cur) ? php / amt / rate(cur) : 0;
+  if (m > 0.9 && m < 1.15) Store.put("state", { fxm: Object.assign({}, st().fxm, { [cur]: Math.round(m * 1e4) / 1e4 }) });
 }
+// a charge saved in pesos remembers the original "USD 12.00"
+function keepFx(t, fx) { const [c, n] = String(fx).split(" "), v = parseFloat(n); if (!t.cur && v && P.CURS[c] && c !== "PHP") { t.cur = c; t.fa = v; t.cv = Object.assign({}, t.cv, { [c]: v }); } }
 function skipReview(row) { skipMany([row]); }
 function skipMany(list) { changeMany(list.flatMap(r => r.ids).map(id => ({ kind: "inbox", id, next: Object.assign({}, D.inbox[id], { status: "skip" }) })), list.length > 1 ? `Skipped ${list.length}` : "Skipped"); }
 
@@ -675,6 +745,12 @@ async function syncGmail(manual) {
 
 // ---------- views ----------
 const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", "Accounts", "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
+const svg = d => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = { home: svg('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>'), activity: svg('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
+  accounts: svg('<rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'),
+  review: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>'), upcoming: svg('<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
+  budget: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>'), insights: svg('<path d="M5 20v-7M12 20V4M19 20v-11"/>'), rates: svg('<path d="M4 9h15l-4-4M20 15H5l4 4"/>'),
+  settings: svg('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>') };
 let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, backTo = "accounts";
 const isDetail = v => v === "loan" || v === "acct";
 function go(v) { pick = null; view = v; sel = 0; if (v !== "activity") accFilter = null; if (!isDetail(v)) loanAcc = null; render(); window.scrollTo(0, 0); }
@@ -684,9 +760,12 @@ function schedule() { if (pending) return; pending = true; requestAnimationFrame
 function render() {
   if ($("#app").hidden) return;
   const nRev = reviewItems().length;
+  const here = isDetail(view) ? backTo : view;
   $("#nav").innerHTML = `<div class="brand">Pera</div>` + VIEWS.map(([k, l, i], n) =>
-    `<button data-go="${k}" class="${view === k || (isDetail(view) && k === backTo) ? "on" : ""}"><span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
-    `<div class="sp"></div><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
+    `<button data-go="${k}" class="${MORE.some(m => m[0] === k) ? "sub " : ""}${here === k ? "on" : ""}">${ICONS[k]}<span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
+    // phones: Home, Activity, +, Accounts, More (same as the iPhone app)
+    `<button class="mob plus" data-act="add" aria-label="Add">+</button><button class="mob more ${MORE.some(m => m[0] === here) ? "on" : ""}" data-act="more">${ICONS.more}<span>More</span>${nRev ? `<span class="badge">${nRev}</span>` : ""}</button>` +
+    `<div class="sp"></div><button class="desk" data-act="rates"><span>Palitan</span></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
   rows = []; document.body.classList.toggle("picking", !!pick);
   $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
@@ -706,7 +785,7 @@ function txRow(t, b) {
   const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
     <div class="main"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
-    <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
+    <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
   if (!list.length) return `<div class="list"><div class="empty">Wala pa.<span class="kbonly"> Press <kbd>N</kbd> to add.</span></div></div>`;
@@ -718,7 +797,7 @@ function home() {
   const w = netWorth(), ms = monthStats(monthKey(Date.now())), up = upcoming().filter(u => u.when < Date.now() + 31 * DAY);
   const due = up.reduce((s, u) => s + u.amt, 0), nRev = reviewItems().length;
   const hasMac = accs().some(a => a.inNet === false);
-  let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
+  let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri topadd">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
   <div class="card hero"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</div>
   <div class="minis">
     <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div></div>
@@ -809,22 +888,22 @@ function loanView() {
 }
 function openLoan(a) { backTo = isDetail(view) ? backTo : (VIEWS.some(v => v[0] === view) ? view : "accounts"); loanAcc = a.id; view = "loan"; sel = 0; render(); window.scrollTo(0, 0); }
 function openAcct(a) { if (a.inst) return openLoan(a); backTo = isDetail(view) ? backTo : (VIEWS.some(v => v[0] === view) ? view : "accounts"); loanAcc = a.id; view = "acct"; sel = 0; render(); window.scrollTo(0, 0); }
-function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id); openQA(`pay ${al(a)} ${u ? u.amt : a.inst ? a.inst.amt : Math.max(0, -balances()[a.id])}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim()); }
+function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.id === a.id); openQA(`pay ${al(a)} ${accCur(st().lastAcc) ? "₱" : ""}${u ? u.amt : a.inst ? a.inst.amt : Math.max(0, -balances()[a.id])}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim()); }
 // One account, like Lemoneyd's account page: balance, goal/interest or credit, net worth Yes/No, latest entries
 function acctView() {
   const a = D.acc[loanAcc]; if (!a) { view = "accounts"; return accounts(); }
-  const bal = balances()[a.id], isLoan = a.type === "loan", saves = a.type === "savings" || a.type === "invest";
+  const bal = balances()[a.id], cur = accCur(a.id), nat = NAT[a.id], isLoan = a.type === "loan", saves = a.type === "savings" || a.type === "invest";
   let h = `<h1 class="dtitle"><button data-act="back" title="Back (Esc)">‹</button><span>${esc(a.name.split(" ")[0])} – ${esc(TYPES[a.type] || "")}</span><span class="sp"></span></h1>
-  <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${money(bal)}</div></div><button data-act="editacc">Edit</button></div>`;
+  <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${mf(nat, cur)}</div>${cur ? `<div class="small muted num">≈ ${money(bal)} · 1 ${cur} = ${rateText(cur)}</div>` : ""}</div><button data-act="editacc">Edit</button></div>`;
   if (saves) {
     const now = new Date(), yr = now.getFullYear(), mk = monthKey(Date.now());
     const intr = txs().filter(t => t.acc === a.id && t.kind === "inc" && /interest/i.test(t.cat || ""));
     const m = intr.filter(t => monthKey(t.t) === mk).reduce((s, t) => s + +t.amt, 0), y = intr.filter(t => new Date(t.t).getFullYear() === yr).reduce((s, t) => s + +t.amt, 0);
     if (a.goal) {
-      const pct = Math.max(0, Math.min(100, bal / a.goal * 100));
-      h += `<div class="kv"><div><div class="small muted">Goal amount</div><div class="v num">${money(a.goal)}</div></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>
+      const pct = Math.max(0, Math.min(100, nat / a.goal * 100));
+      h += `<div class="kv"><div><div class="small muted">Goal amount</div><div class="v num">${mf(a.goal, cur)}</div></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>
       <div class="bar ibar"><i style="width:${pct}%"></i></div>
-      <div class="kv" style="margin-top:6px"><b class="small">${pct.toFixed(1)}% saved</b><b class="small num">${money(Math.max(0, a.goal - bal))} left</b></div>`;
+      <div class="kv" style="margin-top:6px"><b class="small">${pct.toFixed(1)}% saved</b><b class="small num">${mf(Math.max(0, a.goal - nat), cur)} left</b></div>`;
     } else h += `<div class="kv"><div><div class="small muted">Goal amount</div><button class="link" data-act="editacc">Set a goal</button></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>`;
     h += `<div class="dark"><div><div class="small">Interest earned · ${MON[now.getMonth()]}</div><b class="num">${money(m)}</b></div><div><div class="small">This year</div><b class="num">${money(y)}</b></div></div>`;
   }
@@ -909,10 +988,7 @@ function monthTable(months) {
   const shown = accs().filter(a => a.inNet !== false), inv = a => D.acc[a] && D.acc[a].type === "invest";
   const all = Object.values(D.tx).sort((a, b) => a.t - b.t);
   const endOf = mk => { const [y, m] = mk.split("-").map(Number); return new Date(y, m, 1).getTime(); };
-  const snap = end => { const b = {};
-    all.forEach(t => { if (t.t >= end) return; const a = +t.amt || 0, f = +t.fee || 0;
-      if (t.kind === "exp") b[t.acc] = (b[t.acc] || 0) - a - f; else if (t.kind === "inc") b[t.acc] = (b[t.acc] || 0) + a - f;
-      else if (t.kind === "adj") b[t.acc] = (b[t.acc] || 0) + a; else if (t.kind === "xfer") { b[t.acc] = (b[t.acc] || 0) - a - f; b[t.to] = (b[t.to] || 0) + a; } });
+  const snap = end => { const b = ledger(end).php;
     let cash = 0, invest = 0, other = 0;
     shown.forEach(a => { const v = b[a.id] || 0; if (a.type === "invest") invest += v; else if (LIQUID.includes(a.type)) cash += v; else other += v; });
     return { cash, invest, other };
@@ -987,14 +1063,35 @@ function modal(html, onSubmit) {
 }
 function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on"); $("#mbody").innerHTML = ""; }
 function setBalance(a) {
-  const b = balances()[a.id];
-  modal(`<form><h1>${esc(a.name)}</h1><p class="muted">Pera says <b class="num">${money(b)}</b>. Type what the app/bank shows; the difference is saved as an adjustment.</p>
-    <div class="field"><label>Real balance</label><input name="v" inputmode="decimal" value="${b}"></div><div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+  balances(); const b = NAT[a.id], c = accCur(a.id);
+  modal(`<form><h1>${esc(a.name)}</h1><p class="muted">Pera says <b class="num">${mf(b, c)}</b>. Type what the app/bank shows; the difference is saved as an adjustment.</p>
+    <div class="field"><label>Real balance${c ? ` (${c})` : ""}</label><input name="v" inputmode="decimal" value="${b}"></div><div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const v = P.num(fd.get("v")); if (v == null) return false;
     const d = Math.round((v - b) * 100) / 100; if (!d) return;
-    const tx = { id: uid(), t: Date.now(), kind: "adj", amt: d, acc: a.id, note: "Balance check", src: "manual", c: Date.now() };
-    change("tx", tx.id, tx, "Adjusted " + money(d, true));
+    const tx = adjTx(a.id, d, c, "Balance check");
+    change("tx", tx.id, tx, "Adjusted " + (d > 0 ? "+" : "") + mf(d, c));
   });
+}
+// an opening balance or correction, typed in the account's own currency
+function adjTx(id, v, c, note) { return Object.assign({ id: uid(), t: Date.now(), kind: "adj", amt: c ? +(v * rate(c)).toFixed(4) : v, acc: id, note, src: "manual", c: Date.now() }, c ? { cur: c, fa: v, cv: { [c]: v } } : {}); }
+const curOptions = on => Object.entries(P.CURS).map(([c, n]) => `<option value="${c}" ${c === on ? "selected" : ""}>${c} · ${n}</option>`).join("");
+// Palitan: converter plus today's rates
+function openRates() {
+  loadRates();
+  modal(`<form><h1>Palitan</h1>
+    <div class="split conv"><div class="field"><label>Amount</label><input name="v" inputmode="decimal" value="1"></div><div class="field"><label>From</label><select name="a">${curOptions("USD")}</select></div></div>
+    <div class="field"><label>To</label><select name="b">${curOptions("PHP")}</select></div><div class="card convout num" id="cout"></div>
+    <h2>1 unit sa piso</h2><div class="list ratelist" style="max-height:34vh;overflow:auto">${Object.keys(P.CURS).filter(c => c !== "PHP").map(c => `<div class="row"><div class="main"><div class="t">${P.CURS[c]}</div><div class="s">${c}</div></div><div class="amt num">${rateText(c)}</div></div>`).join("")}</div>
+    <p class="small muted">${FX.at ? "Updated " + fmtDay(FX.at) + ", araw-araw nagbabago" : "Offline: tantya lang muna ito"}. Mid-market rate ito, kaya medyo iba ang bigay ng bank o card. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
+    <div class="btns"><button class="pri">Close</button></div></form>`, () => {});
+  const f = $("#mbody form"), draw = () => { const v = P.num(f.v.value) || 0; $("#cout").textContent = `${mf(v, f.a.value)} = ${mf(v * rate(f.a.value) / rate(f.b.value), f.b.value)}`; };
+  f.oninput = draw; draw();
+}
+const MORE = [["review", "Review", "Bank emails at texts"], ["upcoming", "Upcoming", "Bills at loans na babayaran"], ["budget", "Budget", "Limit kada category"], ["insights", "Insights", "Buwan-buwan na buod"]];
+function openMore() {
+  const n = reviewItems().length, r = (attr, ic, t, s, b) => `<button type="button" class="row" ${attr}><span class="ico">${ic}</span><span class="main"><span class="t">${t}</span><span class="s">${s}</span></span>${b || ""}<span class="muted">›</span></button>`;
+  modal(`<form class="morelist"><h1>More</h1><div class="list">${MORE.map(([k, t, s]) => r(`data-go="${k}"`, ICONS[k], t, s, k === "review" && n ? `<span class="badge">${n}</span>` : "")).join("")}</div>
+    <div class="list" style="margin-top:12px">${r('data-act="rates"', ICONS.rates, "Palitan", "Dollar, euro, yen at iba pa")}${r('data-act="settings"', ICONS.settings, "Settings", "Gmail, backup, sign out")}</div></form>`, () => {});
 }
 function editAcc(a) {
   const isNew = !a; a = a || { id: uid(), name: "", type: "wallet", order: 50 };
@@ -1002,6 +1099,7 @@ function editAcc(a) {
   modal(`<form><h1>${isNew ? "New account" : "Edit account"}</h1>
     <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(a.name)}" required></div>
     <div class="field"><label>Type</label><select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+    <div class="field"><label>Currency (hindi pwede sa Loan)</label><select name="cur">${curOptions(a.cur || "PHP")}</select></div>
     <div class="split"><div class="field"><label>Short names for quick add (space-separated)</label><input name="alias" value="${esc(al)}" placeholder="gcash gc"></div>
     <div class="field"><label>Bank (for Gmail)</label><select name="bank"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
     <div class="split"><div class="field"><label>Due day (1–31, loans)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
@@ -1015,11 +1113,13 @@ function editAcc(a) {
     <div class="btns">${isNew ? "" : `<button type="button" data-act="hideacc" data-id="${a.id}" style="margin-right:auto">${a.hidden ? "Unhide" : "Hide"}</button>`}<button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
     const n = Object.assign({}, a, { name: fd.get("name").trim(), type: fd.get("type"), alias: fd.get("alias").toLowerCase().split(/\s+/).filter(Boolean),
       bank: fd.get("bank") || null, due: +fd.get("due") || null, limit: P.num(fd.get("limit")) || null, inNet: !!fd.get("net"),
-      goal: P.num(fd.get("goal")) || null, rate: P.num(fd.get("rate")) || null });
+      goal: P.num(fd.get("goal")) || null, rate: P.num(fd.get("rate")) || null, cur: fd.get("type") !== "loan" && fd.get("cur") !== "PHP" ? fd.get("cur") : null });
     const ia = P.num(fd.get("iamt")), inn = +fd.get("in"); n.inst = ia && inn ? { amt: ia, n: inn } : null;
     const ops = [{ kind: "acc", id: n.id, next: n }];
     const open = isNew ? P.num(fd.get("open")) : 0;
-    if (open) { const t = { id: uid(), t: Date.now(), kind: "adj", amt: open, acc: n.id, note: "Opening balance", src: "manual", c: Date.now() }; ops.push({ kind: "tx", id: t.id, next: t }); }
+    if (open) { const t = adjTx(n.id, open, n.cur, "Opening balance"); ops.push({ kind: "tx", id: t.id, next: t }); }
+    // currency changed: old entries keep their pesos and get an amount in the new currency at today's rate
+    if (!isNew && n.cur && n.cur !== a.cur) Object.values(D.tx).filter(t => (t.acc === n.id || t.to === n.id) && !(t.cv && t.cv[n.cur] != null)).forEach(t => ops.push({ kind: "tx", id: t.id, next: Object.assign({}, t) }));
     changeMany(ops, "Saved " + n.name);
   });
 }
@@ -1064,6 +1164,7 @@ function openSettings() {
   modal(`<form><h1>Settings</h1>
     <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? "I-setup ang texts (iPhone) →" : "Paano i-connect? Step-by-step →"}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
+    <h2>Ibang currency</h2><div class="btns" style="justify-content:flex-start"><button type="button" data-act="rates">Palitan ngayon</button></div>
     <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
       <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button><button type="button" data-act="setup">Setup guide</button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
@@ -1078,7 +1179,7 @@ function help() {
     <kbd>N</kbd> or <kbd>⌘K</kbd> add · <kbd>+</kbd> add income · <kbd>1</kbd>–<kbd>7</kbd> pages · <kbd>R</kbd> review Gmail · <kbd>/</kbd> search · <kbd>,</kbd> settings<br>
     <kbd>J</kbd> <kbd>K</kbd> or arrows move · <kbd>Enter</kbd> open · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> or <kbd>U</kbd> undo<br>
     Accounts: <kbd>B</kbd> set real balance, <kbd>W</kbd> in/out of net worth · Upcoming: <kbd>P</kbd> paid · Review: <kbd>Enter</kbd> add, <kbd>X</kbd> skip, <kbd>A</kbd> add all · Activity: <kbd>[</kbd> <kbd>]</kbd> month</div>
-    <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
+    <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>$12 spotify gcash</kbd> · <kbd>50 sgd food cash</kbd> · <kbd>100 usd @61.5</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
     <div class="btns"><button class="pri">Got it</button></div></form>`, () => {});
 }
 function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
@@ -1125,7 +1226,7 @@ function act(key, given) {
     const u = r.up;
     if (key === "open" && u.kind === "loan") return openAcct(u.acc);
     if (key === "paid" || key === "open") {
-      if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${u.amt}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim());
+      if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${accCur(st().lastAcc) ? "₱" : ""}${u.amt}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim());
       else { const t = { id: uid(), t: Date.now(), kind: "exp", amt: u.rec.amt, fee: 0, acc: u.rec.acc, cat: u.rec.cat, note: u.rec.name, src: "manual", c: Date.now() }; change("tx", t.id, t, "Paid " + u.rec.name); }
     }
     if (key === "edit") u.kind === "loan" ? editAcc(u.acc) : editRec(u.rec);
@@ -1224,10 +1325,9 @@ $("#qin").addEventListener("input", preview);
 $("#qa").addEventListener("mousedown", e => { if (e.target.id === "qa") closeQA(); });
 $("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
 $("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
-$("#fab").onclick = () => openQA("");
 document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
 document.addEventListener("click", e => {
-  const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
+  const g = e.target.closest("[data-go]"); if (g) { if ($("#modal").classList.contains("on")) closeModal(); return go(g.dataset.go); }
   const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
   const tn = e.target.closest('[data-act="togglenet"]'); if (tn) return toggleNet(D.acc[tn.dataset.id]);
   const row = e.target.closest("[data-row]");
@@ -1235,7 +1335,7 @@ document.addEventListener("click", e => {
   if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const x = a.dataset.act;
-  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "settings") openSettings(); else if (x === "help") help(); else if (x === "close") closeModal();
+  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "settings") openSettings(); else if (x === "rates") openRates(); else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
   else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }
@@ -1378,8 +1478,9 @@ function setupInstall() {
 function startApp() {
   $("#login").hidden = true; $("#app").hidden = false; render();
   if (!st().setup && !Object.keys(D.acc).length) setTimeout(setupWelcome, 400);
+  loadRates(); setInterval(() => loadRates(), 3600e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRates(); });
   setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
-  window.addEventListener("online", () => syncGmail(false));
+  window.addEventListener("online", () => { syncGmail(false); loadRates(); });
 }
 function startDemo() { mode = "local"; localStorage.setItem("pera-mode", "demo"); Store.loadLocal(); startApp(); }
 function startDb(user) {
@@ -1439,7 +1540,7 @@ else {
   auth.getRedirectResult().catch(err => { const m = authMsg(err); if (m) showLogin(m); });
   auth.onAuthStateChanged(u => { if (u) { if (mode !== "db") startDb(u); } else showLogin(); });
 }
-window.__pera = { D, Store, balances, upcoming, reviewItems, netWorth }; // for debugging in the console
+window.__pera = { D, Store, balances, upcoming, reviewItems, netWorth, rate, txText }; // for debugging in the console
 })();
 </script>
 </body>

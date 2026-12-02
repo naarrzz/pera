@@ -39,6 +39,27 @@
     const v = parseFloat(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
     return isFinite(v) ? Math.round(v * 100) / 100 : null;
   }
+  // ---------- other currencies ----------
+  // "$12" "12usd" "12 usd" "usd 12" "€5". The peso is the main currency: amounts are always saved in pesos, next to the original.
+  const CURS = { PHP: "Philippine peso", USD: "US dollar", EUR: "Euro", GBP: "British pound", JPY: "Japanese yen", KRW: "Korean won", SGD: "Singapore dollar", HKD: "Hong Kong dollar",
+    AUD: "Australian dollar", CAD: "Canadian dollar", NZD: "New Zealand dollar", CHF: "Swiss franc", CNY: "Chinese yuan", TWD: "Taiwan dollar", THB: "Thai baht", MYR: "Malaysian ringgit",
+    IDR: "Indonesian rupiah", VND: "Vietnamese dong", INR: "Indian rupee", AED: "UAE dirham", SAR: "Saudi riyal", QAR: "Qatari riyal", KWD: "Kuwaiti dinar", BHD: "Bahraini dinar", OMR: "Omani rial",
+    SEK: "Swedish krona", NOK: "Norwegian krone", DKK: "Danish krone" };
+  const CUR_WORDS = { dollar: "USD", dollars: "USD", euro: "EUR", euros: "EUR", yen: "JPY", peso: "PHP", pesos: "PHP", dirham: "AED", dirhams: "AED", riyal: "SAR", riyals: "SAR", baht: "THB" };
+  const CUR_SIGNS = { "$": "USD", "us$": "USD", "s$": "SGD", "a$": "AUD", "c$": "CAD", "hk$": "HKD", "nt$": "TWD", "€": "EUR", "£": "GBP", "¥": "JPY", "₩": "KRW", "₱": "PHP" };
+  const curOf = w => { const x = String(w || "").toLowerCase(); const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    return has(CUR_SIGNS, x) ? CUR_SIGNS[x] : has(CUR_WORDS, x) ? CUR_WORDS[x] : has(CURS, x.toUpperCase()) ? x.toUpperCase() : null; };
+  // one token with a number and maybe its currency → { v, cur }
+  function amount(w) {
+    const x = String(w || ""), plain = num(x);
+    if (plain != null) return { v: plain, cur: /^[+-]?₱/.test(x) ? "PHP" : null };
+    let m = x.match(/^([a-z]{0,3}[$€£¥₩₱]|[a-z]{3})(\d[\d,]*\.?\d*k?|\.\d+)$/i);
+    if (m && curOf(m[1]) && num(m[2]) != null) return { v: num(m[2]), cur: curOf(m[1]) };
+    m = x.match(/^(\d[\d,]*\.?\d*k?|\.\d+)([a-z]{3,7}|[$€£¥₩₱])$/i);
+    if (m && curOf(m[2]) && num(m[1]) != null) return { v: num(m[1]), cur: curOf(m[2]) };
+    return null;
+  }
+  const r2 = v => Math.round(v * 100) / 100;
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9#]+/g, "");
   function aliasesOf(a) {
     const out = (a.alias || []).slice();
@@ -64,7 +85,7 @@
     return t;
   }
 
-  // ctx: { accs:[{id,name,type,alias}], cats, lastAcc, history:[tx], now }
+  // ctx: { accs:[{id,name,type,alias,cur}], cats, lastAcc, history:[tx], now, rate: cur => pesos per unit }
   function parse(text, ctx) {
     const now = ctx.now ? new Date(ctx.now) : new Date();
     const accs = ctx.accs || [], cats = ctx.cats || DEFAULT_CATS;
@@ -78,15 +99,18 @@
       if (a && b) { r.kind = "xfer"; r.acc = a; r.to = b; s = s.replace(arrow[0], " "); }
     }
     const toks = s.split(/\s+/).filter(Boolean), words = [], found = [];
-    let pay = false, forced = null;
+    let pay = false, forced = null, cur = null, feeCur = null, at = null, curTok = null;
     for (let i = 0; i < toks.length; i++) {
       const w = toks[i], lw = w.toLowerCase();
-      if (lw === "fee" && num(toks[i + 1]) != null) { r.fee = num(toks[++i]); continue; }
+      if (lw === "fee" && amount(toks[i + 1])) { const f = amount(toks[++i]); r.fee = f.v; feeCur = f.cur || curOf(toks[i + 1]); if (!f.cur && feeCur) i++; continue; }
+      if (/^@\d*\.?\d+$/.test(lw)) { at = parseFloat(lw.slice(1)) || null; continue; } // "@58.5": the exact rate used
       // months to pay (PayLater items): "3mos" "12months" "6 mos" "3 buwan"
       const mo = lw.match(/^(\d{1,2})(mos?|months?|buwan)$/);
       if (mo && +mo[1] >= 1) { r.mos = +mo[1]; continue; }
       if (r.amt != null && /^\d{1,2}$/.test(lw) && +lw >= 1 && MOS.test(toks[i + 1] || "")) { r.mos = +lw; i++; continue; }
-      if (r.amt == null && num(w) != null) { r.amt = Math.abs(num(w)); continue; } // month days are taken by the "nov 20" rule below first
+      if (r.amt == null && curOf(lw) && num(toks[i + 1]) != null) { cur = curOf(lw); curTok = lw; continue; } // "usd 12"
+      const am = r.amt == null && amount(w);
+      if (am) { r.amt = Math.abs(am.v); cur = am.cur || cur; if (!am.cur && !cur && curOf(toks[i + 1])) { curTok = toks[++i].toLowerCase(); cur = curOf(curTok); } continue; } // month days are taken by the "nov 20" rule below first
       if (["in", "income", "kita", "received", "natanggap"].includes(lw)) { r.kind = r.kind || "inc"; continue; }
       if (["pay", "bayad", "paid", "payment", "hulog"].includes(lw)) { pay = true; if (lw === "bayad" || lw === "hulog") words.push(w); continue; }
       if (["yesterday", "kahapon"].includes(lw)) { r.t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime(); continue; }
@@ -100,6 +124,8 @@
       words.push(w);
     }
     r.note = words.join(" ");
+    // "500 usd" when an account is called "USD …" and no other account was written: it names the account too
+    if (curTok && cur !== "PHP" && !found.length && r.kind !== "xfer") { const a = findAcc(curTok, accs); if (a) found.push(a); }
     const loanOf = id => (accs.find(a => a.id === id) || {}).type === "loan";
     if (r.kind !== "xfer") {
       if (found.length >= 2 && r.kind !== "inc") {
@@ -128,7 +154,25 @@
       r.cat = cat ? cat.name : (r.kind === "inc" ? "Other income" : "Other");
       if (!r.acc) r.acc = ctx.lastAcc || null;
     }
+    toPeso(r, accs, ctx.rate, cur, feeCur, at);
     return r;
+  }
+
+  // Turns the typed amount into pesos. With no currency written, the account's own currency is meant.
+  // r.cur / r.fa = what was typed; r.cv = the amount in each foreign currency involved (a USD account's balance is a sum of these).
+  function toPeso(r, accs, rate, cur, feeCur, at) {
+    const own = id => (accs.find(a => a.id === id) || {}).cur || "PHP", src = own(r.acc), dst = r.kind === "xfer" ? own(r.to) : "PHP";
+    cur = cur || src;
+    const need = [cur, src, dst].filter((c, i, l) => c !== "PHP" && l.indexOf(c) === i);
+    if (!need.length && (!feeCur || feeCur === "PHP")) { if (at) r.note = (r.note + " @" + at).trim(); return; } // not a rate after all
+    const rateOf = c => c === "PHP" ? 1 : at && c === (cur !== "PHP" ? cur : need[0]) ? at : (rate && rate(c)) || null;
+    const fr = rateOf(feeCur || cur);
+    if (need.concat(feeCur || []).some(c => !rateOf(c))) { if (r.amt != null) r.noRate = need.concat(feeCur || []).find(c => !rateOf(c)); r.amt = null; return; }
+    if (r.fee) r.fee = r2(r.fee * fr);
+    if (r.amt == null) return;
+    const typed = r.amt; r.amt = r2(typed * rateOf(cur));
+    if (cur !== "PHP") { r.cur = cur; r.fa = typed; r.rate = rateOf(cur); }
+    if (need.length) { r.cv = {}; need.forEach(c => { r.cv[c] = c === cur ? typed : r2(r.amt / rateOf(c)); }); }
   }
 
   // A pasted list (e.g. from Notes): one entry per line. A line that is only a date ("nov 28")
@@ -156,11 +200,11 @@
   function iconFor(a) { return { cash: "💵", wallet: "👛", savings: "🏦", invest: "📈", loan: "💳", asset: "💻", archive: "🗄" }[a.type] || "•"; }
   function toCSV(list, accName) {
     const q = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const rows = [["Date", "Kind", "Amount", "Fee", "Account", "To", "Category", "Note", "Source"]];
+    const rows = [["Date", "Kind", "Amount", "Fee", "Account", "To", "Category", "Note", "Source", "Currency", "Original amount"]];
     list.forEach(t => { const d = new Date(t.t); rows.push([d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"),
-      t.kind, t.amt, t.fee || 0, accName(t.acc), t.to ? accName(t.to) : "", t.cat || "", t.note || "", t.src || ""]); });
+      t.kind, t.amt, t.fee || 0, accName(t.acc), t.to ? accName(t.to) : "", t.cat || "", t.note || "", t.src || "", t.cur || "PHP", t.cur ? t.fa : t.amt]); });
     return rows.map(r => r.map(q).join(",")).join("\n");
   }
-  const api = { DEFAULT_CATS, parse, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV };
+  const api = { DEFAULT_CATS, parse, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV, CURS, curOf, amount };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PeraParse = api;
 })(typeof window !== "undefined" ? window : globalThis);
