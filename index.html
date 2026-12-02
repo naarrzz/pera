@@ -313,12 +313,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.16.0"></script>
-<script src="parse.js?v=0.16.0"></script>
+<script src="lang.js?v=0.16.1"></script>
+<script src="parse.js?v=0.16.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.16.0";
+const VERSION = "0.16.1";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1260,7 +1260,7 @@ const curOptions = on => Object.entries(P.CURS).map(([c, n]) => `<option value="
 // Palitan: converter plus today's rates
 function openRates() {
   loadRates();
-  modal(`<form><h1>Exchange rates</h1>
+  modal(`<form class="${matchMedia("(pointer:coarse)").matches ? "nofocus" : ""}"><h1>Exchange rates</h1>
     <div class="split conv"><div class="field"><label>Amount</label><input name="v" inputmode="decimal" value="1"></div><div class="field"><label>From</label><select name="a">${curOptions("USD")}</select></div></div>
     <div class="field"><label>To</label><select name="b">${curOptions("PHP")}</select></div><div class="card convout num" id="cout"></div>
     <h2>${L("1 unit in pesos", "1 unit sa piso")}</h2><div class="list ratelist" style="max-height:34vh;overflow:auto">${Object.keys(P.CURS).filter(c => c !== "PHP").map(c => `<div class="row"><div class="main"><div class="t">${P.CURS[c]}</div><div class="s">${c}</div></div><div class="amt num">${rateText(c)}</div></div>`).join("")}</div>
