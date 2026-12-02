@@ -6,22 +6,41 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pera">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7">
+<script>
+// Theme, saved on this device: auto, light, dim or dark. data-theme is the one in use, data-pick is the choice.
+(function () {
+  var r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), BG = { light: "#f2f2f7", dim: "#1c1c1e", dark: "#000000" }, pick = "auto";
+  try { pick = localStorage.getItem("pera-theme") || "auto"; } catch (e) {}
+  function show() {
+    if (pick !== "auto" && !BG[pick]) pick = "auto";
+    var t = pick === "auto" ? (m.matches ? "dark" : "light") : pick;
+    r.dataset.pick = pick; r.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]').content = BG[t];
+  }
+  window.peraTheme = function (p) { pick = p; try { localStorage.setItem("pera-theme", p); } catch (e) {} show(); };
+  m.addEventListener("change", show); show();
+})();
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <title>Pera</title>
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--fill:#e9e9ee;--text:#111;--sub:#6b6b72;--line:#e2e2e7;--acc:#1f9d55;--red:#d93025;--blue:#0a6cff;--amber:#b26b00;--sel:#e7f0ff;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--text:#f2f2f2;--sub:#9a9aa1;--line:#2f2f33;--acc:#34c46b;--red:#ff6b5e;--blue:#4c9bff;--amber:#ffb547;--sel:#16294a}}
+/* Plain iOS grouped colors. --k1 is a card on the page, --k2 a card inside a popup. */
+:root{--bg:#f2f2f7;--k1:#fff;--k2:#fff;--sheet:#f2f2f7;--fill:rgba(120,120,128,.12);--thumb:#fff;--text:#000;--sub:#6c6c70;--line:rgba(60,60,67,.16);--acc:#1f9d55;--red:#d70015;--blue:#0071e3;--amber:#a85f00;--sel:#e7f0ff;
+  --sheen:rgba(255,255,255,.28);--edge:rgba(255,255,255,.55);--top:rgba(255,255,255,.8);color-scheme:light}
+:root:is([data-theme=dark],[data-theme=dim]){--k1:#1c1c1e;--k2:#2c2c2e;--bg:#000;--sheet:#1c1c1e;--fill:rgba(120,120,128,.26);--thumb:#636366;--text:#fff;--sub:#98989f;--line:rgba(84,84,88,.55);--acc:#30d158;--red:#ff6961;--blue:#0a84ff;--amber:#ffb547;--sel:#16294a;
+  --sheen:rgba(255,255,255,.07);--edge:rgba(255,255,255,.14);--top:rgba(255,255,255,.22);color-scheme:dark}
+:root[data-theme=dim]{--bg:#1c1c1e;--k1:#2c2c2e;--k2:#3a3a3c;--sheet:#2c2c2e;--text:#f5f5f7;--sub:#aeaeb2;--fill:rgba(120,120,128,.32);--thumb:#7c7c80}
+:root{--card:var(--k1);--field:var(--fill)}.sheet{--card:var(--k2);--field:var(--k2)}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+body{font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:var(--fill);border-radius:10px;padding:7px 12px}
+button{cursor:pointer;touch-action:manipulation;border:0;background:var(--fill);border-radius:10px;padding:7px 12px}
 button.pri{background:var(--blue);color:#fff}button.link{background:none;padding:0;color:var(--blue)}
-textarea{background:var(--fill);border:0;border-radius:10px;padding:9px 11px;outline:none;width:100%;resize:vertical;font-size:16px;line-height:1.5}
-input,select{background:var(--fill);border:0;border-radius:10px;padding:9px 11px;outline:none;width:100%}
+textarea{background:var(--field);border:0;border-radius:10px;padding:9px 11px;outline:none;width:100%;resize:vertical;font-size:16px;line-height:1.5}
+input,select{background:var(--field);border:0;border-radius:10px;padding:9px 11px;outline:none;width:100%}
 input:focus{box-shadow:0 0 0 2px var(--blue)}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill);border-radius:5px;padding:1px 5px;color:var(--sub)}
 .num{font-variant-numeric:tabular-nums}.neg{color:var(--red)}.pos{color:var(--acc)}.muted{color:var(--sub)}.small{font-size:13px}
@@ -57,7 +76,7 @@ h1 .sp{flex:1}h1 button{font-size:15px;font-weight:500}h2{font-size:13px;text-tr
 .ico.step.ok{background:var(--acc);color:#fff;box-shadow:none}.row .s.okt{color:var(--acc);font-weight:600}.row.done .amt{color:var(--sub)}
 h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .chip{display:inline-block;background:var(--fill);border-radius:7px;padding:1px 8px;font-size:12px;margin:2px 4px 0 0}
-.chip.warn{background:#ffefd1;color:#7a4a00}@media (prefers-color-scheme:dark){.chip.warn{background:#3d2a05;color:var(--amber)}}
+.chip.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .empty{padding:22px;text-align:center;color:var(--sub)}
 .hint{color:var(--sub);font-size:13px;margin-top:10px}
 #qa,#modal{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:20}
@@ -65,7 +84,6 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .sheet{background:var(--card);border-radius:18px;padding:16px;width:min(620px,94vw);max-height:min(84vh,100%);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #qin{font-size:19px;padding:11px 14px}
 #qprev{display:flex;gap:5px;align-items:center;margin-bottom:8px;min-height:26px;overflow-x:auto;scrollbar-width:none}#qprev::-webkit-scrollbar{display:none}#qprev>*{flex:none;margin:0}#qprev .chip{font-size:13px;padding:3px 9px}
-#qa{--qfoot:#f4f4f8}@media (prefers-color-scheme:dark){#qa{--qfoot:#34343c}}
 /* tabs stay on top, the form scrolls, the typed line and Add stay at the bottom near the thumb */
 #qa .sheet{padding-bottom:0;display:flex;flex-direction:column;overflow:hidden}
 #qmain{display:flex;flex-direction:column;min-height:0;flex:0 1 auto}#qscroll{overflow:auto;min-height:0;margin:0 -16px;padding:0 16px 14px}#qsaved{overflow:auto;min-height:0}
@@ -76,11 +94,11 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .qacc .ico{width:28px;height:28px;border-radius:8px;font-size:14px}.qacc span{min-width:0;flex:1}.qacc b,.qacc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qacc b{font-size:13.5px;font-weight:600;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qacc small{font-size:12px;color:var(--sub)}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{font-size:13.5px;padding:6px 11px;border-radius:999px}
-.qacc.on,.qchips .on{background:#c9f27a;color:#1b3a00}.qacc.on small{color:#3f5c1c}.qchips .on{font-weight:600}
+.qacc,.qchips button,#qdate{background:var(--card)}.qacc.on,.qchips .on{background:var(--blue);color:#fff}.qacc.on small{color:rgba(255,255,255,.85)}.qchips .on{font-weight:600}
 #qdate{width:auto;font-size:13.5px;padding:5px 11px;border-radius:999px;min-height:33px}
 .qlinks{display:flex;gap:18px;margin-top:8px;font-size:13.5px}
 #qguide{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin-top:8px;font-size:13px;color:var(--sub);align-items:baseline;max-height:30vh;overflow:auto}#qguide kbd{color:var(--text)}
-#qfoot{flex:none;margin:0 -16px;padding:10px 16px 14px;background:var(--qfoot);border-top:1px solid var(--line)}
+#qfoot{flex:none;margin:0 -16px;padding:10px 16px 14px;background:var(--sheet);border-top:1px solid var(--line)}
 .qact{display:flex;gap:8px;margin-top:10px}.qact button{padding:11px 14px}.qact .pri{flex:1;font-weight:600}
 .backlink{display:block;padding:0;margin:0 0 8px}
 #qsaved .row{cursor:pointer}#qsaved .row .del{background:none;color:var(--sub);padding:6px 4px 6px 10px}#qsaved .list{margin-top:8px}
@@ -105,21 +123,12 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .copyrow{display:flex;gap:6px;align-items:center;margin-top:4px}.copyrow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--fill);border-radius:7px;padding:5px 8px;font-size:12px}
 svg text{fill:var(--sub);font-size:11px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-/* liquid glass: translucent panels over a soft color field, with a lit top edge */
-:root{--glass:rgba(255,255,255,.56);--glass2:rgba(255,255,255,.8);--edge:rgba(255,255,255,.85);--rim:rgba(255,255,255,.35);--shadow:0 10px 30px rgba(30,40,80,.10);--fill:rgba(120,120,135,.13);--line:rgba(120,120,135,.16);--field:#eef0f7}
-@media (prefers-color-scheme:dark){:root{--glass:rgba(40,40,48,.48);--glass2:rgba(60,60,70,.7);--edge:rgba(255,255,255,.16);--rim:rgba(255,255,255,.06);--shadow:0 12px 34px rgba(0,0,0,.45);--fill:rgba(160,160,175,.14);--line:rgba(255,255,255,.07);--field:#06060a}}
-body{background:var(--field)}
-body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:
-  radial-gradient(38vmax 38vmax at 8% 4%,rgba(10,108,255,.30),transparent 62%),radial-gradient(34vmax 34vmax at 96% 18%,rgba(46,190,100,.26),transparent 62%),
-  radial-gradient(40vmax 40vmax at 70% 104%,rgba(255,110,40,.22),transparent 62%),radial-gradient(30vmax 30vmax at 20% 80%,rgba(170,80,255,.16),transparent 62%)}
-.card,.list,.sheet,#toast,.tile,nav{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
-  box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--rim),var(--shadow)}
-.card,.list{border-radius:22px}.sheet{border-radius:28px;background:var(--glass2)}
-#toast{background:rgba(30,30,34,.72);color:#fff;border-radius:18px}
-.day{background:rgba(120,120,135,.07)}
-nav{margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;border-radius:24px}
-nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2px 8px rgba(0,0,0,.06)}
-#qa,#modal{background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.card,.list{border-radius:22px}.sheet{border-radius:28px;background:var(--sheet)}
+#toast{background:#2c2c2e;box-shadow:0 8px 24px rgba(0,0,0,.2);border-radius:18px}
+.day{background:var(--fill)}
+nav{margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;border-radius:24px;background:var(--card)}
+nav button.on{background:var(--fill)}
+#qa,#modal{background:rgba(0,0,0,.4)}
 /* account tiles, like iPhone widgets */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
 .tile{border-radius:24px;padding:14px 14px 12px;min-height:122px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s}
@@ -128,8 +137,8 @@ nav button.on{background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge),0 2p
 .tile .bot{position:relative}.tile .bal{font-size:20px;font-weight:700;letter-spacing:-.01em}.tile .ty{font-size:12px;opacity:.88}
 .tile .ico{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.22)}
 /* each tile in its account's own color */
-.tile{background:linear-gradient(150deg,var(--c),var(--c2,color-mix(in srgb,var(--c) 70%,#000)));color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),0 8px 22px color-mix(in srgb,var(--c) 24%,transparent)}
+/* one color, a touch lighter at the top and darker at the bottom */
+.tile{background:linear-gradient(rgba(255,255,255,.05),transparent 50%,rgba(0,0,0,.04)),var(--c);color:var(--ink)}
 .ico.brand{overflow:hidden}.ico.brand img{width:100%;height:100%;object-fit:cover;display:block}.tile .ico.brand{box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}
 .tile .due.due{background:rgba(255,255,255,.93);color:#0b6b33}.tile .due.soon{color:#8a4b00}.tile .due.late{color:#c3200f}
 .tile .netpill{background:color-mix(in srgb,currentColor 20%,transparent);color:inherit}.tile .netpill.off{background:none;box-shadow:inset 0 0 0 1px currentColor;opacity:.75}
@@ -158,7 +167,7 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 .row.picked .check::after{content:"";display:block;width:6px;height:11px;margin:4px 0 0 8px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .row.picked{background:color-mix(in srgb,var(--blue) 10%,transparent)}
 #pickbar{position:sticky;bottom:12px;display:flex;gap:10px;margin-top:12px;z-index:5}
-#pickbar button{flex:1;padding:13px;border-radius:16px;font-size:16px;font-weight:600;background:var(--glass2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow)}
+#pickbar button{flex:1;padding:13px;border-radius:16px;font-size:16px;font-weight:600;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 #pickbar button:first-child{color:var(--red)}#pickbar button.pri{background:var(--blue);color:#fff}
 #pickbar button:disabled{opacity:.45}
 .touchonly{display:none}
@@ -168,7 +177,6 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 .minis .card{padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;min-height:84px}
 .minis .lbl{font-size:12px;line-height:1.25}.minis .big{font-size:20px;margin-top:6px}
 .io .card{position:relative;overflow:hidden}.io .card>*{position:relative}
-.io .card::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,var(--t) 0%,transparent 75%);opacity:.22;pointer-events:none}
 .io .in{--t:var(--acc)}.io .out{--t:var(--red)}.io .net{--t:var(--blue)}.io .net.minus{--t:var(--red)}
 .io .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--t);margin-right:6px;vertical-align:1px}
 .io .small{font-size:11.5px;margin-top:2px}.touchtip{display:none}
@@ -184,34 +192,33 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 .dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 44px}.dtitle button{width:44px}
 .acct-top{display:flex;align-items:center;gap:12px}.acct-top .ico{width:52px;height:52px;border-radius:14px;font-size:18px}
 .acct-top .nm{font-size:15px}.acct-top .big{font-size:26px;font-weight:800;letter-spacing:-.02em}
-.acct-top button{margin-left:auto;background:var(--glass2);border-radius:999px;padding:7px 16px;font-weight:600}
+.acct-top button{margin-left:auto;background:var(--fill);border-radius:999px;padding:7px 16px;font-weight:600}
 .kv{display:flex;justify-content:space-between;gap:12px;margin-top:16px}.kv>div:last-child{text-align:right}
 .kv .v{font-size:18px;font-weight:700}
-.dark{background:#222;color:#fff;border-radius:16px;padding:12px 14px;margin-top:14px;display:grid;grid-template-columns:1fr 1fr}
-.dark>div+div{border-left:1px solid rgba(255,255,255,.25);padding-left:12px}.dark .small{opacity:.8}
+.dark{background:var(--fill);border-radius:16px;padding:12px 14px;margin-top:14px;display:grid;grid-template-columns:1fr 1fr}
+.dark>div+div{border-left:1px solid var(--line);padding-left:12px}.dark .small{opacity:.8}
 .yn{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
-.seg{display:inline-flex;background:var(--glass2);border-radius:999px;padding:3px}.seg button{background:none;border-radius:999px;padding:5px 16px}
-.seg button.on{background:#c9f27a;color:#1b3a00;font-weight:600}
-.tip{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(220,240,120,.22);box-shadow:inset 0 0 0 1px rgba(190,220,60,.55);font-size:13px;text-align:center}
+.seg{display:inline-flex;background:var(--fill);border-radius:999px;padding:3px}.seg button{background:none;border-radius:999px;padding:5px 16px}
+.seg button.on{background:var(--thumb);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.tip{margin:12px 0;padding:12px 14px;border-radius:16px;background:var(--fill);font-size:13px;text-align:center}
 .duebox{text-align:center;padding:16px;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,170,0,.45);background:rgba(255,190,60,.08)}
 .duebox .tag{display:inline-block;color:var(--amber);border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:700;padding:1px 10px;letter-spacing:.03em}
-.duebox .num{font-size:30px;font-weight:800;color:#8a3b0a;margin-top:4px}@media (prefers-color-scheme:dark){.duebox .num{color:#ffb27a}}
-.paybtn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:999px;background:#c9f27a;color:#1b3a00;font-weight:700;font-size:16px}
-.delacc{display:block;margin:22px auto 0;background:#111;color:#fff;border-radius:999px;padding:12px 26px;font-weight:700}
-@media (prefers-color-scheme:dark){.delacc{background:#f2f2f2;color:#111}}
+.duebox .num{font-size:30px;font-weight:800;color:var(--amber);margin-top:4px}
+.paybtn{display:block;width:100%;margin-top:12px;padding:12px;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;font-size:16px}
+.delacc{display:block;margin:22px auto 0;background:var(--card);color:var(--red);border-radius:999px;padding:12px 26px;font-weight:600}
 @media (max-width:800px){
   .touchonly{display:block}
   #pickbar{bottom:calc(92px + env(safe-area-inset-bottom))}
   .row.sel{background:none}.tile.sel{outline:none}.ratelist{max-height:none!important}
-  nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:28px;padding:6px;background:color-mix(in srgb,var(--card) 88%,transparent)}
+  nav{margin:0;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:auto;border-radius:32px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:scale .3s cubic-bezier(.3,1.6,.5,1)}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:110px;border-radius:22px}.tile .bal{font-size:17px}
   #app{grid-template-columns:minmax(0,1fr)}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.card .big{font-size:20px}
   nav{position:fixed;top:auto;flex-direction:row;z-index:10;gap:0}
   nav .brand,nav .sp,nav .k,nav .desk{display:none}
   nav .sub{display:none}nav .ni{display:block;width:24px;height:24px}nav .mob{display:flex}
-  nav button{flex:1;flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:2px;min-height:50px;border-radius:20px;position:relative;color:var(--sub)}
-  nav button.on{color:var(--blue)}
+  nav button{flex:1;flex-direction:column;justify-content:center;font-size:11px;padding:6px 2px;gap:2px;min-height:50px;border-radius:26px;position:relative;z-index:1;color:var(--sub);transition:color .2s}
+  nav button.on{color:var(--blue);background:none}
   nav [data-go="home"]{order:1}nav [data-go="activity"]{order:2}nav .plus{order:3}nav [data-go="accounts"]{order:4}nav .more{order:5}
   nav .plus{flex:0 0 52px;height:52px;margin:0 6px;border-radius:26px;background:var(--blue);color:#fff;font-size:30px;line-height:1;padding:0 0 3px}
   nav button .badge{position:absolute;top:3px;left:calc(50% + 5px)}
@@ -230,6 +237,38 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 /* on-screen keyboard open: popups fit in what's left above it (--vt, --vb are set in JS) */
 html.kb #qa,html.kb #modal{padding-top:calc(var(--vt) + env(safe-area-inset-top) + 8px);padding-bottom:calc(var(--vb) + 8px)}
 .ios-app kbd,.ios-app .topadd{display:none}.ios-app #qguide kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
+/* Liquid glass, only for the phone tab bar (like Time Log's): enough tint to read the labels over colored tiles, with the page still showing through, a lit rim, one highlight
+   that slides between tabs, and a lens while you hold and slide. Chromium also bends the page at the edges (map drawn in script). */
+@media (max-width:800px){
+  nav{--w:calc((100% - 76px)/4)}
+  nav::after{content:"";position:absolute;z-index:0;top:6px;bottom:6px;left:6px;width:var(--w);border-radius:26px;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1px 0 var(--top);pointer-events:none;
+    translate:calc(var(--i,0)*100% + var(--past,0)*64px) 0;transition:translate .45s cubic-bezier(.3,1.25,.4,1),scale .25s cubic-bezier(.3,1.6,.5,1)}
+  nav.holding{scale:1.02}nav.holding::after{scale:1.08 1.12}
+  nav.drag::after{opacity:0}nav.drag button{color:var(--sub)}
+  #lens{position:absolute;z-index:3;top:2px;bottom:2px;left:0;width:calc(var(--w) + 22px);border-radius:30px;overflow:hidden;pointer-events:none;translate:var(--x,0) 0;scale:1.16;transition:translate .06s linear;animation:lens .2s cubic-bezier(.3,1.6,.5,1);
+    background:color-mix(in srgb,var(--card) 96%,transparent);box-shadow:inset 0 0 0 .5px var(--edge),inset 0 1px 1px var(--top),inset 0 -1px 2px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.2)}
+  #lens>div{position:absolute;top:4px;left:0;display:flex;padding:0 6px;translate:calc(var(--x,0px)*-1) 0;transition:translate .06s linear}
+  nav.drag #lens button{color:var(--blue)}nav.drag #lens .plus{color:#fff}
+  @keyframes lens{from{scale:1;opacity:0}}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    nav{background:linear-gradient(to bottom,var(--sheen),transparent 38%),color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);
+      box-shadow:inset 0 1px 0 var(--top),inset 0 -1px 1px rgba(0,0,0,.05),0 0 0 .5px rgba(0,0,0,.06),0 6px 22px rgba(0,0,0,.16)}
+    nav::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,var(--edge),transparent 30%,transparent 70%,var(--edge));
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+    .refract nav{-webkit-backdrop-filter:url(#glass-bend) blur(6px) saturate(160%);backdrop-filter:url(#glass-bend) blur(6px) saturate(160%)}
+  }
+}
+@media (max-width:800px) and (prefers-reduced-transparency:reduce){nav,.refract nav{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}nav::before{display:none}}
+@media (prefers-reduced-motion:reduce){nav,nav::after{transition:none!important}}
+button.card{display:block;width:100%;text-align:left;color:inherit;font:inherit}.minis button.card{display:flex}
+button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}@media (hover:hover){button.card.go:hover{background:color-mix(in srgb,var(--card) 94%,var(--text))}}
+.facts{margin:10px 0 0}.facts div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.facts div:last-child{padding-bottom:0}.facts dt{color:var(--sub)}.facts dd{margin:0}.hint{margin:8px 4px 6px}
+/* Settings and Exchange rates as full pages in the iPhone app, under its own title bar (the app adds .page) */
+.ios-app #modal.page{display:block;overflow:auto;background:var(--bg);padding:0}
+.ios-app #modal.page .sheet{--card:var(--k1);--field:var(--k1);width:100%;max-height:none;overflow:visible;border-radius:0;box-shadow:none;background:none;padding:10px 16px calc(28px + env(safe-area-inset-bottom))}
+.ios-app.full-page main{visibility:hidden}
+.ios-app #modal.page h1,.ios-app #modal.page .closer{display:none}.ios-app #modal.page .ratelist{max-height:none!important}
+.setrow{justify-content:space-between}.setrow .seg button{padding:5px 11px;font-size:14px}button.row.danger{color:var(--red)}
 </style>
 </head>
 <body>
@@ -274,14 +313,15 @@ html.kb #qa,html.kb #modal{padding-top:calc(var(--vt) + env(safe-area-inset-top)
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.14.0"></script>
-<script src="parse.js?v=0.14.0"></script>
+<script src="lang.js?v=0.15.0"></script>
+<script src="parse.js?v=0.15.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.14.0";
+const VERSION = "0.15.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
+const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
 const langSeg = () => `<span class="seg" translate="no"><button type="button" data-act="lang" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-act="lang" data-l="fil" class="${lang === "fil" ? "on" : ""}">Filipino</button></span>`;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -358,8 +398,9 @@ async function loadRates(force) {
   const keep = (perUsd, at) => { const php = +perUsd("PHP"), rates = {}; if (!(php > 0)) throw new Error("no PHP rate");
     Object.keys(P.CURS).forEach(c => { const v = +perUsd(c); if (c !== "PHP" && v > 0) rates[c] = +(php / v).toPrecision(8); });
     FX = { at, got: Date.now(), rates }; try { localStorage.setItem("pera-fx", JSON.stringify(FX)); } catch (e) {} };
-  try { const j = await get("https://open.er-api.com/v6/latest/USD"); keep(c => j.rates[c], j.time_last_update_unix * 1000); }
-  catch (e) { try { const j = await get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json"); keep(c => j.usd[c.toLowerCase()], Date.parse(j.date)); } catch (e2) {} }
+  // public domain (CC0) rates, so no credit line is needed; the second address is the same data on another host
+  for (const u of ["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json", "https://latest.currency-api.pages.dev/v1/currencies/usd.min.json"])
+    try { const j = await get(u); keep(c => j.usd[c.toLowerCase()], Date.parse(j.date)); break; } catch (e) {}
   fxBusy = false; schedule();
 }
 const accCur = id => { const a = D.acc[id]; return a && a.cur && a.cur !== "PHP" && a.type !== "loan" ? a.cur : null; };
@@ -467,7 +508,7 @@ function toggleNet(a) {
 const brandOf = a => a && BRANDS.find(([re]) => re.test(a.name));
 function accTile(a, bal, dueAt) {
   const i = rows.push({ type: "acc", acc: a }) - 1, br = brandOf(a) || [], cur = accCur(a.id);
-  const look = `--c:${br[3] || TYPE_COLORS[a.type] || "#56607a"};--ink:${br[4] || "#fff"}${br[5] ? ";--c2:" + br[5] : ""}`;
+  const look = `--c:${br[3] || TYPE_COLORS[a.type] || "#56607a"};--ink:${br[4] || "#fff"}`;
   let chip = "";
   if (dueAt) { const d = Math.round((startOfDay(dueAt) - startOfDay(Date.now())) / DAY); chip = `<span class="due ${d < 0 ? "late" : d <= 5 ? "soon" : ""}">Due ${fmtDay(dueAt)}</span>`; }
   const L = usesItems(a) ? loanItems(a, bal) : null, nOpen = L ? L.items.filter(i => i.left >= 0.005).length : 0;
@@ -900,6 +941,8 @@ function render() {
     // phones: Home, Activity, +, Accounts, More (same as the iPhone app)
     `<button class="mob plus" data-act="add" aria-label="Add">+</button><button class="mob more ${MORE.some(m => m[0] === here) ? "on" : ""}" data-act="more">${ICONS.more}<span>More</span>${nRev ? `<span class="badge">${nRev}</span>` : ""}</button>` +
     `<div class="sp"></div><button class="desk" data-act="rates"><span>Exchange rates</span></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
+  const at = here === "home" ? 0 : here === "activity" ? 1 : here === "accounts" ? 2 : 3; // where the bar's highlight sits; + takes 64px before Accounts
+  $("#nav").style.setProperty("--i", at); $("#nav").style.setProperty("--past", at > 1 ? 1 : 0);
   rows = []; document.body.classList.toggle("picking", !!pick);
   $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
@@ -932,11 +975,11 @@ function home() {
   const due = up.reduce((s, u) => s + u.amt, 0), nRev = reviewItems().length;
   const hasMac = accs().some(a => a.inNet === false);
   let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri topadd">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
-  <div class="card hero"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</div>
+  <button type="button" class="card hero go" data-go="accounts"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</button>
   <div class="minis">
-    <div class="card"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div></div>
-    <div class="card"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div></div>
-    <div class="card"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div></div>
+    <button type="button" class="card go" data-go="accounts"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div></button>
+    <button type="button" class="card go" data-go="upcoming"><div class="lbl">Due next 30 days</div><div class="big num ${due > w.liquid ? "neg" : ""}">${money(due)}</div></button>
+    <button type="button" class="card go" data-go="insights" data-now="1"><div class="lbl">${MON[new Date().getMonth()]} so far</div><div class="big num">${money(ms.exp)}</div></button>
   </div>`;
   const b = w.b, dues = {}; upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   const shown = accs().filter(a => Math.abs(b[a.id]) >= 0.01 || dues[a.id]);
@@ -970,7 +1013,7 @@ function accounts() {
   const b = balances(), w = netWorth(), dues = {};
   upcoming().forEach(u => { if (u.kind === "loan") dues[u.acc.id] = u.when; });
   let h = `<h1>Accounts<span class="sp"></span><button data-act="newacc">+ Account</button></h1>
-    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><div class="small muted">${accs().filter(a => a.inNet !== false).length} accounts counted · everything: ${money(w.all)} · tap a tile's pill<span class="kbonly"> or press <kbd>W</kbd></span> to include or leave out</div></div>`;
+    <div class="card" style="margin-bottom:6px"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div><dl class="facts"><div><dt>${L("Accounts counted", "Kasamang account")}</dt><dd>${L(`${accs().filter(a => a.inNet !== false).length} of ${accs().length}`, `${accs().filter(a => a.inNet !== false).length} sa ${accs().length}`)}</dd></div><div><dt>${L("All accounts together", "Lahat ng account")}</dt><dd class="num">${money(w.all)}</dd></div></dl></div><p class="small muted hint">${L("Tap Net worth on a tile to count it or leave it out.", "I-tap ang Net worth sa tile para isama o hindi.")}<span class="kbonly"> ${L("Or press", "O pindutin ang")} <kbd>W</kbd>.</span></p>`;
   Object.keys(TYPES).forEach(ty => {
     const list = accs(true).filter(a => a.type === ty && (!a.hidden || ty === "archive")); if (!list.length) return;
     const tot = list.reduce((s, a) => s + b[a.id], 0);
@@ -1191,11 +1234,11 @@ function pickedRows() { return reviewItems().filter(r => pick && pick.has(rkey(r
 
 // ---------- modals ----------
 function modal(html, onSubmit) {
-  $("#mbody").innerHTML = html; $("#modal").classList.add("on");
+  $("#mbody").innerHTML = html; $("#modal").classList.remove("page"); $("#modal").classList.add("on");
   const f = $("#mbody").querySelector("form:not(.nofocus) input,form:not(.nofocus) select"); if (f) { f.focus(); if (f.select) f.select(); }
   $("#mbody").onsubmit = e => { e.preventDefault(); if (onSubmit(new FormData(e.target)) !== false) closeModal(); };
 }
-function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on"); $("#mbody").innerHTML = ""; }
+function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on", "page"); $("#mbody").innerHTML = ""; }
 function setBalance(a) {
   balances(); const b = NAT[a.id], c = accCur(a.id);
   modal(`<form><h1 translate="no">${esc(a.name)}</h1><p class="muted">${L("Pera says", "Sabi ng Pera,")} <b class="num">${mf(b, c)}</b>. ${L("Type what the app/bank shows; the difference is saved as an adjustment.", "I-type ang nakikita mo sa app o bank; ise-save ang diperensya bilang ayos ng balance.")}</p>
@@ -1216,8 +1259,8 @@ function openRates() {
     <div class="split conv"><div class="field"><label>Amount</label><input name="v" inputmode="decimal" value="1"></div><div class="field"><label>From</label><select name="a">${curOptions("USD")}</select></div></div>
     <div class="field"><label>To</label><select name="b">${curOptions("PHP")}</select></div><div class="card convout num" id="cout"></div>
     <h2>${L("1 unit in pesos", "1 unit sa piso")}</h2><div class="list ratelist" style="max-height:34vh;overflow:auto">${Object.keys(P.CURS).filter(c => c !== "PHP").map(c => `<div class="row"><div class="main"><div class="t">${P.CURS[c]}</div><div class="s">${c}</div></div><div class="amt num">${rateText(c)}</div></div>`).join("")}</div>
-    <p class="small muted">${FX.at ? L("Updated ", "Na-update ") + fmtDay(FX.at) + L(", changes daily", ", araw-araw nagbabago") : L("Offline: these are estimates for now", "Offline: tantya lang muna ito")}. ${L("This is the mid-market rate, so your bank or card will give a slightly different one.", "Mid-market rate ito, kaya medyo iba ang bigay ng bank o card.")} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>
-    <div class="btns"><button class="pri">Close</button></div></form>`, () => {});
+    <p class="small muted">${FX.at ? L("Updated ", "Na-update ") + fmtDay(FX.at) + L(", changes daily", ", araw-araw nagbabago") : L("Offline: these are estimates for now", "Offline: tantya lang muna ito")}. ${L("This is the mid-market rate, so your bank or card will give a slightly different one.", "Mid-market rate ito, kaya medyo iba ang bigay ng bank o card.")}</p>
+    <div class="btns closer"><button class="pri">Close</button></div></form>`, () => {});
   const f = $("#mbody form"), draw = () => { const v = P.num(f.v.value) || 0; $("#cout").textContent = `${mf(v, f.a.value)} = ${mf(v * rate(f.a.value) / rate(f.b.value), f.b.value)}`; };
   f.oninput = draw; draw();
 }
@@ -1225,7 +1268,7 @@ const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at te
 function openMore() {
   const n = reviewItems().length, r = (attr, ic, t, s, b) => `<button type="button" class="row" ${attr}><span class="ico">${ic}</span><span class="main"><span class="t">${t}</span><span class="s">${s}</span></span>${b || ""}<span class="muted">›</span></button>`;
   modal(`<form class="morelist"><h1>More</h1><div class="list">${MORE.map(([k, t, s]) => r(`data-go="${k}"`, ICONS[k], t, s, k === "review" && n ? `<span class="badge">${n}</span>` : "")).join("")}</div>
-    <div class="list" style="margin-top:12px">${r('data-act="rates"', ICONS.rates, "Exchange rates", L("Dollar, euro, yen and more", "Dollar, euro, yen at iba pa"))}${r('data-act="settings"', ICONS.settings, "Settings", L("Language, Gmail, backup, sign out", "Wika, Gmail, backup, sign out"))}</div></form>`, () => {});
+    <div class="list" style="margin-top:12px">${r('data-act="rates"', ICONS.rates, "Exchange rates", L("Dollar, euro, yen and more", "Dollar, euro, yen at iba pa"))}${r('data-act="settings"', ICONS.settings, "Settings", L("Theme, language, Gmail, backup", "Tema, wika, Gmail, backup"))}</div></form>`, () => {});
 }
 function editAcc(a) {
   const isNew = !a; a = a || { id: uid(), name: "", type: "wallet", order: 50 };
@@ -1296,14 +1339,14 @@ function setLimit(c) {
 function openSettings() {
   const g = st().gmail || {};
   modal(`<form class="nofocus"><h1>Settings</h1>
-    <div class="yn" style="margin:0 0 6px"><span>${L("Language", "Wika")}</span>${langSeg()}</div>
+    <div class="list"><div class="row setrow"><span>${L("Theme", "Tema")}</span>${themeSeg()}</div><div class="row setrow"><span>${L("Language", "Wika")}</span>${langSeg()}</div></div>
     <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
-    <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
-      <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button><button type="button" data-act="setup">Setup guide</button></div>
+    <h2>Data</h2><div class="list">${[["import", "Import (.json)"], ["export", "Backup (.json)"], ["csv", "Export CSV"], ["hq", "Copy HQ snapshot"], ["setup", "Setup guide"]].map(([k, t]) => `<button type="button" class="row" data-act="${k}"><span class="main">${t}</span><span class="muted">›</span></button>`).join("")}</div>
+    <div class="list" style="margin-top:18px"><button type="button" class="row danger" data-act="signout"><span class="main">${mode === "db" ? "Sign out" : "Leave demo"}</span></button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
     <p class="small muted">${mode === "db" ? "Signed in · syncs to your account, works offline" : "Demo mode · saved in this browser only"} · v${VERSION}</p>
-    <div class="btns"><button type="button" data-act="signout" style="margin-right:auto">${mode === "db" ? "Sign out" : "Leave demo"}</button><button type="button" data-act="close">Close</button><button class="pri">Save</button></div></form>`, fd => {
+    <div class="btns"><button type="button" class="closer" data-act="close">Close</button><button class="pri">Save</button></div></form>`, fd => {
     Store.put("state", { gmail: Object.assign({}, g, { url: fd.get("url").trim(), key: fd.get("key").trim() }) });
     toast("Saved"); setTimeout(() => syncGmail(true), 300);
   });
@@ -1316,7 +1359,9 @@ function help() {
     <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>$12 spotify gcash</kbd> · <kbd>50 sgd food cash</kbd> · <kbd>100 usd @61.5</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
     <div class="btns"><button class="pri">Got it</button></div></form>`, () => {});
 }
-function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function download(name, text, type) {
+  if (window.peraShare) return window.peraShare(name, text); // the iPhone app can't save a page's download, so it opens the share sheet
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 async function importFile(file) {
   const j = JSON.parse(await file.text());
   if (!j.accounts && !j.acc) return toast(L("Not a Pera import file", "Hindi Pera import file"));
@@ -1455,6 +1500,55 @@ document.addEventListener("keydown", e => {
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 function shiftMonth(d) { if (view !== "activity" && view !== "insights") return; const [y, m] = month.split("-").map(Number); const t = new Date(y, m - 1 + d, 1); month = monthKey(t.getTime()); sel = 0; render(); }
+// ---------- glass tab bar (phones) ----------
+// Hold the bar and slide: a lens follows your finger, and letting go opens the tab under it.
+(() => {
+  const bar = $("#nav"), phone = matchMedia("(max-width:800px)");
+  let held = null, justDragged = false, timer = null;
+  const items = () => [...bar.children].filter(b => b.tagName === "BUTTON" && b.offsetWidth).sort((a, b) => a.offsetLeft - b.offsetLeft);
+  const place = x => {
+    const l = $("#lens"), box = bar.getBoundingClientRect(), k = box.width / bar.offsetWidth, px = (x - box.left) / k;
+    if (l) l.style.setProperty("--x", Math.min(Math.max(px - l.offsetWidth / 2, -5), bar.offsetWidth - l.offsetWidth + 5) + "px");
+    return items().reduce((best, b) => { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - px); return !best || d < best[1] ? [b, d] : best; }, null)[0];
+  };
+  const start = x => {
+    clearTimeout(timer); held.drag = true;
+    const l = document.createElement("div"), row = document.createElement("div"); l.id = "lens"; l.setAttribute("aria-hidden", "true");
+    row.style.width = bar.offsetWidth + "px"; items().forEach(b => { const c = b.cloneNode(true); c.tabIndex = -1; row.append(c); });
+    l.append(row); bar.append(l); bar.classList.add("drag"); place(x);
+  };
+  const end = e => {
+    if (!held) return;
+    const was = held.drag, b = was && e ? place(e.clientX) : null;
+    clearTimeout(timer); held = null; bar.classList.remove("holding", "drag"); if ($("#lens")) $("#lens").remove();
+    if (was) { justDragged = true; setTimeout(() => { justDragged = false; }, 400); }
+    if (b) b.click();
+  };
+  bar.addEventListener("pointerdown", e => { if (!phone.matches || e.button) return; held = { x: e.clientX }; bar.classList.add("holding"); timer = setTimeout(() => { if (held) start(held.x); }, 180); });
+  window.addEventListener("pointermove", e => { if (!held) return; if (held.drag) place(e.clientX); else if (Math.abs(e.clientX - held.x) > 6) start(e.clientX); });
+  window.addEventListener("pointerup", end); window.addEventListener("pointercancel", () => end(null));
+  // the browser can still send its own tap after a slide; the slide already decided
+  bar.addEventListener("click", e => { if (justDragged && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // Chromium only: an SVG map says how far each pixel behind the bar's edge is pulled
+  if (!window.chrome || !CSS.supports("backdrop-filter", "url(#a) blur(1px)")) return;
+  const svg = document.createElement("div"); svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"; svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = '<svg width="0" height="0"><filter id="glass-bend" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage x="0" y="0" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+  document.body.append(svg);
+  const img = svg.querySelector("feImage"), cv = document.createElement("canvas"); let last = "", wait = null;
+  const draw = () => {
+    const w = bar.offsetWidth, h = bar.offsetHeight; if (!phone.matches || !w || !h || last === w + "x" + h) return; last = w + "x" + h;
+    const r = Math.min(32, h / 2), band = Math.min(18, h / 2), ctx = cv.getContext("2d"); cv.width = w; cv.height = h;
+    const data = ctx.createImageData(w, h), px = data.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x + .5 - w / 2, dy = y + .5 - h / 2, qx = Math.abs(dx) - (w / 2 - r), qy = Math.abs(dy) - (h / 2 - r), ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy);
+      const pull = Math.pow(Math.max(0, 1 - (r - l - Math.min(Math.max(qx, qy), 0)) / band), 2), i = (y * w + x) * 4;
+      px[i] = 128 - Math.sign(dx) * (l ? ox / l : qx > qy ? 1 : 0) * pull * 127; px[i + 1] = 128 - Math.sign(dy) * (l ? oy / l : qx > qy ? 0 : 1) * pull * 127; px[i + 2] = 128; px[i + 3] = 255;
+    }
+    ctx.putImageData(data, 0, 0); img.setAttribute("width", w); img.setAttribute("height", h); img.setAttribute("href", cv.toDataURL()); document.documentElement.classList.add("refract");
+  };
+  new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(draw, 120); }).observe(bar);
+})();
 // keep popups above the on-screen keyboard
 if (window.visualViewport) {
   const vv = visualViewport, root = document.documentElement, fit = () => {
@@ -1475,7 +1569,7 @@ $("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") cl
 $("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
 document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
 document.addEventListener("click", e => {
-  const g = e.target.closest("[data-go]"); if (g) { if ($("#modal").classList.contains("on")) closeModal(); return go(g.dataset.go); }
+  const g = e.target.closest("[data-go]"); if (g) { if ($("#modal").classList.contains("on")) closeModal(); if (g.dataset.now) month = monthKey(Date.now()); return go(g.dataset.go); }
   const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
   const tn = e.target.closest('[data-act="togglenet"]'); if (tn) return toggleNet(D.acc[tn.dataset.id]);
   const row = e.target.closest("[data-row]");
@@ -1483,7 +1577,7 @@ document.addEventListener("click", e => {
   if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const x = a.dataset.act;
-  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "rates") openRates(); else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
+  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
   else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }
