@@ -7,14 +7,14 @@ A keyboard-first money tracker: many accounts, loans and installments, budgets, 
 This repo holds code only. No balances, accounts or transactions are stored here.
 
 ## Add (press N or ⌘K)
-Type one line, tap the form under it, or mix both: `150 coffee`, then tap an account. Typing lights up the matching account and category; a tap wins over the guess. Tabs: Expense, Income, Transfer, Installment. Every account shows its logo and balance. **☆** saves an entry you often add; **Saved entries** fills it back in.
+Tap the form, type one line in the field at the bottom, or mix both: `150 coffee`, then tap an account. Typing lights up the matching account and category; a tap wins over the guess. Tabs: Expense, Income, Transfer, Installment. Every account shows its logo and balance. **☆** saves an entry you often add; **Saved entries** fills it back in.
 
 - `150 coffee gcash`: expense
 - `+2000 coaching gcash`: income
 - `mari > gcash 500`: transfer
 - `pay maya 2000 from mari`: loan payment
 - add `kahapon`, `nov 20`, `#dates`, `fee 10`; `2.5k` works too
-- **Paste a list…** (in Add): paste many lines from Notes at once. A line with only a date (`nov 28`) sets the day for the lines under it; lines without an account use the one you pick.
+- **Paste a list…** (in Add): paste many lines from Notes at once. A line with only a date (`nov 28`) sets the day for the lines under it; lines without an account use the one you pick. **‹ Back** returns to Add and keeps what you typed.
 
 Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` search, `R` review Gmail, `P` mark paid, `B` set a real balance, `?` all shortcuts.
 

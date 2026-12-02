@@ -12,7 +12,7 @@
     "Savings": "Ipon", "Loan": "Utang", "Asset": "Ari-arian", "Archived": "Naka-archive", "✓ Net worth": "✓ Net worth", "Not in net worth": "Wala sa net worth", "Count in net worth (W)": "Isama sa net worth (W)",
     "tap a tile's pill": "i-tap ang pill ng tile", "or press": "o pindutin ang", "to include or leave out": "para isama o hindi", "+ Bill": "+ Bayarin", "Next 30 days:": "Susunod na 30 araw:",
     "Monthly": "Buwanan", "Total amount": "Kabuuan", "Total paid": "Nabayaran", "Remaining": "Natitira", "Repayment schedule": "Iskedyul ng bayad", "Paid": "Bayad na", "Already paid": "Bayad na", "Next payment": "Susunod na bayad",
-    "Overdue": "Lampas na sa due", "overdue": "lampas na", "Entries": "Mga entry", "Edit": "I-edit", "Back": "Bumalik", "Back (Esc)": "Bumalik (Esc)",
+    "Overdue": "Lampas na sa due", "overdue": "lampas na", "Entries": "Mga entry", "Edit": "I-edit", "Back": "Bumalik", "‹ Back": "‹ Bumalik", "Back (Esc)": "Bumalik (Esc)",
     "Goal amount": "Goal", "Interest rate": "Interes", "Set a goal": "Maglagay ng goal", "This year": "Ngayong taon", "Available credit": "Magagamit pa", "Credit limit": "Credit limit", "Add to Total Net Worth?": "Isama sa net worth?",
     "Yes": "Oo", "No": "Hindi", "PAYMENT DUE": "MAY BABAYARAN", "Due date:": "Due date:", "Total amount due": "Kailangang bayaran", "Pay Bill": "Magbayad", "Items to pay": "Mga item na babayaran", "Paid items": "Mga bayad na item",
     "Transactions": "Mga transaksyon", "Set real balance": "Ilagay ang totoong balance", "Hide account": "Itago ang account", "Unhide account": "Ilabas ang account", "Hide": "Itago", "Unhide": "Ilabas",

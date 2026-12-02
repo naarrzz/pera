@@ -62,12 +62,14 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .hint{color:var(--sub);font-size:13px;margin-top:10px}
 #qa,#modal{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:20}
 #qa.on,#modal.on{display:flex}
-.sheet{background:var(--card);border-radius:18px;padding:16px;width:min(620px,94vw);max-height:84vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-#qin{font-size:20px;padding:12px 14px}
-#qprev{margin-top:10px;min-height:28px}#qprev .chip{font-size:13px;padding:3px 9px}
+.sheet{background:var(--card);border-radius:18px;padding:16px;width:min(620px,94vw);max-height:min(84vh,100%);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#qin{font-size:19px;padding:11px 14px}
+#qprev{display:flex;gap:5px;align-items:center;margin-bottom:8px;min-height:26px;overflow-x:auto;scrollbar-width:none}#qprev::-webkit-scrollbar{display:none}#qprev>*{flex:none;margin:0}#qprev .chip{font-size:13px;padding:3px 9px}
 #qa{--qfoot:#f4f4f8}@media (prefers-color-scheme:dark){#qa{--qfoot:#34343c}}
-#qa .sheet{padding-bottom:0}
-#qtabs{display:flex;margin-top:12px}#qtabs button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}
+/* tabs stay on top, the form scrolls, the typed line and Add stay at the bottom near the thumb */
+#qa .sheet{padding-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+#qmain{display:flex;flex-direction:column;min-height:0;flex:0 1 auto}#qscroll{overflow:auto;min-height:0;margin:0 -16px;padding:0 16px 14px}#qsaved{overflow:auto;min-height:0}
+#qtabs{display:flex;flex:none}#qtabs button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}
 .qlbl{font-size:12px;color:var(--sub);margin:12px 2px 5px;display:flex;justify-content:space-between;align-items:center}.qlbl button{font-size:13px;padding:0}
 .qaccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
 .qacc{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:14px;min-width:0}
@@ -76,10 +78,11 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{font-size:13.5px;padding:6px 11px;border-radius:999px}
 .qacc.on,.qchips .on{background:#c9f27a;color:#1b3a00}.qacc.on small{color:#3f5c1c}.qchips .on{font-weight:600}
 #qdate{width:auto;font-size:13.5px;padding:5px 11px;border-radius:999px;min-height:33px}
-.qlinks{display:flex;gap:18px;margin-top:14px;font-size:13.5px}
-#qguide{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin-top:10px;font-size:13px;color:var(--sub);align-items:baseline}#qguide kbd{color:var(--text)}
-#qfoot{position:sticky;bottom:0;display:flex;gap:8px;margin:14px -16px 0;padding:10px 16px 14px;background:var(--qfoot);border-top:1px solid var(--line);z-index:1}
-#qfoot button{padding:11px 14px}#qfoot .pri{flex:1;font-weight:600}
+.qlinks{display:flex;gap:18px;margin-top:8px;font-size:13.5px}
+#qguide{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin-top:8px;font-size:13px;color:var(--sub);align-items:baseline;max-height:30vh;overflow:auto}#qguide kbd{color:var(--text)}
+#qfoot{flex:none;margin:0 -16px;padding:10px 16px 14px;background:var(--qfoot);border-top:1px solid var(--line)}
+.qact{display:flex;gap:8px;margin-top:10px}.qact button{padding:11px 14px}.qact .pri{flex:1;font-weight:600}
+.backlink{display:block;padding:0;margin:0 0 8px}
 #qsaved .row{cursor:pointer}#qsaved .row .del{background:none;color:var(--sub);padding:6px 4px 6px 10px}#qsaved .list{margin-top:8px}
 .field{margin:8px 0}.field label{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 2px}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
@@ -216,13 +219,16 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
   button.link{padding:4px 0}
   #modal:has(.morelist){align-items:flex-end;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
   main{padding:16px 14px 130px}
-  #qa,#modal{padding-top:8vh}.split{grid-template-columns:1fr}
+  #qa,#modal{padding-top:8vh;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#qa{align-items:flex-end}#qa .sheet{max-height:100%}.split{grid-template-columns:1fr}
   .kbonly{display:none}.touchtip{display:inline}
   /* no keyboard on a phone: hide shortcut keys, keep the quick add examples */
   kbd{display:none}#qguide kbd,.ex kbd{display:inline}
   .minis{gap:8px}.minis .card{padding:10px 11px;min-height:78px}.minis .lbl{font-size:11.5px}.minis .big{font-size:15px}
   .hero .big{font-size:30px}
 }
+/* in the iPhone app the bottom safe area already includes its tab bar, so popups end above it */
+/* on-screen keyboard open: popups fit in what's left above it (--vt, --vb are set in JS) */
+html.kb #qa,html.kb #modal{padding-top:calc(var(--vt) + env(safe-area-inset-top) + 8px);padding-bottom:calc(var(--vb) + 8px)}
 .ios-app kbd,.ios-app .topadd{display:none}.ios-app #qguide kbd,.ios-app .ex kbd{display:inline}.ios-app .kbonly{display:none}.ios-app .touchtip{display:inline}
 </style>
 </head>
@@ -245,18 +251,22 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
   <main id="main"></main>
 </div>
 <div id="qa"><div class="sheet">
-  <input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="150 coffee gcash">
-  <div id="qprev"></div>
   <div id="qmain">
     <div id="qtabs" class="seg"></div>
-    <div id="qform"></div>
-    <div class="qlbl">Date</div>
-    <div class="qchips"><span id="qdays" style="display:contents"></span><input id="qdate" type="date" aria-label="Date"></div>
-    <div id="qlinks" class="qlinks"></div>
-    <div id="qguide" hidden></div>
+    <div id="qscroll">
+      <div id="qform"></div>
+      <div class="qlbl">Date</div>
+      <div class="qchips"><span id="qdays" style="display:contents"></span><input id="qdate" type="date" aria-label="Date"></div>
+    </div>
   </div>
   <div id="qsaved" hidden></div>
-  <div id="qfoot"><button data-q="keep" title="Save this entry for next time">☆</button><button data-q="save" class="pri" id="qgo">Add</button></div>
+  <div id="qfoot">
+    <div id="qprev"></div>
+    <input id="qin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Quick add" placeholder="Quick add: 150 coffee cash">
+    <div id="qlinks" class="qlinks"></div>
+    <div id="qguide" hidden></div>
+    <div class="qact"><button data-q="keep" title="Save this entry for next time">☆</button><button data-q="save" class="pri" id="qgo">Add</button></div>
+  </div>
 </div></div>
 <div id="modal"><div class="sheet" id="mbody"></div></div>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
@@ -264,12 +274,12 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.13.0"></script>
-<script src="parse.js?v=0.13.0"></script>
+<script src="lang.js?v=0.14.0"></script>
+<script src="parse.js?v=0.14.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.13.0";
+const VERSION = "0.14.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const langSeg = () => `<span class="seg" translate="no"><button type="button" data-act="lang" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-act="lang" data-l="fil" class="${lang === "fil" ? "on" : ""}">Filipino</button></span>`;
@@ -557,7 +567,7 @@ function openQA(text, editTx, inboxIds) {
   qaEdit = editTx || null; qaInbox = inboxIds || null;
   qaPick = editTx ? { kind: editTx.kind, acc: editTx.acc, ...(editTx.to ? { to: editTx.to } : {}), ...(editTx.cat ? { cat: editTx.cat } : {}) } : {};
   balances(); qaBal = NAT;
-  $("#qa").classList.add("on"); $("#qa .sheet").scrollTop = 0;
+  $("#qa").classList.add("on"); $("#qscroll").scrollTop = 0;
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   $("#qguide").hidden = true; showSaved(false);
   // the examples use this person's own accounts
@@ -591,7 +601,7 @@ function renderSaved() {
 function qaTap(q, v) {
   const r = P.parse($("#qin").value, Object.assign(ctx(), { pick: qaPick })), loan = D.acc[r.acc] && D.acc[r.acc].type === "loan";
   if (q === "save") return saveQA();
-  if (q === "guide") { $("#qguide").hidden = !$("#qguide").hidden; if (!$("#qguide").hidden) $("#qguide").scrollIntoView({ block: "center" }); return; }
+  if (q === "guide") { $("#qguide").hidden = !$("#qguide").hidden; return; }
   if (q === "saved") return showSaved(true);
   if (q === "back") return showSaved(false);
   if (q === "unsave") { const old = st().saved || []; undoStack.push([{ kind: "state", prev: { saved: old } }]); Store.put("state", { saved: old.filter(s => s.id !== v) }); renderSaved(); preview(); return toast("Removed", true); }
@@ -641,7 +651,7 @@ function renderQAForm(r) {
   const day0 = inputDay(r.t || (qaEdit ? qaEdit.t : Date.now())), n = new Date(), mid = d => new Date(n.getFullYear(), n.getMonth(), n.getDate() - d).getTime();
   put("#qdays", [["Today", mid(0)], ["Yesterday", mid(1)]].map(([s, t]) => btn("day", t, inputDay(t) === day0, s)).join(""));
   if ($("#qdate").value !== day0) $("#qdate").value = day0;
-  $("#qin").placeholder = { exp: "150 coffee", inc: "2000 coaching", xfer: "500", inst: "3300 shoes" }[tab];
+  $("#qin").placeholder = "Quick add: " + { exp: "150 coffee cash", inc: "2000 coaching cash", xfer: "cash > gcash 500", inst: "3300 shoes 3mos" }[tab];
   $("#qgo").textContent = qaEdit ? "Save" : { exp: "Add expense", inc: "Add income", xfer: "Add transfer", inst: "Add installment" }[tab];
 }
 // months to pay when this entry is a purchase on a per-item loan (PayLater), else 0
@@ -692,9 +702,15 @@ function saveQA(again) {
   if (again && !qaEdit) { $("#qin").value = ""; qaPick = {}; qaSaid = P.parse("", ctx()).said; balances(); qaBal = NAT; preview(); } else closeQA();
 }
 // ---------- paste a list (from Notes etc.) ----------
+let bulkDraft = "", bulkFrom = null; // what was typed on each side, so Back and forth loses nothing
+function bulkBack() {
+  const f = bulkFrom || { text: "", pick: {} }; bulkDraft = $("#mbody textarea").value;
+  closeModal(); openQA(f.text); qaPick = f.pick; preview();
+}
 function openBulk() {
+  bulkFrom = { text: $("#qin").value, pick: qaPick };
   const list = accs(false), def = (D.acc[st().lastAcc] && st().lastAcc) || (list.find(a => a.type === "cash") || list[0] || {}).id;
-  modal(`<form><h1>Paste a list</h1>
+  modal(`<form><button type="button" class="link backlink" data-act="bulkback">‹ Back</button><h1>Paste a list</h1>
     <p class="muted small">One entry per line, same as quick add. A line with only a date (<span class="ex"><kbd>nov 28</kbd></span>) sets the day for the lines under it.</p>
     <div class="field"><textarea name="list" rows="7" autocapitalize="off" spellcheck="false" placeholder="nov 28&#10;195 baon&#10;15 tric pa school&#10;37 coffee 7-eleven maribank"></textarea></div>
     <div class="field"><label>No account written? Use</label><select name="acc" translate="no">${list.map(a => `<option value="${a.id}" ${a.id === def ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
@@ -722,6 +738,7 @@ function openBulk() {
     }).join("") + `</div>` + (bad ? `<p class="small muted">${bad} line${bad === 1 ? "" : "s"} will be skipped.</p>` : "");
     const b = $("#bgo"); b.disabled = !n; b.textContent = n ? `Add ${n}` : "Add";
   };
+  ta.value = bulkDraft; bulkDraft = ""; if (ta.value) draw();
   ta.oninput = draw; sel.onchange = draw; ta.focus();
 }
 function bulkRows(text, acc) {
@@ -1175,7 +1192,7 @@ function pickedRows() { return reviewItems().filter(r => pick && pick.has(rkey(r
 // ---------- modals ----------
 function modal(html, onSubmit) {
   $("#mbody").innerHTML = html; $("#modal").classList.add("on");
-  const f = $("#mbody").querySelector("input,select"); if (f) { f.focus(); if (f.select) f.select(); }
+  const f = $("#mbody").querySelector("form:not(.nofocus) input,form:not(.nofocus) select"); if (f) { f.focus(); if (f.select) f.select(); }
   $("#mbody").onsubmit = e => { e.preventDefault(); if (onSubmit(new FormData(e.target)) !== false) closeModal(); };
 }
 function closeModal() { if (document.activeElement) document.activeElement.blur(); $("#modal").classList.remove("on"); $("#mbody").innerHTML = ""; }
@@ -1278,11 +1295,10 @@ function setLimit(c) {
 }
 function openSettings() {
   const g = st().gmail || {};
-  modal(`<form><h1>Settings</h1>
+  modal(`<form class="nofocus"><h1>Settings</h1>
     <div class="yn" style="margin:0 0 6px"><span>${L("Language", "Wika")}</span>${langSeg()}</div>
     <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
-    <h2>${L("Other currencies", "Ibang currency")}</h2><div class="btns" style="justify-content:flex-start"><button type="button" data-act="rates">${L("Today's rates", "Palitan ngayon")}</button></div>
     <h2>Data</h2><div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
       <button type="button" data-act="import">Import (.json)</button><button type="button" data-act="export">Backup (.json)</button><button type="button" data-act="csv">Export CSV</button><button type="button" data-act="hq">Copy HQ snapshot</button><button type="button" data-act="setup">Setup guide</button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
@@ -1439,6 +1455,15 @@ document.addEventListener("keydown", e => {
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 function shiftMonth(d) { if (view !== "activity" && view !== "insights") return; const [y, m] = month.split("-").map(Number); const t = new Date(y, m - 1 + d, 1); month = monthKey(t.getTime()); sel = 0; render(); }
+// keep popups above the on-screen keyboard
+if (window.visualViewport) {
+  const vv = visualViewport, root = document.documentElement, fit = () => {
+    const below = root.clientHeight - vv.offsetTop - vv.height;
+    root.classList.toggle("kb", vv.scale < 1.05 && root.clientHeight - vv.height > 120);
+    root.style.setProperty("--vt", Math.max(0, vv.offsetTop) + "px"); root.style.setProperty("--vb", Math.max(0, below) + "px");
+  };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
+}
 $("#qin").addEventListener("input", typedQA);
 $("#qdate").addEventListener("change", e => { const [y, m, d] = e.target.value.split("-").map(Number); if (y > 1999) { qaPick.t = new Date(y, m - 1, d).getTime(); preview(); } });
 $("#qa").addEventListener("mousedown", e => {
@@ -1458,7 +1483,7 @@ document.addEventListener("click", e => {
   if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const x = a.dataset.act;
-  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "settings") openSettings(); else if (x === "rates") openRates(); else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
+  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "rates") openRates(); else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
   else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }
