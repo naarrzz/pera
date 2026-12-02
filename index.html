@@ -74,7 +74,10 @@ h1 .sp{flex:1}h1 button{font-size:15px;font-weight:500}h2{font-size:13px;text-tr
 .isplit{display:flex;justify-content:space-between;margin-top:12px}.ibar{height:8px;border-radius:4px;margin-top:12px}
 .ico.step{border-radius:50%;font-size:14px;font-weight:700;background:none;box-shadow:inset 0 0 0 2px var(--fill)}
 .ico.step.ok{background:var(--acc);color:#fff;box-shadow:none}.row .s.okt{color:var(--acc);font-weight:600}.row.done .amt{color:var(--sub)}
-h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
+h1 button[data-act="back"]{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
+h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
+/* swipe right to go back (loan and account pages) */
+.detail #main{touch-action:pan-y pinch-zoom}.backing{overflow-x:clip}
 .chip{display:inline-block;background:var(--fill);border-radius:7px;padding:1px 8px;font-size:12px;margin:2px 4px 0 0}
 .chip.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .empty{padding:22px;text-align:center;color:var(--sub)}
@@ -122,7 +125,7 @@ h1 button[data-act="back"]{font-size:24px;padding:0 10px;line-height:1}
 .steps{margin:0;padding-left:22px;line-height:1.55}.steps li{margin:8px 0}.steps b{font-weight:650}
 .copyrow{display:flex;gap:6px;align-items:center;margin-top:4px}.copyrow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--fill);border-radius:7px;padding:5px 8px;font-size:12px}
 svg text{fill:var(--sub);font-size:11px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.split[hidden]{display:none}
 .card,.list{border-radius:22px}.sheet{border-radius:28px;background:var(--sheet)}
 #toast{background:#2c2c2e;box-shadow:0 8px 24px rgba(0,0,0,.2);border-radius:18px}
 .day{background:var(--fill)}
@@ -189,7 +192,7 @@ button.row{width:100%;text-align:left;background:none;border-radius:0}button.row
 .mtab tr.sec th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--sub);padding-top:14px}
 .mtab tr.worth th,.mtab tr.worth td{font-weight:750;color:var(--text);border-top:1px solid var(--line)}
 /* account details, like Lemoneyd */
-.dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 44px}.dtitle button{width:44px}
+.dtitle{font-size:19px;text-align:center}.dtitle>span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtitle .sp{flex:0 0 40px}
 .acct-top{display:flex;align-items:center;gap:12px}.acct-top .ico{width:52px;height:52px;border-radius:14px;font-size:18px}
 .acct-top .nm{font-size:15px}.acct-top .big{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .acct-top button{margin-left:auto;background:var(--fill);border-radius:999px;padding:7px 16px;font-weight:600}
@@ -313,12 +316,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.16.1"></script>
-<script src="parse.js?v=0.16.1"></script>
+<script src="lang.js?v=0.17.0"></script>
+<script src="parse.js?v=0.17.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.16.1";
+const VERSION = "0.17.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -339,6 +342,10 @@ const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return 
 // ---------- data ----------
 // Everything is a transaction: opening balances and "set balance" are "adj" entries, so balances are always sums.
 const D = { acc: {}, tx: {}, inbox: {}, state: {} };
+// Tax the bank takes from interest. Philippine banks withhold 20% on savings; funds (UITF) already show gains after tax.
+const defTax = type => type === "savings" ? 20 : 0;
+const taxOf = a => a.tax == null ? defTax(a.type) : a.tax;
+const pctText = v => +v.toFixed(3) + "%";
 const TYPES = { cash: "Cash", wallet: "Wallet", savings: "Savings", invest: "Investment", loan: "Loan", asset: "Asset", archive: "Archived" };
 const LIQUID = ["cash", "wallet", "savings"];
 const DEFAULT_STATE = { cats: P.DEFAULT_CATS, budgets: {}, recurring: [], gmail: {}, lastAcc: null };
@@ -933,6 +940,7 @@ const ICONS = { home: svg('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.
   settings: svg('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>') };
 let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, backTo = "accounts";
 const isDetail = v => v === "loan" || v === "acct";
+const BACK = '<button data-act="back" title="Back (Esc)" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l-7 7 7 7"/></svg></button>';
 function go(v) { pick = null; view = v; sel = 0; if (v !== "activity") accFilter = null; if (!isDetail(v)) loanAcc = null; render(); window.scrollTo(0, 0); }
 let pending = false;
 function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
@@ -948,7 +956,7 @@ function render() {
     `<div class="sp"></div><button class="desk" data-act="rates"><span>Exchange rates</span><kbd>F</kbd></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
   const at = here === "home" ? 0 : here === "activity" ? 1 : here === "accounts" ? 2 : 3; // where the bar's highlight sits; + takes 64px before Accounts
   $("#nav").style.setProperty("--i", at); $("#nav").style.setProperty("--past", at > 1 ? 1 : 0);
-  rows = []; document.body.classList.toggle("picking", !!pick);
+  rows = []; document.body.classList.toggle("picking", !!pick); document.body.classList.toggle("detail", isDetail(view));
   $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
   markSel(false);
@@ -1043,7 +1051,7 @@ function loanView() {
   const up = upcoming().find(u => u.kind === "loan" && u.acc.id === a.id);
   let due = up ? new Date(up.when) : a.due ? new Date(nextDue(a.due, () => false)) : null;
   const pct = total ? Math.min(100, paid / total * 100) : 0;
-  let h = `<h1><button data-act="back" title="Back (Esc)">‹</button>${accIcon(a)}<span translate="no">${esc(a.name)}</span><span class="sp"></span><button data-act="loanentries">Entries</button><button data-act="editloan">Edit <kbd>E</kbd></button></h1>
+  let h = `<h1>${BACK}${accIcon(a)}<span translate="no">${esc(a.name)}</span><span class="sp"></span><button data-act="loanentries">Entries</button><button data-act="editloan">Edit <kbd>E</kbd></button></h1>
   <div class="card inst"><div class="ihead"><b>Monthly</b><span class="pill">${paidN}/${n}</span></div>
     <div class="itot"><div class="small muted">Total amount</div><div class="num">${money(total)}</div><div class="small muted">${money(amt)} × ${n}${a.due ? ` · due every ${a.due}${ordinal(a.due)}` : ""}</div></div>
     <div class="isplit"><div><div class="small muted">Total paid</div><div class="big num">${money(paid)}</div></div>
@@ -1075,7 +1083,7 @@ function payLoan(a) { const u = upcoming().find(x => x.kind === "loan" && x.acc.
 function acctView() {
   const a = D.acc[loanAcc]; if (!a) { view = "accounts"; return accounts(); }
   const bal = balances()[a.id], cur = accCur(a.id), nat = NAT[a.id], isLoan = a.type === "loan", saves = a.type === "savings" || a.type === "invest";
-  let h = `<h1 class="dtitle"><button data-act="back" title="Back (Esc)">‹</button><span><span translate="no">${esc(a.name.split(" ")[0])}</span> – <span>${esc(TYPES[a.type] || "")}</span></span><span class="sp"></span></h1>
+  let h = `<h1 class="dtitle">${BACK}<span><span translate="no">${esc(a.name.split(" ")[0])}</span> – <span>${esc(TYPES[a.type] || "")}</span></span><span class="sp"></span></h1>
   <div class="card" style="padding:16px 18px"><div class="acct-top">${accIcon(a)}<div><div class="nm" translate="no">${esc(a.name)}</div><div class="big num ${bal < 0 ? "neg" : ""}">${mf(nat, cur)}</div>${cur ? `<div class="small muted num">≈ ${money(bal)} · 1 ${cur} = ${rateText(cur)}</div>` : ""}</div><button data-act="editacc">Edit</button></div>`;
   if (saves) {
     const now = new Date(), yr = now.getFullYear(), mk = monthKey(Date.now());
@@ -1087,6 +1095,11 @@ function acctView() {
       <div class="bar ibar"><i style="width:${pct}%"></i></div>
       <div class="kv" style="margin-top:6px"><b class="small">${pct.toFixed(1)}% saved</b><b class="small num">${mf(Math.max(0, a.goal - nat), cur)} left</b></div>`;
     } else h += `<div class="kv"><div><div class="small muted">Goal amount</div><button class="link" data-act="editacc">Set a goal</button></div><div><div class="small muted">Interest rate</div><div class="v num">${a.rate ? a.rate + "% p.a." : "—"}</div></div></div>`;
+    if (a.rate) {
+      const tax = taxOf(a), net = a.rate * (1 - tax / 100);
+      h += `<div class="kv"><div><div class="small muted">Withholding tax</div><div class="v num">${pctText(tax)}</div></div><div><div class="small muted">Rate after tax</div><div class="v num">${pctText(net)} p.a.</div></div></div>`;
+      if (nat > 0) h += `<p class="small muted" style="margin:10px 0 0">${L("About", "Mga")} <b class="num">${mf(nat * net / 1200, cur)}</b> ${L("interest a month after tax, at this balance.", "na interes kada buwan pagkatapos ng tax, sa balance na ito.")}</p>`;
+    }
     h += `<div class="dark"><div><div class="small">Interest earned · ${MON[now.getMonth()]}</div><b class="num">${money(m)}</b></div><div><div class="small">This year</div><b class="num">${money(y)}</b></div></div>`;
   }
   if (isLoan) {
@@ -1281,29 +1294,37 @@ function editAcc(a) {
   modal(`<form><h1>${isNew ? "New account" : "Edit account"}</h1>
     <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(a.name)}" required></div>
     <div class="field"><label>Type</label><select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
-    <div class="field"><label>${L("Currency (not for loans)", "Currency (hindi pwede sa utang)")}</label><select name="cur">${curOptions(a.cur || "PHP")}</select></div>
     <div class="split"><div class="field"><label>Short names for quick add (space-separated)</label><input name="alias" value="${esc(al)}" placeholder="gcash gc"></div>
-    <div class="field"><label>Bank (for Gmail)</label><select name="bank" translate="no"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div></div>
-    <div class="split"><div class="field"><label>Due day (1–31, loans)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
+    <div class="field" data-for="cash wallet savings invest asset archive"><label>Currency</label><select name="cur">${curOptions(a.cur || "PHP")}</select></div></div>
+    <div class="field" data-for="wallet savings invest loan"><label>Bank (for Gmail)</label><select name="bank" translate="no"><option value="">—</option>${["maribank", "bpi", "cimb", "metrobank", "maya"].map(k => `<option ${a.bank === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+    <div class="field" data-for="savings invest"><label>Savings goal</label><input name="goal" inputmode="decimal" value="${a.goal || ""}"></div>
+    <div class="split" data-for="savings invest"><div class="field"><label>Interest rate (% a year)</label><input name="rate" inputmode="decimal" value="${a.rate || ""}"></div>
+    <div class="field"><label>Withholding tax (% of interest)</label><input name="tax" inputmode="decimal" value="${taxOf(a)}"></div></div>
+    <div class="split" data-for="loan"><div class="field"><label>Due day (1–31)</label><input name="due" inputmode="numeric" value="${a.due || ""}"></div>
     <div class="field"><label>Credit limit</label><input name="limit" inputmode="decimal" value="${a.limit || ""}"></div></div>
-    <div class="split"><div class="field"><label>Savings goal</label><input name="goal" inputmode="decimal" value="${a.goal || ""}"></div>
-    <div class="field"><label>Interest rate (% a year)</label><input name="rate" inputmode="decimal" value="${a.rate || ""}"></div></div>
-    <div class="split"><div class="field"><label>Installment per month</label><input name="iamt" inputmode="decimal" value="${inst.amt || ""}"></div>
+    <div class="split" data-for="loan"><div class="field"><label>Installment per month</label><input name="iamt" inputmode="decimal" value="${inst.amt || ""}"></div>
     <div class="field"><label>Number of months</label><input name="in" inputmode="numeric" value="${inst.n || ""}"></div></div>
-    ${isNew ? `<div class="field"><label>Starting balance (negative for a loan)</label><input name="open" inputmode="decimal" value="0"></div>` : ""}
+    ${isNew ? `<div class="field"><label data-for="cash wallet savings invest asset archive">Starting balance</label><label data-for="loan">How much you owe now</label><input name="open" inputmode="decimal" value="0"></div>` : ""}
     <div class="field"><label><input type="checkbox" name="net" ${a.inNet !== false ? "checked" : ""} style="width:auto"> Count in net worth</label></div>
     <div class="btns">${isNew ? "" : `<button type="button" data-act="hideacc" data-id="${a.id}" style="margin-right:auto">${a.hidden ? "Unhide" : "Hide"}</button>`}<button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
-    const n = Object.assign({}, a, { name: fd.get("name").trim(), type: fd.get("type"), alias: fd.get("alias").toLowerCase().split(/\s+/).filter(Boolean),
-      bank: fd.get("bank") || null, due: +fd.get("due") || null, limit: P.num(fd.get("limit")) || null, inNet: !!fd.get("net"),
-      goal: P.num(fd.get("goal")) || null, rate: P.num(fd.get("rate")) || null, cur: fd.get("type") !== "loan" && fd.get("cur") !== "PHP" ? fd.get("cur") : null });
-    const ia = P.num(fd.get("iamt")), inn = +fd.get("in"); n.inst = ia && inn ? { amt: ia, n: inn } : null;
+    // only what the type uses is saved, so a savings account can't keep a due day or an installment
+    const type = fd.get("type"), loan = type === "loan", saves = type === "savings" || type === "invest", num = k => P.num(fd.get(k)) || null;
+    const n = Object.assign({}, a, { name: fd.get("name").trim(), type, alias: fd.get("alias").toLowerCase().split(/\s+/).filter(Boolean),
+      bank: (loan || saves || type === "wallet") && fd.get("bank") || null, inNet: !!fd.get("net"), cur: !loan && fd.get("cur") !== "PHP" ? fd.get("cur") : null,
+      goal: saves ? num("goal") : null, rate: saves ? num("rate") : null, tax: saves ? Math.min(100, Math.max(0, num("tax") || 0)) : null,
+      due: loan && +fd.get("due") || null, limit: loan ? num("limit") : null });
+    const ia = num("iamt"), inn = +fd.get("in"); n.inst = loan && ia && inn ? { amt: ia, n: inn } : null;
     const ops = [{ kind: "acc", id: n.id, next: n }];
-    const open = isNew ? P.num(fd.get("open")) : 0;
+    let open = isNew ? P.num(fd.get("open")) : 0; if (loan && open) open = -Math.abs(open);
     if (open) { const t = adjTx(n.id, open, n.cur, "Opening balance"); ops.push({ kind: "tx", id: t.id, next: t }); }
     // currency changed: old entries keep their pesos and get an amount in the new currency at today's rate
     if (!isNew && n.cur && n.cur !== a.cur) Object.values(D.tx).filter(t => (t.acc === n.id || t.to === n.id) && !(t.cv && t.cv[n.cur] != null)).forEach(t => ops.push({ kind: "tx", id: t.id, next: Object.assign({}, t) }));
     changeMany(ops, "Saved " + n.name);
   });
+  // show only the fields that fit the picked type
+  const f = $("#mbody form"); let taxTyped = a.tax != null;
+  const fit = () => { f.querySelectorAll("[data-for]").forEach(el => { el.hidden = !el.dataset.for.split(" ").includes(f.elements.type.value); }); if (!taxTyped) f.tax.value = defTax(f.elements.type.value); };
+  f.tax.oninput = () => { taxTyped = true; }; f.elements.type.onchange = fit; fit();
 }
 // one PayLater item: months to pay and the first due date (if TikTok's schedule differs from Pera's guess)
 function editItem(it) {
@@ -1452,6 +1473,7 @@ document.addEventListener("pointermove", e => {
   const dx = e.clientX - sw.x, dy = e.clientY - sw.y, w = sw.w;
   if (!sw.moved) {
     if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    if (dx > 0 && !sw.base && isDetail(view)) { sw = null; return; } // that one goes back
     sw.moved = true; try { sw.row.setPointerCapture(e.pointerId); } catch (_) {}
     if (openSwipe && openSwipe !== w) closeOpenSwipe();
     w.classList.add("moving"); sw.row.style.transition = "none";
@@ -1473,6 +1495,36 @@ document.addEventListener("click", e => {
   if (justSwiped && w) { e.stopPropagation(); return; }
   if (w && w.classList.contains("open")) { e.stopPropagation(); closeOpenSwipe(); }
 }, true);
+
+// ---------- swipe right to go back, same as the ‹ button ----------
+let bk = null, justBack = false;
+function bkReset() { const m = $("#main"); m.style.transition = m.style.transform = m.style.opacity = ""; document.documentElement.classList.remove("backing"); }
+document.addEventListener("pointerdown", e => {
+  if (bk && (bk.done || !e.isPrimary)) { bkEnd(false); return; } // a second finger cancels it
+  if (bk) { bk = null; bkReset(); } // the last swipe never ended (its row was redrawn)
+  if (e.pointerType === "mouse" || !e.isPrimary || !isDetail(view) || openSwipe || !e.target.closest("#main")) return;
+  bk = { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.timeStamp, dx: 0, on: false, done: false };
+});
+document.addEventListener("pointermove", e => {
+  if (!bk || bk.done || e.pointerId !== bk.id) return;
+  const dx = e.clientX - bk.x, dy = e.clientY - bk.y;
+  if (!bk.on) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (dx < 10 || dx < Math.abs(dy) * 1.3) { bk = null; return; } // scrolling, or a swipe left on a row
+    bk.on = true; document.documentElement.classList.add("backing"); $("#main").style.transition = "none";
+  }
+  bk.dx = Math.max(0, dx); $("#main").style.transform = `translateX(${bk.dx}px)`;
+});
+function bkEnd(ok, e) {
+  if (!bk || bk.done) return; if (!bk.on) { bk = null; return; }
+  const b = bk, m = $("#main"), w = innerWidth, fast = e && b.dx > 40 && b.dx / Math.max(1, e.timeStamp - b.t) > 0.5, leave = ok && (b.dx > w * 0.33 || fast);
+  b.done = true; justBack = true; setTimeout(() => { justBack = false; }, 350); // the swipe shouldn't also tap what's under it
+  m.style.transition = "transform .2s ease-out,opacity .2s ease-out"; m.style.transform = leave ? `translateX(${w}px)` : "translateX(0)"; if (leave) m.style.opacity = "0";
+  setTimeout(() => { bk = null; bkReset(); if (leave && isDetail(view)) go(backTo); }, 200);
+}
+document.addEventListener("pointerup", e => { if (bk && e.pointerId === bk.id) bkEnd(true, e); });
+document.addEventListener("pointercancel", e => { if (bk && e.pointerId === bk.id) bkEnd(false); });
+window.addEventListener("click", e => { if (justBack && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 // ---------- keyboard ----------
 document.addEventListener("keydown", e => {
