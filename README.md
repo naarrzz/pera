@@ -16,7 +16,7 @@ Tap the form, type one line in the field at the bottom, or mix both: `150 coffee
 - add `kahapon`, `nov 20`, `#dates`, `fee 10`; `2.5k` works too
 - **Paste a list…** (in Add): paste many lines from Notes at once. A line with only a date (`nov 28`) sets the day for the lines under it; lines without an account use the one you pick. **‹ Back** returns to Add and keeps what you typed.
 
-Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` search, `R` review Gmail, `P` mark paid, `B` set a real balance, `?` all shortcuts.
+Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` search, `R` review Gmail, `F` exchange rates, `P` mark paid, `B` set a real balance, `?` all shortcuts.
 
 ## Gmail auto-log
 `gmail/` is a Google Apps Script that reads bank alert emails (MariBank, BPI, CIMB, Metrobank, Maya statements) read-only and hands them to Pera's Review list. Transfers between your own accounts get paired; ones you already logged get linked, not doubled. New users: the setup wizard (shown on a new account, or Settings → Setup guide) walks them through copying the shared template script, deploying it as a web app and pasting the link. Pera makes a random key and sends it once (`?claim=`); the script keeps the first one it gets, so nobody else can connect to it later. `gmail/push-template.sh` updates the template from `Code.gs`. (Older setup: `gmail/Key.gs` with `const PERA_KEY = "...";`, not committed, still works.)

@@ -313,12 +313,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.15.0"></script>
-<script src="parse.js?v=0.15.0"></script>
+<script src="lang.js?v=0.16.0"></script>
+<script src="parse.js?v=0.16.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.15.0";
+const VERSION = "0.16.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -398,9 +398,14 @@ async function loadRates(force) {
   const keep = (perUsd, at) => { const php = +perUsd("PHP"), rates = {}; if (!(php > 0)) throw new Error("no PHP rate");
     Object.keys(P.CURS).forEach(c => { const v = +perUsd(c); if (c !== "PHP" && v > 0) rates[c] = +(php / v).toPrecision(8); });
     FX = { at, got: Date.now(), rates }; try { localStorage.setItem("pera-fx", JSON.stringify(FX)); } catch (e) {} };
-  // public domain (CC0) rates, so no credit line is needed; the second address is the same data on another host
-  for (const u of ["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json", "https://latest.currency-api.pages.dev/v1/currencies/usd.min.json"])
-    try { const j = await get(u); keep(c => j.usd[c.toLowerCase()], Date.parse(j.date)); break; } catch (e) {}
+  // Frankfurter: official reference rates from central banks (PHP/USD comes from the BSP), dated per day, no key, CORS open.
+  // Fallback: the CC0 currency-api (no credit needed). Both are daily rates, none is tick-by-tick.
+  const qs = Object.keys(P.CURS).filter(c => c !== "USD").join(",");
+  const tries = [
+    async () => { const j = await get("https://api.frankfurter.dev/v2/rates?base=USD&quotes=" + qs), m = { USD: 1 }; j.forEach(x => { m[x.quote] = x.rate; });
+      keep(c => m[c], Date.parse(j[0].date)); },
+    async () => { const j = await get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"); keep(c => j.usd[c.toLowerCase()], Date.parse(j.date)); }];
+  for (const t of tries) try { await t(); break; } catch (e) {}
   fxBusy = false; schedule();
 }
 const accCur = id => { const a = D.acc[id]; return a && a.cur && a.cur !== "PHP" && a.type !== "loan" ? a.cur : null; };
@@ -940,7 +945,7 @@ function render() {
     `<button data-go="${k}" class="${MORE.some(m => m[0] === k) ? "sub " : ""}${here === k ? "on" : ""}">${ICONS[k]}<span>${l}</span>${k === "review" && nRev ? `<span class="badge">${nRev}</span>` : `<kbd class="k">${n + 1}</kbd>`}</button>`).join("") +
     // phones: Home, Activity, +, Accounts, More (same as the iPhone app)
     `<button class="mob plus" data-act="add" aria-label="Add">+</button><button class="mob more ${MORE.some(m => m[0] === here) ? "on" : ""}" data-act="more">${ICONS.more}<span>More</span>${nRev ? `<span class="badge">${nRev}</span>` : ""}</button>` +
-    `<div class="sp"></div><button class="desk" data-act="rates"><span>Exchange rates</span></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
+    `<div class="sp"></div><button class="desk" data-act="rates"><span>Exchange rates</span><kbd>F</kbd></button><button class="desk" data-act="add"><span>Add</span><kbd>N</kbd></button><button class="desk" data-act="settings"><span>Settings</span><kbd>,</kbd></button><button class="desk" data-act="help"><span>Shortcuts</span><kbd>?</kbd></button>`;
   const at = here === "home" ? 0 : here === "activity" ? 1 : here === "accounts" ? 2 : 3; // where the bar's highlight sits; + takes 64px before Accounts
   $("#nav").style.setProperty("--i", at); $("#nav").style.setProperty("--past", at > 1 ? 1 : 0);
   rows = []; document.body.classList.toggle("picking", !!pick);
@@ -1353,7 +1358,7 @@ function openSettings() {
 }
 function help() {
   modal(`<form><h1>Shortcuts</h1><div class="small" style="line-height:2">
-    <kbd>N</kbd> or <kbd>⌘K</kbd> add · <kbd>+</kbd> add income · <kbd>1</kbd>–<kbd>7</kbd> pages · <kbd>R</kbd> review Gmail · <kbd>/</kbd> search · <kbd>,</kbd> settings<br>
+    <kbd>N</kbd> or <kbd>⌘K</kbd> add · <kbd>+</kbd> add income · <kbd>1</kbd>–<kbd>7</kbd> pages · <kbd>R</kbd> review Gmail · <kbd>F</kbd> exchange rates · <kbd>/</kbd> search · <kbd>,</kbd> settings<br>
     <kbd>J</kbd> <kbd>K</kbd> or arrows move · <kbd>Enter</kbd> open · <kbd>E</kbd> edit · <kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> or <kbd>U</kbd> undo<br>
     Accounts: <kbd>B</kbd> set real balance, <kbd>W</kbd> in/out of net worth · Upcoming: <kbd>P</kbd> paid · Review: <kbd>Enter</kbd> add, <kbd>X</kbd> skip, <kbd>A</kbd> add all · Activity: <kbd>[</kbd> <kbd>]</kbd> month</div>
     <h2>Quick add</h2><div class="small" style="line-height:2"><kbd>150 coffee gcash</kbd> · <kbd>+15000 salary mari</kbd> · <kbd>bpi &gt; mari 1250</kbd> · <kbd>pay maya 2000 from mari</kbd> · <kbd>89 grab kahapon</kbd> · <kbd>$12 spotify gcash</kbd> · <kbd>50 sgd food cash</kbd> · <kbd>100 usd @61.5</kbd> · <kbd>500 #dates cash nov 20</kbd> · <kbd>2.5k ...</kbd></div>
@@ -1488,7 +1493,7 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
   const n = "1234567".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
-  const map = { n: () => openQA(""), "+": () => openQA("+"), "=": () => openQA("+"), r: () => go("review"), ",": openSettings, "?": help, u: undo,
+  const map = { n: () => openQA(""), "+": () => openQA("+"), "=": () => openQA("+"), r: () => go("review"), f: openRates, ",": openSettings, "?": help, u: undo,
     "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
     k: () => { sel = Math.max(0, sel - 1); markSel(true); }, ArrowUp: () => { sel = Math.max(0, sel - 1); markSel(true); },
