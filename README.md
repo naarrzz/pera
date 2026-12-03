@@ -32,7 +32,7 @@ Both apps call `window.peraAction("add" | "saved" | "acc", …)` in `index.html`
 ## Sign in
 Email and password (with Create account), or Continue with Google. Google blocks sign-in inside app web views, so the iOS app runs it in the system sign-in sheet and hands the page the ID token.
 
-The Android app has email and password only for now: if you use Google, open Pera in Chrome instead.
+The Android app (0.2.0 or newer) does the same with Android's own account picker (`GoogleSignIn.kt`). It needs an Android OAuth client in the Firebase project's Google Cloud, with package `com.narzalcaide.pera` and the signing key's SHA-1. In 0.1.0 it's email and password only.
 
 ## Android app
 1. Open [Pera.apk](https://github.com/naarrzz/pera/releases/latest/download/Pera.apk) on the phone (Android 8 or newer).

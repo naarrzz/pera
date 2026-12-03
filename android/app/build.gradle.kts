@@ -38,5 +38,11 @@ android {
 dependencies {
     implementation("androidx.activity:activity:1.11.0")
     implementation("androidx.core:core:1.17.0")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0") // Android 13 and older
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.9") // Play services asks for a version too old for the file pickers
+    }
     implementation("androidx.webkit:webkit:1.14.0")
 }

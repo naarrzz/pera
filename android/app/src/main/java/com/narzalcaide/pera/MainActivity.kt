@@ -186,6 +186,10 @@ class MainActivity : ComponentActivity() {
             "saved" -> QuickAdd.setSaved(this, msg.optJSONArray("saved") ?: return)
             "lang" -> QuickAdd.setLang(this, msg.optString("lang"))
             "add" -> showKeyboard()
+            "google" -> GoogleSignIn.start(this) { token, error ->
+                val args = listOf(token, error).joinToString(",") { it?.let(JSONObject::quote) ?: "null" }
+                if (!isDestroyed) web.evaluateJavascript("if (window.peraGoogle) peraGoogle($args)", null)
+            }
             "save" -> {
                 val name = msg.optString("name").substringAfterLast('/').ifBlank { "pera.txt" }
                 toSave = msg.optString("text")
@@ -292,15 +296,20 @@ class MainActivity : ComponentActivity() {
         const val START_URL = "$ORIGIN/"
 
         // Runs before the page's own code. "ios-app" is the class Pera's CSS uses for "inside the phone app": it hides
-        // keyboard hints, the install step, and Continue with Google, which Google blocks inside app web views.
+        // keyboard hints and the install step. "native-google" and the webkit handler are the iPhone app's way of running
+        // Continue with Google outside the page; here they lead to GoogleSignIn.
         // Pera's code is private to its own scope, so Back uses the same keys and buttons a person would.
         private val BRIDGE = """
 (function () {
   if (window.top !== window) return;
   var root = document.documentElement;
   function post(m) { if (window.PeraAndroid) PeraAndroid.postMessage(JSON.stringify(m)); }
-  function tag() { (document.documentElement || root).classList.add("ios-app", "android-app"); }
+  function tag() { (document.documentElement || root).classList.add("ios-app", "android-app"); if (window.PeraAndroid) document.documentElement.classList.add("native-google"); }
   if (root) tag();
+  if (window.PeraAndroid) {
+    window.peraNativeGoogle = true;
+    window.webkit = { messageHandlers: { peraGoogle: { postMessage: function () { post({ type: "google" }); } } } };
+  }
   window.peraShare = function (name, text) { post({ type: "save", name: name, text: text }); };
   function on(id) { var e = document.getElementById(id); return !!e && e.classList.contains("on"); }
   function esc() { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); }
