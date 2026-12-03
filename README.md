@@ -2,7 +2,7 @@
 
 A keyboard-first money tracker: many accounts, loans and installments, budgets, upcoming payments. Works offline and syncs when back online (Firebase, same login as [Time Log](https://github.com/naarrzz/time-log)). Made for the Mac keyboard, works on iPhone from the Home Screen.
 
-**Live:** https://pera.narzangelo.com
+**Live:** https://pera.narzangelo.com · **Android:** [download Pera.apk](https://github.com/naarrzz/pera/releases/latest/download/Pera.apk)
 
 This repo holds code only. No balances, accounts or transactions are stored here.
 
@@ -24,11 +24,23 @@ Keys: `1`–`7` pages, `J`/`K` move, `E` edit, `⌫` delete, `⌘Z` undo, `/` se
 ## Sign in
 Email and password (with Create account), or Continue with Google. Google blocks sign-in inside app web views, so the iOS app runs it in the system sign-in sheet and hands the page the ID token.
 
+The Android app has email and password only for now: if you use Google, open Pera in Chrome instead.
+
+## Android app
+1. Open [Pera.apk](https://github.com/naarrzz/pera/releases/latest/download/Pera.apk) on the phone (Android 8 or newer).
+2. Android asks to allow installs from your browser. Allow it, then tap **Install**. It isn't on the Play Store, so Play Protect may warn about an unknown developer.
+3. Sign in, or tap **Try demo**.
+
+It opens the live site, so web updates show up by themselves. The Kotlin code in `android/` adds what a page can't do inside an app: the Back button, saving backups with Android's file picker, status bars that match the theme, and an offer to update when there is a new release. Tested on an Android 16 emulator.
+
+Build with JDK 17 and the Android SDK (path in `android/local.properties`): `cd android && ./gradlew assembleRelease`. Releases are tagged `app-v0.1.0` and carry the file as `Pera.apk`, always signed with the same key.
+
 ## Texts (SMS) auto-log
 iPhone apps can't read other apps' texts or notifications, so an iOS Shortcuts automation sends them instead: *Message contains "Ref"* and *"bill of"* → **Get Contents of URL** (POST JSON `key`, `from`, `text`) to the same script. One-time codes are refused and never stored. Texts Pera can't read still show up in Review so you can type the amount. Send `"test": true` to see how a text parses without saving it.
 
 ## Files
 - `index.html`: the app (vanilla JS, no build step) · `parse.js`: quick-add parser · `sw.js`: offline cache
+- `android/`: the Android app
 - `test.mjs`, `gmail/test.mjs`: `node test.mjs && node gmail/test.mjs`
 
 Data lives in Firestore under `users/{uid}/pera_*`, protected by the same rules as Time Log (each account reads and writes only its own data).
