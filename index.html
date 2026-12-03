@@ -316,12 +316,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="lang.js?v=0.17.0"></script>
-<script src="parse.js?v=0.17.0"></script>
+<script src="lang.js?v=0.17.1"></script>
+<script src="parse.js?v=0.17.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.17.0";
+const VERSION = "0.17.1";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1796,6 +1796,7 @@ function startDb(user) {
   db.doc(root + "/pera/state").onSnapshot(d => { D.state = d.exists ? d.data() : {}; if (!listen.state) { listen.state = 1; ready(); } else schedule(); }, () => { if (!listen.state) { listen.state = 1; ready(); } });
 }
 function showLogin(msg) { $("#app").hidden = true; $("#login").hidden = false; if (msg) { $("#lerr").textContent = msg; $("#lerr").hidden = false; } }
+$("#ldemo").onclick = startDemo;
 $("#llang").innerHTML = langSeg();
 $("#llang").onclick = e => { const b = e.target.closest("[data-l]"); if (b) PeraLang.set(b.dataset.l); };
 $("#llead").textContent = L("Same account as Time Log. Your money data stays in your account only, no one else can see it.", "Parehong account sa Time Log. Sa account mo lang ang data ng pera mo, walang ibang nakakakita.");
