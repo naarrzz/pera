@@ -3,4 +3,11 @@
     <string name="offline_title">Can\'t open Pera</string>
     <string name="offline_text">Check your internet, then try again. After the first time, Pera also opens offline.</string>
     <string name="retry">Try again</string>
+    <string name="log">Log sa Pera</string>
+    <string name="add">Add</string>
+    <string name="add_fil">Idagdag</string>
+    <string name="widget_name">Quick add</string>
+    <string name="widget_description">Log in Pera with one tap.</string>
+    <string name="widget_hint">Tap ☆ in quick add to keep the entries you log often here.</string>
+    <string name="widget_hint_fil">I-tap ang ☆ sa quick add para lumabas dito ang madalas mong i-log.</string>
 </resources>

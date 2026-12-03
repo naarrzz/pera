@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutId="add"
+        android:shortcutShortLabel="@string/add">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pera://add"
+            android:targetClass="com.narzalcaide.pera.MainActivity"
+            android:targetPackage="com.narzalcaide.pera" />
+    </shortcut>
+</shortcuts>

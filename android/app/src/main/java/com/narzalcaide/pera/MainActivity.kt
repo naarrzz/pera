@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -38,6 +39,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var offline: View
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var toSave: String? = null
+    private var action: String? = null // from a widget, tile or shortcut, until the page can take it
+    private var wantKeyboard = false
     private val prefs by lazy { getSharedPreferences("app", Context.MODE_PRIVATE) }
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -98,7 +101,13 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = back()
         })
 
+        if (savedInstanceState == null) handleLink(intent)
         web.loadUrl(START_URL)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
     }
 
     override fun onResume() {
@@ -128,6 +137,40 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** A tap on the widget, tile or a shortcut. Reopening Pera from recents brings the same intent back, so skip that. */
+    private fun handleLink(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        action = QuickAdd.args(intent.data) ?: return
+        wantKeyboard = intent.data == QuickAdd.ADD // a saved entry is already filled in and only needs Save
+        runAction()
+    }
+
+    /** Pera holds the action itself until it's signed in and ready. Here it only waits for the page to exist. */
+    private fun runAction() {
+        val args = action ?: return
+        web.evaluateJavascript("window.peraAction ? String(peraAction(...$args)) : ''") { result ->
+            if (result != "\"true\"" && result != "\"false\"") return@evaluateJavascript // not loaded yet: onPageFinished tries again
+            if (action == args) action = null
+            if (result == "\"true\"") showKeyboard()
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && action == null) showKeyboard()
+    }
+
+    private fun showKeyboard() {
+        if (!wantKeyboard || !hasWindowFocus()) return // not in front yet: onWindowFocusChanged tries again
+        if (!web.hasFocus()) web.requestFocus() // asking again would move to the page's next button
+        web.evaluateJavascript("(i => !!i && (i.focus(), true))(document.querySelector('#qa.on #qin'))") { open ->
+            if (open != "true" || !wantKeyboard) return@evaluateJavascript // not open yet: the page's "add" message tries again
+            wantKeyboard = false
+            // Not WindowInsetsController: it asks for focus again, which moves the cursor out of the field.
+            getSystemService(InputMethodManager::class.java).showSoftInput(web, 0)
+        }
+    }
+
     private fun receive(text: String) {
         val msg = try {
             JSONObject(text)
@@ -140,6 +183,9 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putString("color", color).apply()
                 paint(color)
             }
+            "saved" -> QuickAdd.setSaved(this, msg.optJSONArray("saved") ?: return)
+            "lang" -> QuickAdd.setLang(this, msg.optString("lang"))
+            "add" -> showKeyboard()
             "save" -> {
                 val name = msg.optString("name").substringAfterLast('/').ifBlank { "pera.txt" }
                 toSave = msg.optString("text")
@@ -190,6 +236,7 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            runAction()
             if (offline.visibility != View.VISIBLE) return
             // Finished can also mean Android's own error page, so look for Pera itself.
             view.evaluateJavascript("!!document.getElementById('app')") { if (it == "true") offline.visibility = View.GONE }
@@ -269,6 +316,11 @@ class MainActivity : ComponentActivity() {
   };
   document.addEventListener("DOMContentLoaded", function () {
     tag();
+    function lang() { post({ type: "lang", lang: document.documentElement.lang }); }
+    new MutationObserver(lang).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    lang();
+    var qa = document.getElementById("qa");
+    if (qa) new MutationObserver(function () { if (on("qa")) post({ type: "add" }); }).observe(qa, { attributes: true, attributeFilter: ["class"] });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
     function color() { post({ type: "color", color: meta.content }); }
