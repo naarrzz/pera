@@ -1,0 +1,8 @@
+# Firebase web API keys are public by design (access is controlled by Firestore
+# rules and the key's HTTP referrer restriction), so they are not treated as leaks.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Firebase web config"
+regexes = ['''AIza[0-9A-Za-z_-]{35}''']
