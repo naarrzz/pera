@@ -1778,16 +1778,23 @@ function setupInstall() {
 }
 
 // ---------- phone widgets and shortcuts ----------
-// The phone apps call peraAction. It only opens quick add, filled in or blank: saving is always a tap here.
-// add [text] · saved <id> · acc <account name> [text]. Says whether quick add is open.
+// The phone apps call peraAction. It opens quick add, filled in or blank; saving is a tap here, except "log".
+// add [text] · saved <id> · acc <account name> [text] · log <account name> <text> (saves at once if complete, else opens quick add filled in).
+// Says whether quick add is open, or "saved".
 let heldAction = null;
 window.peraAction = (action, arg, text) => {
-  if (!["add", "saved", "acc"].includes(action)) return false;
+  if (!["add", "saved", "acc", "log"].includes(action)) return false;
   if ($("#app").hidden) { heldAction = $("#login").hidden ? [action, arg, text] : null; return false; } // still loading: startApp runs it
   const typed = [...$("#mbody").querySelectorAll("input,textarea")].some(i => i.type === "checkbox" || i.type === "radio" ? i.checked !== i.defaultChecked : i.value !== i.defaultValue);
   if ($("#modal").classList.contains("on")) { if (typed || !accs().length) return false; closeModal(); }
   if ($("#qa").classList.contains("on") && (qaEdit || qaInbox || $("#qin").value.trim() || Object.keys(qaPick).length)) return true; // keep what's being written
   const str = v => typeof v === "string" ? v.slice(0, 300) : "";
+  if (action === "log") {
+    openQA(str(text)); const id = str(arg) && P.findAcc(str(arg), accs()); if (id) qaPick = { acc: id };
+    if (!str(text).trim()) { preview(); return true; }
+    if (qaReady(preview())) { saveQA(); return "saved"; }
+    return true; // something is missing: stays open, filled in
+  }
   openQA(action === "add" ? str(arg) : action === "acc" ? str(text) : "");
   if (action === "saved") qaTap("use", arg);
   if (action === "acc") { const id = P.findAcc(str(arg), accs()); if (id) { qaPick = { acc: id }; preview(); } }
