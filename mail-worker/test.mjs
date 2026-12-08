@@ -29,8 +29,13 @@ check("key is 43 url-safe characters", /^[A-Za-z0-9_-]{43}$/.test(key), key);
 const vf = mime("Gmail Team <forwarding-noreply@google.com>", "(#123456789) Gmail Forwarding Confirmation - Receive Mail from someone@gmail.com",
   "someone@gmail.com has requested to automatically forward mail to your email address<br>Confirmation code: 123456789<br>To allow someone@gmail.com =\r\nto automatically forward mail, click https://mail-settings.google.com/mail/vf-secret");
 const v = await readEmail(vf);
-check("forwarding confirmation keeps only the code", v && v.dir === "verify" && v.code === "123456789" && !JSON.stringify(v).includes("vf-secret"), JSON.stringify(v));
+check("forwarding confirmation keeps the code and link only", v && v.dir === "verify" && v.code === "123456789" && v.link === "https://mail-settings.google.com/mail/vf-secret" && !JSON.stringify(v).includes("requested"), JSON.stringify(v));
 check("code from someone else is ignored", verifyCode("evil@x.com", "(#123456789) Gmail Forwarding Confirmation", "") === null);
+
+// newer Gmail: a link, no code
+const vl = await readEmail(mime("Gmail Team <forwarding-noreply@google.com>", "Gmail Forwarding Confirmation - Receive Mail from someone@gmail.com",
+  '<p>someone@gmail.com has requested to automatically forward mail to your email address.</p><p>To allow this, <a href="https://mail-settings.google.com/mail/vf-%5BANGjdJ9x%5D-abc&amp;x=1">click here</a></p>'));
+check("link-only confirmation keeps the link", vl && vl.dir === "verify" && vl.link === "https://mail-settings.google.com/mail/vf-%5BANGjdJ9x%5D-abc&x=1" && !vl.code, JSON.stringify(vl));
 
 // bank email → same item as Code.gs
 const bank = await readEmail(mime("MariBank PH Alerts <alerts@maribank.com.ph>", "Successful Debit Card Transaction",
@@ -68,7 +73,7 @@ await deliver(made.address, mime("news@shop.com", "Sale!", "<p>50% off PHP 999</
 const [, got] = await call("GET", "/?key=" + made.key + "&since=0");
 check("GET returns the code and the bank item only", got.items.length === 2 && got.items.some(i => i.code === "123456789") && got.items.some(i => i.amt === 93), JSON.stringify(got));
 const rows = env.DB.raw.prepare("SELECT json FROM items").all().map(r => r.json).join(" ");
-check("nothing but parsed fields in storage", !/Please save|vf-secret|Hi NAME/.test(rows), rows);
+check("nothing but parsed fields in storage", !/Please save|Hi NAME|requested/.test(rows), rows);
 
 const [, t1] = await call("POST", "/", { key: made.key, from: "GCash", text: "You received P800.00 from Pay and Go. New balance is P800.00 11-02-26 2:27PM. Ref no. 1" });
 const [, t2] = await call("POST", "/", { key: made.key, from: "GCash", text: "Your OTP to link your device is 000000." });

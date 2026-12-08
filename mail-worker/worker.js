@@ -36,11 +36,18 @@ async function save(db, inbox, item) {
 }
 
 // ---------- email → item ----------
-// Gmail's "confirm forwarding" email: only the code is kept, so Pera can show it in the setup steps.
+// Gmail's "confirm forwarding" email: only the code and/or the confirm link are kept, so Pera can show them in the setup steps.
+// (Gmail used to send a code; since late 2026 it sends only a link.) The link only confirms forwarding to this same Pera address.
 export function verifyCode(from, subj, text) {
   if (!/forwarding-noreply@google\.com/i.test(from)) return null;
   const m = String(subj).match(/\(#(\d{6,12})\)/) || String(text).match(/Confirmation code:\s*(\d{6,12})/i);
   return m ? m[1] : null;
+}
+export function verifyLink(from, html, text) {
+  if (!/forwarding-noreply@google\.com/i.test(from)) return null;
+  const urls = (String(html) + " " + String(text)).match(/https:\/\/(?:mail-settings|mail|isolated\.mail)\.google\.com\/[^\s"'<>)]+/gi) || [];
+  const u = urls.find(x => /\/vf-|verify|confirm/i.test(x));
+  return u ? u.replace(/&amp;/g, "&") : null;
 }
 const BANK_RE = new RegExp(SENDERS.map(s => s.replace(/[.]/g, "\\.")).join("|"), "i");
 // An email forwarded by hand ("Fwd: ...") comes from the user; find the bank sender and subject inside it.
@@ -58,8 +65,11 @@ export async function readEmail(raw) {
   const text = e.html ? toText(e.html) : String(e.text || "");
   const t = Date.parse(e.date) || Date.now();
   const id = "m-" + (await sha(e.messageId || from + subj + t)).slice(0, 20);
-  const code = verifyCode(from, subj, text);
-  if (code) return { id: "verify-" + code, t: Date.now(), dir: "verify", code };
+  if (/forwarding-noreply@google\.com/i.test(from)) {
+    const code = verifyCode(from, subj, text), link = verifyLink(from, e.html || "", e.text || "");
+    if (!code && !link) return null;
+    return Object.assign({ id: "verify-" + (code || (await sha(link)).slice(0, 12)), t: Date.now(), dir: "verify" }, code ? { code } : {}, link ? { link } : {});
+  }
   const src = unwrap(from, subj, text);
   if (!src || isCode(subj + " " + text)) return null;
   const it = parseMessage(src.from, src.subj, text);
