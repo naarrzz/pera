@@ -97,6 +97,7 @@ h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
 .qacc{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:14px;min-width:0}
 .qacc .ico{width:28px;height:28px;border-radius:8px;font-size:14px}.qacc span{min-width:0;flex:1}.qacc b,.qacc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qacc b{font-size:13.5px;font-weight:600;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qacc small{font-size:12px;color:var(--sub)}
+.row.kid{padding-left:34px}.row.kid .ico{transform:scale(.85)}
 .tripbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:12px;padding:12px 14px;border:1px solid var(--acc)}.tripbar .main{flex:1;min-width:0}.stag.trip{color:var(--sub)}
 #qwho{width:120px;min-height:40px;padding:8px 12px;border-radius:999px;font-size:13.5px;background:var(--card);border:1px dashed var(--line,#8884)}.qsplit{margin-top:8px}.qsplit button{min-height:40px;padding:8px 13px}.ipicks{display:flex;flex-wrap:wrap;gap:6px;max-height:156px;overflow:auto;padding:2px}.ipk{min-width:44px;min-height:44px;padding:4px;border-radius:12px;background:var(--card);border:2px solid transparent;display:grid;place-items:center;font-size:12px}.ipk.on{border-color:var(--acc,#2f6fe4)}.ipk .ico{margin:0}.ipk-own{width:64px;min-height:44px;text-align:center;border-radius:12px;font-size:18px}.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{font-size:13.5px;padding:6px 11px;border-radius:999px}
 .qacc,.qchips button,#qdate{background:var(--card)}.qacc.on,.qchips .on{background:var(--blue);color:#fff}.qacc.on small{color:rgba(255,255,255,.85)}.qchips .on{font-weight:600}
@@ -318,12 +319,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.22.0"></script>
-<script src="parse.js?v=0.22.0"></script>
+<script src="lang.js?v=0.23.0"></script>
+<script src="parse.js?v=0.23.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.22.0";
+const VERSION = "0.23.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -791,11 +792,13 @@ function answer(q) {
   if (q.q === "spent") { const ms = monthStats(mk);
     if (q.kind === "inc") return L(`Income in ${mon}: `, `Kinita ngayong ${mon}: `) + money(ms.inc);
     return q.cat ? `${catOf(q.cat).icon} ${q.cat}, ${mon}: ${money(ms.byCat[q.cat] || 0)}` : L(`Spent in ${mon}: `, `Nagastos ngayong ${mon}: `) + money(ms.exp); }
-  if (q.q === "budget") { const ms = monthStats(monthKey(Date.now())), bud = st().budgets || {};
-    const one = c => { const lim = +bud[c] || 0, sp = ms.byCat[c] || 0; return !lim ? `${c}: ${L("no limit", "walang limit")} (${money(sp)})` : sp > lim ? `${c}: ${money(sp - lim)} ${L("over", "lampas")}` : `${c}: ${money(lim - sp)} ${L("left", "natitira")}`; };
+  if (q.q === "budget") { const bud = st().budgets || {}, now = Date.now(), [cs, ce] = period("month", now);
+    const one = c => { const i = budgetInfo(c, now); return !i ? `${c}: ${L("no limit", "walang limit")} (${money(spentIn(c, cs, ce))})` : i.sp > i.lim ? `${c}: ${money(i.sp - i.lim)} ${L("over", "lampas")}` : `${c}: ${money(i.left)} ${L("left", "natitira")}${i.b.per !== "month" ? " (" + PERS[i.b.per].toLowerCase() + ")" : ""}`; };
     if (q.cat) return one(q.cat);
-    const tot = Object.values(bud).reduce((a, v) => a + (+v || 0), 0); if (!tot) return L("No budgets set yet", "Wala pang budget");
-    return (tot >= ms.exp ? money(tot - ms.exp) + L(" left of ", " natitira sa ") : money(ms.exp - tot) + L(" over ", " lampas sa ")) + money(tot) + "\n" + Object.keys(bud).filter(c => +bud[c]).map(one).join("\n"); }
+    const keys = Object.keys(bud).filter(c => budOf(bud[c])); if (!keys.length) return L("No budgets set yet", "Wala pang budget");
+    const mo = keys.map(c => budgetInfo(c, now)).filter((i, n) => i.b.per === "month" && !(catOf(keys[n]).parent && budOf(bud[catOf(keys[n]).parent])));
+    const tot = mo.reduce((a, i) => a + i.lim, 0), sp = mo.reduce((a, i) => a + i.sp, 0);
+    return (tot ? (tot >= sp ? money(tot - sp) + L(" left of ", " natitira sa ") : money(sp - tot) + L(" over ", " lampas sa ")) + money(tot) + "\n" : "") + keys.map(one).join("\n"); }
   if (q.q === "owed") { const ppl = owedPeople(); if (q.who) { const p = ppl.find(x => x.who.toLowerCase().startsWith(q.who.toLowerCase())); return p ? `${p.who}: ${money(p.amt)} (${p.list.map(o => billTitle(o.tx)).join(", ")})` : L("Nothing owed by " + q.who, "Walang utang si " + q.who); }
     return ppl.length ? L("Owed to you: ", "Utang sa'yo: ") + money(ppl.reduce((a, p) => a + p.amt, 0)) + "\n" + ppl.map(p => `${p.who} ${money(p.amt)}`).join("\n") : L("Nobody owes you", "Walang may utang sa'yo"); }
   if (q.q === "balance") { const b = balances(); if (q.acc) return `${accName(q.acc)}: ${money(b[q.acc])}`;
@@ -1254,18 +1257,63 @@ function acctView() {
   h += `<button class="delacc" data-act="hideacc" data-id="${a.id}">${a.hidden ? "Unhide account" : "Hide account"}</button>`;
   return h + `<p class="hint kbonly"><kbd>B</kbd> set real balance · <kbd>W</kbd> in/out of net worth · <kbd>E</kbd> edit · <kbd>Esc</kbd> back</p>`;
 }
+// ---------- budgets: a plain number (monthly, older versions) or { amt | pct, per: day|week|month|year, roll, since } ----------
+const PERS = { day: L("Daily", "Kada araw"), week: L("Weekly", "Kada linggo"), month: L("Monthly", "Kada buwan"), year: L("Yearly", "Kada taon") };
+const PER_MO = { day: 12 / 365, week: 12 / 52, month: 1, year: 12 };
+const budOf = v => v && typeof v === "object" ? Object.assign({ per: "month" }, v) : +v ? { amt: +v, per: "month" } : null;
+const cycleDay = () => Math.min(28, Math.max(1, Math.round(+st().cycleDay || 1)));
+function period(per, t, back) { // [start, end) of the day/week/cycle/year holding t, `back` periods earlier
+  const d = new Date(t), k = back || 0; d.setHours(0, 0, 0, 0);
+  if (per === "day") { d.setDate(d.getDate() - k); const a = d.getTime(); d.setDate(d.getDate() + 1); return [a, d.getTime()]; }
+  if (per === "week") { d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * k); const a = d.getTime(); d.setDate(d.getDate() + 7); return [a, d.getTime()]; }
+  if (per === "year") { const y = d.getFullYear() - k; return [new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime()]; }
+  const cd = cycleDay(), y = d.getFullYear(), m = d.getMonth() - (d.getDate() < cd ? 1 : 0) - k; // month = from the cycle day (payday)
+  return [new Date(y, m, cd).getTime(), new Date(y, m + 1, cd).getTime()];
+}
+const kidsOf = name => st().cats.filter(c => c.parent === name).map(c => c.name);
+function spentIn(cat, from, to) { // my share + fees, a parent includes its subcategories
+  const names = cat == null ? null : [cat].concat(kidsOf(cat)); let v = 0;
+  Object.values(D.tx).forEach(t => { if (t.t >= from && t.t < to && t.kind === "exp" && counts(t) && (!names || names.includes(t.cat))) v += myShare(t) + (+t.fee || 0); });
+  return round2(v);
+}
+const incomeIn = (from, to) => Object.values(D.tx).reduce((a, t) => a + (t.t >= from && t.t < to && t.kind === "inc" && counts(t) ? +t.amt : 0), 0);
+function budLimit(b, t) { // one period's limit; a % is of last cycle's income (this cycle's if last had none)
+  if (b.pct == null) return +b.amt || 0;
+  const [a] = period("month", t), pv = period("month", t, 1), base = incomeIn(pv[0], pv[1]) || incomeIn(a, t + 1);
+  return round2(base * b.pct / 100 * PER_MO[b.per]);
+}
+function budgetInfo(cat, now) {
+  now = now || Date.now(); const b = budOf((st().budgets || {})[cat]); if (!b) return null;
+  const [from, to] = period(b.per, now), lim0 = budLimit(b, now); let carry = 0;
+  if (b.roll) { const [pf, pt] = period(b.per, now, 1); if (!b.since || pf >= period(b.per, b.since)[0]) carry = round2(budLimit(b, pf) - spentIn(cat, pf, pt)); }
+  const lim = Math.max(0, round2(lim0 + carry)), sp = spentIn(cat, from, to);
+  return { b, from, to, lim0, carry, lim, sp, left: round2(lim - sp) };
+}
+const budLine = i => (i.b.pct != null && !i.lim ? "" : i.sp > i.lim ? `<span class="neg">${money(i.sp - i.lim)} ${L("over", "lampas")}</span>` : money(i.left) + " " + L("left", "natitira"));
 function budget() {
-  const mk = monthKey(Date.now()), ms = monthStats(mk), bud = st().budgets || {};
-  const cats = st().cats.filter(c => c.type === "exp" && !c.x && (!c.hid || ms.byCat[c.name] || bud[c.name]));
-  const tot = Object.values(bud).reduce((s, v) => s + (+v || 0), 0);
-  let h = `<h1>Budget · ${MON[new Date().getMonth()]}</h1>`;
-  h += `<div class="card"><div class="lbl">Spent / budget</div><div class="big num">${money(ms.exp)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : "no limits yet"}</span></div>${tot ? bar(ms.exp, tot) : ""}</div><h2>Per category</h2><div class="list">`;
-  cats.forEach(c => {
-    const i = rows.push({ type: "bud", cat: c }) - 1, sp = ms.byCat[c.name] || 0, lim = +bud[c.name] || 0;
-    h += `<div class="row" data-row="${i}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t" translate="no">${esc(c.name)}</div>${lim ? bar(sp, lim) : `<div class="s">No limit</div>`}</div>
-      <div class="amt num">${money(sp)}<div class="s">${lim ? (sp > lim ? `<span class="neg">${money(sp - lim)} over</span>` : money(lim - sp) + " left") : ""}</div></div></div>`;
+  const now = Date.now(), [cs, ce] = period("month", now), bud = st().budgets || {};
+  const cats = st().cats.filter(c => c.type === "exp" && !c.x && (!c.hid || bud[c.name]));
+  const isTop = c => !c.parent || !cats.some(p => p.name === c.parent), order = [];
+  cats.filter(isTop).forEach(c => { order.push(c); cats.filter(k => k.parent === c.name).forEach(k => order.push(k)); });
+  const mine = order.filter(c => { const i = budOf(bud[c.name]); return i && i.per === "month" && !(c.parent && budOf(bud[c.parent])); }).map(c => budgetInfo(c.name, now));
+  const tot = mine.reduce((a, i) => a + i.lim, 0), all = spentIn(null, cs, ce);
+  const title = cycleDay() === 1 ? MON[new Date(cs).getMonth()] : fmtDay(cs) + " – " + fmtDay(ce - 1);
+  let h = `<h1>Budget · ${title}<span class="sp"></span><button data-act="cycle">${L("Starts day", "Simula: day")} ${cycleDay()}</button></h1>`;
+  h += `<div class="card"><div class="lbl">${L("Spent / budget", "Gastos / budget")}</div><div class="big num">${money(all)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : L("no limits yet", "wala pang limit")}</span></div>${tot ? bar(all, tot) : ""}</div><h2>${L("Per category", "Kada category")}</h2><div class="list">`;
+  order.forEach(c => {
+    const i = rows.push({ type: "bud", cat: c }) - 1, info = budgetInfo(c.name, now), sp = info ? info.sp : spentIn(c.name, cs, ce), kid = !isTop(c);
+    const sub = info ? [info.b.per !== "month" ? PERS[info.b.per] : "", info.b.pct != null ? info.b.pct + "% " + L("of income", "ng kita") + (info.lim0 ? " = " + money(info.lim0) : " · " + L("no income yet", "wala pang kita")) : "", info.carry ? (info.carry > 0 ? "+" : "−") + money(Math.abs(info.carry)) + " " + L("rolled over", "galing last") : ""].filter(Boolean).join(" · ") : "";
+    h += `<div class="row${kid ? " kid" : ""}" data-row="${i}"><div class="ico">${esc(c.icon)}</div><div class="main"><div class="t" translate="no">${esc(c.name)}</div>${info ? (info.b.pct != null && !info.lim ? "" : bar(sp, info.lim || 0.01)) + (sub ? `<div class="s">${sub}</div>` : "") : `<div class="s">${L("No limit", "Walang limit")}${kidsOf(c.name).length ? " · " + L("includes subcategories", "kasama ang subcategories") : ""}</div>`}</div>
+      <div class="amt num">${money(sp)}<div class="s">${info ? budLine(info) : ""}</div></div></div>`;
   });
   return h + `</div><p class="hint kbonly"><kbd>E</kbd> set limit · <kbd>Enter</kbd> see entries</p>`;
+}
+function setCycle() {
+  modal(`<form><h1>${L("Budget cycle", "Budget cycle")}</h1><p class="muted small">${L("Monthly budgets restart on this day. Paid on the 15th? Put 15.", "Dito nagre-restart ang monthly budgets. Sahod tuwing 15? Ilagay 15.")}</p>
+    <div class="field"><label>${L("Day of the month (1–28)", "Araw ng buwan (1–28)")}</label><input name="d" type="number" min="1" max="28" inputmode="numeric" value="${cycleDay()}"></div>
+    <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const d = Math.min(28, Math.max(1, Math.round(+fd.get("d") || 1))); change("state", null, { cycleDay: d }, L("Budget starts on day ", "Simula ng budget: day ") + d);
+  });
 }
 const bar = (v, max) => { const p = Math.min(100, v / max * 100); return `<div class="bar"><i class="${v > max ? "over" : p > 80 ? "warn" : ""}" style="width:${p}%"></i></div>`; };
 function insights() {
@@ -1610,11 +1658,18 @@ function editRec(r) {
   });
 }
 function setLimit(c) {
-  const cur = (st().budgets || {})[c.name] || "";
-  modal(`<form><h1 translate="no">${esc(c.icon)} ${esc(c.name)}</h1><div class="field"><label>Monthly limit (blank = none)</label><input name="v" inputmode="decimal" value="${cur}"></div>
+  const b = budOf((st().budgets || {})[c.name]) || { per: "month" }, v = b.pct != null ? b.pct + "%" : b.amt || "", kids = kidsOf(c.name);
+  modal(`<form><h1 translate="no">${esc(c.icon)} ${esc(c.name)}</h1>
+    <div class="field"><label>${L("Limit (blank = none). End with % for a share of last month's income.", "Limit (blank = wala). Lagyan ng % para sa porsyento ng kita last month.")}</label><input name="v" inputmode="decimal" value="${v}" placeholder="5000 or 20%"></div>
+    <div class="field"><label>${L("Every", "Kada")}</label><select name="per">${Object.entries(PERS).map(([k, t]) => `<option value="${k}" ${k === b.per ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="field"><label><input type="checkbox" name="roll" ${b.roll ? "checked" : ""} style="width:auto"> ${L("Roll over: what's left (or over) carries into the next one", "Roll over: ang natira (o sobra) dadalhin sa susunod")}</label></div>
+    ${kids.length ? `<p class="small muted" translate="no">${L("Includes", "Kasama ang")} ${esc(kids.join(", "))}</p>` : ""}
     <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
-    const b = Object.assign({}, st().budgets); const v = P.num(fd.get("v")); if (v) b[c.name] = v; else delete b[c.name];
-    change("state", null, { budgets: b }, "Budget saved");
+    const raw = String(fd.get("v") || "").trim(), pct = /%$/.test(raw), n = P.num(raw.replace(/%$/, "")), bs = Object.assign({}, st().budgets);
+    if (!n || n < 0) delete bs[c.name];
+    else { const nb = { per: fd.get("per") || "month", since: b.since || Date.now() }; if (pct) nb.pct = n; else nb.amt = n; if (fd.get("roll")) nb.roll = true;
+      bs[c.name] = nb.per === "month" && !pct && !nb.roll ? n : nb; } // plain monthly stays a number, like before
+    change("state", null, { budgets: bs }, L("Budget saved", "Na-save ang budget"));
   });
 }
 // ---------- categories (Settings → Categories) ----------
@@ -1622,7 +1677,7 @@ function setLimit(c) {
 const LOCKED_CATS = ["Other", "Other income", "Transfer", "Loan money", "Paid back"];
 const catUses = name => Object.values(D.tx).filter(t => t.cat === name).length;
 function openCats() {
-  const all = st().cats, row = (c, i) => `<button type="button" class="row" data-act="editcat" data-i="${i}"><span class="ico">${esc(c.icon)}</span><span class="main"><span class="t" translate="no">${esc(c.name)}</span><span class="s">${catUses(c.name)} ${catUses(c.name) === 1 ? L("entry", "entry") : L("entries", "entry")}${c.hid ? " · " + L("hidden", "nakatago") : ""}</span></span><span class="muted">›</span></button>`;
+  const all = st().cats, row = (c, i) => `<button type="button" class="row" data-act="editcat" data-i="${i}"><span class="ico">${esc(c.icon)}</span><span class="main"><span class="t" translate="no">${esc(c.name)}</span><span class="s">${c.parent ? "↳ " + esc(c.parent) + " · " : ""}${catUses(c.name)} ${catUses(c.name) === 1 ? L("entry", "entry") : L("entries", "entry")}${c.hid ? " · " + L("hidden", "nakatago") : ""}</span></span><span class="muted">›</span></button>`;
   const sec = (k, t) => `<h2>${t}</h2><div class="list">${all.map((c, i) => c.type === k && !c.x ? row(c, i) : "").join("")}<button type="button" class="row" data-act="newcat" data-k="${k}"><span class="ico">+</span><span class="main">${L("New category", "Bagong category")}</span></button></div>`;
   modal(`<form class="nofocus"><h1>Categories</h1>${sec("exp", L("Spending", "Gastos"))}${sec("inc", L("Income", "Kita"))}
     <div class="btns"><button type="button" data-act="settings" style="margin-right:auto">‹ Settings</button><button class="pri">Done</button></div></form>`, () => {});
@@ -1635,6 +1690,7 @@ function editCat(c, kind) {
     <div class="split"><div class="field" style="max-width:90px"><label>Icon</label><input name="icon" value="${esc(c.icon)}" maxlength="8" placeholder="🍜"></div>
     <div class="field"><label>Name</label><input name="name" value="${esc(c.name)}" required ${locked ? "readonly" : ""}></div></div>
     ${isNew ? `<div class="field"><label>Type</label><select name="type"><option value="exp" ${c.type === "exp" ? "selected" : ""}>Spending</option><option value="inc" ${c.type === "inc" ? "selected" : ""}>Income</option></select></div>` : ""}
+    ${c.type === "exp" && !locked && !c.x && !kidsOf(c.name).length || (isNew && c.type === "exp") ? `<div class="field"><label>${L("Part of", "Kasama sa")}</label><select name="parent" translate="no"><option value="">${L("None (main category)", "Wala (main category)")}</option>${st().cats.filter(o => o.type === "exp" && !o.x && !o.parent && o.name !== c.name).map(o => `<option ${o.name === c.parent ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></div>` : ""}
     <div class="field"><label>${L("Words for quick add (space-separated)", "Mga salita para sa quick add (may space)")}</label><input name="kw" value="${esc(c.kw || "")}" placeholder="ramen sushi"></div>
     ${isNew || locked ? "" : `<div class="field"><label><input type="checkbox" name="hid" ${c.hid ? "checked" : ""} style="width:auto"> ${L("Hide (old entries stay)", "Itago (maiiwan ang lumang entries)")}</label></div>`}
     ${locked ? `<p class="small muted">${L("Pera uses this one by name, so only the icon and words can change.", "Ginagamit ito ng Pera by name, kaya icon at words lang ang pwedeng palitan.")}</p>` : ""}
@@ -1646,6 +1702,7 @@ function editCat(c, kind) {
     if (st().cats.some(o => o !== c && o.name.toLowerCase() === name.toLowerCase())) { toast(L("There's already a category with that name", "May category na ganyan ang pangalan")); return false; }
     const n = Object.assign({}, c, { name, icon, kw: fd.get("kw").toLowerCase().trim(), type: isNew ? fd.get("type") : c.type });
     if (!isNew && !locked) { if (fd.get("hid")) n.hid = true; else delete n.hid; }
+    if (fd.has("parent") && n.type === "exp") { if (fd.get("parent")) n.parent = fd.get("parent"); else delete n.parent; } else delete n.parent;
     const list = isNew ? st().cats.concat(n) : st().cats.map(o => o === c ? n : o);
     saveCats(list, c.name, isNew ? null : name, (isNew ? "Added " : "Saved ") + name);
     setTimeout(openCats);
@@ -1657,7 +1714,7 @@ function editCat(c, kind) {
 }
 // Writes the list and moves everything filed under `from` to `to` (rename, or delete-and-move) in one undo step.
 function saveCats(list, from, to, label, del) {
-  const s = st(), ops = [], next = { cats: list };
+  const s = st(), ops = [], next = { cats: from && (to !== from || del) ? list.map(o => o.parent !== from ? o : to && !del ? Object.assign({}, o, { parent: to }) : (({ parent, ...r }) => r)(o)) : list };
   if (to && to !== from) {
     Object.values(D.tx).filter(t => t.cat === from).forEach(t => ops.push({ kind: "tx", id: t.id, next: Object.assign({}, t, { cat: to }) }));
     next.recurring = (s.recurring || []).map(r => r.cat === from ? Object.assign({}, r, { cat: to }) : r);
@@ -1949,6 +2006,7 @@ document.addEventListener("click", e => {
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newsplit") openQA("split ");
+  else if (x === "cycle") setCycle();
   else if (x === "newtrip") openQA("trip "); else if (x === "endtrip") endTrip(); else if (x === "edittrip") editTrip(tripOf(tripId));
   else if (x === "deltrip") { const id = tripId; closeModal(); if (!tripOf(id)) return; const n = tripOf(id).name;
     changeMany([{ kind: "state", next: { trips: st().trips.filter(o => o.id !== id), trip: st().trip === id ? null : st().trip || null } }], L("Deleted trip ", "Binura ang trip ") + n + L(" (entries kept)", " (naiwan ang entries)")); go("trips"); }
