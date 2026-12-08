@@ -97,6 +97,7 @@ h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
 .qacc{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:14px;min-width:0}
 .qacc .ico{width:28px;height:28px;border-radius:8px;font-size:14px}.qacc span{min-width:0;flex:1}.qacc b,.qacc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qacc b{font-size:13.5px;font-weight:600;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qacc small{font-size:12px;color:var(--sub)}
+.tripbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:12px;padding:12px 14px;border:1px solid var(--acc)}.tripbar .main{flex:1;min-width:0}.stag.trip{color:var(--sub)}
 #qwho{width:120px;min-height:40px;padding:8px 12px;border-radius:999px;font-size:13.5px;background:var(--card);border:1px dashed var(--line,#8884)}.qsplit{margin-top:8px}.qsplit button{min-height:40px;padding:8px 13px}.ipicks{display:flex;flex-wrap:wrap;gap:6px;max-height:156px;overflow:auto;padding:2px}.ipk{min-width:44px;min-height:44px;padding:4px;border-radius:12px;background:var(--card);border:2px solid transparent;display:grid;place-items:center;font-size:12px}.ipk.on{border-color:var(--acc,#2f6fe4)}.ipk .ico{margin:0}.ipk-own{width:64px;min-height:44px;text-align:center;border-radius:12px;font-size:18px}.qchips{display:flex;flex-wrap:wrap;gap:6px}.qchips button{font-size:13.5px;padding:6px 11px;border-radius:999px}
 .qacc,.qchips button,#qdate{background:var(--card)}.qacc.on,.qchips .on{background:var(--blue);color:#fff}.qacc.on small{color:rgba(255,255,255,.85)}.qchips .on{font-weight:600}
 #qdate{width:auto;font-size:13.5px;padding:5px 11px;border-radius:999px;min-height:33px}
@@ -317,12 +318,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.21.0"></script>
-<script src="parse.js?v=0.21.0"></script>
+<script src="lang.js?v=0.22.0"></script>
+<script src="parse.js?v=0.22.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.21.0";
+const VERSION = "0.22.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -559,6 +560,27 @@ const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x &&
 // split bill: the whole amount left the account, but only my share is my spending
 const splitOf = t => t && t.kind === "exp" && Array.isArray(t.split) && t.split.length ? t.split : null;
 const myShare = t => { const s = splitOf(t); return s ? Math.max(0, round2(+t.amt - s.reduce((a, p) => a + (+p.amt || 0), 0))) : +t.amt; };
+// travel mode: state.trips = [{id, name, start, end}], state.trip = the one going on; entries saved during it get tx.trip
+const trips = () => (st().trips || []).slice().sort((a, b) => b.start - a.start);
+const tripOf = id => id && (st().trips || []).find(x => x.id === id) || null;
+const curTrip = () => { const x = tripOf(st().trip); return x && !x.end ? x : null; };
+const tripDates = x => fmtDay(x.start) + " – " + (x.end ? fmtDay(x.end) : L("now", "ngayon"));
+function tripStats(id) {
+  const all = txs().filter(t => t.trip === id); let exp = 0, inc = 0; const byCat = {}, byAcc = {}, owed = [];
+  all.forEach(t => { if (!counts(t)) return; if (t.kind === "inc") { inc += +t.amt; return; }
+    const v = myShare(t) + (+t.fee || 0); exp += v; byCat[t.cat] = (byCat[t.cat] || 0) + v; byAcc[t.acc] = (byAcc[t.acc] || 0) + (+t.amt) + (+t.fee || 0);
+    (splitOf(t) || []).forEach(p => { if (!p.paid) owed.push({ who: p.who, amt: +p.amt || 0, tx: t }); }); });
+  return { all, exp, inc, byCat, byAcc, owed };
+}
+function startTrip(name) {
+  const now = Date.now(), cur = curTrip(), x = { id: uid(), name: String(name).trim().slice(0, 40), start: now, end: null };
+  const list = (st().trips || []).map(o => cur && o.id === cur.id ? Object.assign({}, o, { end: now }) : o).concat(x);
+  changeMany([{ kind: "state", next: { trips: list, trip: x.id } }], "✈️ " + L("Trip on: ", "Trip na: ") + x.name);
+}
+function endTrip() {
+  const cur = curTrip(); if (!cur) return;
+  changeMany([{ kind: "state", next: { trips: st().trips.map(o => o.id === cur.id ? Object.assign({}, o, { end: Date.now() }) : o), trip: null } }], L("Trip ended: ", "Tapos na ang trip: ") + cur.name);
+}
 function monthStats(mk) {
   let inc = 0, exp = 0; const byCat = {};
   txs().forEach(t => { if (monthKey(t.t) !== mk || !counts(t)) return;
@@ -778,6 +800,11 @@ function answer(q) {
     return ppl.length ? L("Owed to you: ", "Utang sa'yo: ") + money(ppl.reduce((a, p) => a + p.amt, 0)) + "\n" + ppl.map(p => `${p.who} ${money(p.amt)}`).join("\n") : L("Nobody owes you", "Walang may utang sa'yo"); }
   if (q.q === "balance") { const b = balances(); if (q.acc) return `${accName(q.acc)}: ${money(b[q.acc])}`;
     const n = netWorth(); return L("Cash, wallets & savings: ", "Cash, wallet at ipon: ") + money(n.liquid) + "\n" + L("Net worth: ", "Net worth: ") + money(n.net); }
+  if (q.q === "trip") { const cur = curTrip();
+    if (q.name) return (cur ? L(`Enter ends ${cur.name} and starts `, `Enter: tapos ang ${cur.name}, simula ng `) : L("Enter starts trip ", "Enter: simula ng trip ")) + q.name + "\n" + L("New entries get tagged until you type: end trip", "Naka-tag ang bagong entries hanggang i-type mo: end trip");
+    if (!cur) return L("No trip going on. Type: trip Baguio", "Walang trip ngayon. I-type: trip Baguio");
+    const ts = tripStats(cur.id); return `✈️ ${cur.name}: ${money(ts.exp)} ${L("spent", "nagastos")}\n` + Object.entries(ts.byCat).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, v]) => `${c} ${money(v)}`).join("\n"); }
+  if (q.q === "tripend") { const cur = curTrip(); return cur ? L("Enter ends trip ", "Enter: tapusin ang trip ") + cur.name + " · " + money(tripStats(cur.id).exp) : L("No trip going on", "Walang trip ngayon"); }
   if (q.q === "upcoming") { const soon = upcoming().filter(u => u.when <= Date.now() + 30 * DAY);
     return soon.length ? L("Due in 30 days: ", "Babayaran sa 30 araw: ") + money(soon.reduce((a, u) => a + u.amt, 0)) + "\n" + soon.slice(0, 6).map(u => `${fmtDay(u.when)} ${u.name} ${money(u.amt)}`).join("\n") : L("Nothing due in 30 days", "Walang babayaran sa 30 araw"); }
   return "";
@@ -814,7 +841,8 @@ function preview() {
 }
 function saveQA(again) {
   const r = preview();
-  if (r.ask) { if (r.ask.q !== "settle") return; const sp = settlePlan(r.ask); if (!sp || !sp.pick.length) return;
+  if (r.ask) { if ((r.ask.q === "trip" && r.ask.name) || (r.ask.q === "tripend" && curTrip())) { r.ask.q === "trip" ? startTrip(r.ask.name) : endTrip(); $("#qin").value = ""; return again ? preview() : closeQA(); }
+    if (r.ask.q !== "settle") return; const sp = settlePlan(r.ask); if (!sp || !sp.pick.length) return;
     settle(sp.pick.map(o => ({ id: o.tx.id, i: o.i })), sp.into); $("#qin").value = ""; if (again) return preview(); return closeQA(); }
   if (!qaReady(r)) return;
   let t = r.t;
@@ -824,6 +852,7 @@ function saveQA(again) {
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now(), ...fxOf(r) };
   if (r.split && r.kind === "exp") { const old = (qaEdit && qaEdit.split) || [];
     tx.split = r.split.map(p => { const o = old.find(x => x.who.toLowerCase() === p.who.toLowerCase()); return o && o.paid ? Object.assign({}, o, { who: p.who, amt: p.amt }) : { who: p.who, amt: p.amt }; }); }
+  const trip = qaEdit ? qaEdit.trip : (curTrip() || {}).id; if (trip && tx.kind !== "adj") tx.trip = trip;
   if (itemMos(r)) {
     tx.mos = r.mos || (qaEdit && qaEdit.mos) || 1; // on a per-item loan, no months typed = 1 month
     if (qaEdit && qaEdit.due1 && qaEdit.acc === tx.acc && Math.abs(qaEdit.t - t) < DAY) tx.due1 = qaEdit.due1;
@@ -1013,16 +1042,17 @@ async function syncGmail(manual) {
 }
 
 // ---------- views ----------
-const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", L("Accounts", "Account"), "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"], ["owed", L("Owed to me", "Utang sa'kin"), "🤝"]];
+const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", L("Accounts", "Account"), "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"], ["owed", L("Owed to me", "Utang sa'kin"), "🤝"], ["trips", L("Trips", "Mga trip"), "✈"]];
 const svg = d => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = { home: svg('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>'), activity: svg('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
   accounts: svg('<rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'),
   review: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>'), upcoming: svg('<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
   budget: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>'), insights: svg('<path d="M5 20v-7M12 20V4M19 20v-11"/>'), rates: svg('<path d="M4 9h15l-4-4M20 15H5l4 4"/>'),
+  trips: svg('<path d="M10.5 13.5L4 11l1.5-1.5 7 .5 4-4.5a1.8 1.8 0 0 1 2.5 2.5l-4.5 4 .5 7L13.5 20.5 11 14z"/>'),
   owed: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 11.5h5M18 9v5"/>'),
   settings: svg('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>') };
-let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, backTo = "accounts";
-const isDetail = v => v === "loan" || v === "acct";
+let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, tripId = null, backTo = "accounts";
+const isDetail = v => v === "loan" || v === "acct" || v === "trip";
 const BACK = '<button data-act="back" title="Back (Esc)" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l-7 7 7 7"/></svg></button>';
 function go(v) { pick = null; view = v; sel = 0; if (v !== "activity") accFilter = null; if (!isDetail(v)) loanAcc = null; render(); window.scrollTo(0, 0); }
 let pending = false;
@@ -1042,7 +1072,7 @@ function render() {
   const at = here === "home" ? 0 : here === "activity" ? 1 : here === "accounts" ? 2 : 3; // where the bar's highlight sits; + takes 64px before Accounts
   $("#nav").style.setProperty("--i", at); $("#nav").style.setProperty("--past", at > 1 ? 1 : 0);
   rows = []; document.body.classList.toggle("picking", !!pick); document.body.classList.toggle("detail", isDetail(view));
-  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, owed: owedView, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
+  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, owed: owedView, trips: tripsView, trip: tripView, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
   markSel(false);
   const mt = $("#main .mtab"), on = mt && mt.querySelector("thead td.on"); // keep the picked month in view
@@ -1059,7 +1089,7 @@ function txRow(t, b) {
   const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
   const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
-    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${splitOf(t) ? `<span class="stag">SPLIT</span>` : ""}${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
+    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${splitOf(t) ? `<span class="stag">SPLIT</span>` : ""}${tripOf(t.trip) ? `<span class="stag trip" translate="no">✈ ${esc(tripOf(t.trip).name)}</span>` : ""}${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
     <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${splitOf(t) ? `<div class="s">${L("you", "ikaw")} ${money(myShare(t))}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
@@ -1072,7 +1102,9 @@ function home() {
   const w = netWorth(), ms = monthStats(monthKey(Date.now())), up = upcoming().filter(u => u.when < Date.now() + 31 * DAY);
   const due = up.reduce((s, u) => s + u.amt, 0), nRev = reviewItems().length;
   const hasMac = accs().some(a => a.inNet === false);
+  const tr = curTrip();
   let h = `<h1>Pera<span class="sp"></span><button data-act="add" class="pri topadd">+ Add <kbd style="background:none;color:#fff">N</kbd></button></h1>
+  ${tr ? `<button type="button" class="card tripbar" data-trip="${tr.id}"><span class="ico">✈️</span><span class="main"><b translate="no">${esc(tr.name)}</b> · <span class="num">${money(tripStats(tr.id).exp)}</span><span class="small muted"> · ${L("new entries go here", "dito ma-tag ang bagong entry")}</span></span><span class="muted">›</span></button>` : ""}
   <button type="button" class="card hero go" data-go="accounts"><div class="lbl">Total net worth</div><div class="big num ${w.net < 0 ? "neg" : ""}">${money(w.net)}</div>${hasMac ? `<div class="small muted">Everything: ${money(w.all)}</div>` : ""}</button>
   <div class="minis">
     <button type="button" class="card go" data-go="accounts"><div class="lbl">Cash, wallets &amp; savings</div><div class="big num">${money(w.liquid)}</div></button>
@@ -1308,6 +1340,46 @@ function owedPeople() {
   return Object.values(m).sort((a, b) => b.amt - a.amt);
 }
 const billTitle = t => t.note || catOf(t.cat).name;
+function openTrip(id) { if (!tripOf(id)) return; backTo = isDetail(view) ? backTo : view === "home" ? "home" : "trips"; tripId = id; view = "trip"; sel = 0; render(); window.scrollTo(0, 0); }
+function tripsView() {
+  const cur = curTrip(), list = trips();
+  let h = `<h1>${L("Trips", "Mga trip")}<span class="sp"></span>${cur ? `<button data-act="endtrip">${L("End trip", "Tapusin ang trip")}</button>` : `<button data-act="newtrip">+ Trip</button>`}</h1>`;
+  if (!list.length) return h + `<div class="list"><div class="empty">${L("No trips yet. In quick add type", "Wala pang trip. Sa quick add, i-type ang")} <kbd translate="no">trip Baguio</kbd>. ${L("Everything you log until", "Lahat ng i-log mo hanggang")} <kbd translate="no">end trip</kbd> ${L("goes into it.", "ay kasama sa trip.")}</div></div>`;
+  return h + `<div class="list">` + list.map(x => { const i = rows.push({ type: "trip", id: x.id }) - 1, ts = tripStats(x.id);
+    return `<div class="row" data-row="${i}"><div class="ico">✈️</div><div class="main"><div class="t" translate="no">${esc(x.name)}</div><div class="s">${tripDates(x)} · ${ts.all.length} entries${cur && cur.id === x.id ? ` · <span class="pos">${L("going on", "ongoing")}</span>` : ""}</div></div><div class="amt num">${money(ts.exp)}</div></div>`; }).join("") + `</div>`;
+}
+function tripView() {
+  const x = tripOf(tripId); if (!x) { view = "trips"; return tripsView(); }
+  const ts = tripStats(x.id), on = (curTrip() || {}).id === x.id, days = Math.max(1, Math.round((startOfDay(x.end || Date.now()) - startOfDay(x.start)) / DAY) + 1);
+  const owT = ts.owed.reduce((a, o) => a + o.amt, 0), cats = Object.entries(ts.byCat).sort((a, b) => b[1] - a[1]), top = cats.length ? cats[0][1] : 1;
+  let h = `<h1 class="dtitle">${BACK}<span translate="no">✈️ ${esc(x.name)}</span><span class="sp"></span>${on ? `<button data-act="endtrip">${L("End trip", "Tapusin")}</button>` : ""}<button data-act="edittrip">Edit</button></h1>
+  <p class="muted">${tripDates(x)} · ${days} ${days === 1 ? L("day", "araw") : L("days", "araw")}</p>
+  <div class="minis"><div class="card"><div class="lbl">${L("Spent (your share)", "Nagastos (share mo)")}</div><div class="big num">${money(ts.exp)}</div></div>
+    <div class="card"><div class="lbl">${L("Per day", "Kada araw")}</div><div class="big num">${money(ts.exp / days)}</div></div>
+    ${owT ? `<button type="button" class="card go" data-go="owed"><div class="lbl">${L("Others still owe", "Utang pa ng iba")}</div><div class="big num">${money(owT)}</div></button>` : ""}</div>`;
+  if (cats.length) h += `<h2>${L("By category", "Kada category")}</h2><div class="list">` + cats.map(([c, v]) => `<div class="row"><div class="ico">${esc(catOf(c).icon)}</div><div class="main"><div class="t" translate="no">${esc(c)}</div><div class="bar"><i style="width:${Math.min(100, v / top * 100)}%"></i></div></div><div class="amt num">${money(v)}</div></div>`).join("") + `</div>`;
+  const accL = Object.entries(ts.byAcc).sort((a, b) => b[1] - a[1]);
+  if (accL.length) h += `<h2>${L("Paid from", "Binayaran gamit")}</h2><div class="list">` + accL.map(([id, v]) => `<div class="row">${D.acc[id] ? accIcon(D.acc[id]) : `<div class="ico">•</div>`}<div class="main"><div class="t" translate="no">${esc(accName(id))}</div></div><div class="amt num">${money(v)}</div></div>`).join("") + `</div>`;
+  if (ts.owed.length) { const by = {}; ts.owed.forEach(o => { by[o.who] = (by[o.who] || 0) + o.amt; });
+    h += `<h2>${L("Splits not paid yet", "Hatian na hindi pa bayad")}</h2><div class="list">` + Object.entries(by).map(([who, v]) => { const i = rows.push({ type: "owe", who }) - 1; return `<div class="row" data-row="${i}"><div class="ico">${esc(who[0].toUpperCase())}</div><div class="main"><div class="t" translate="no">${esc(who)}</div></div><div class="amt num">${money(v)}</div></div>`; }).join("") + `</div>`; }
+  h += `<h2>${L("Entries", "Mga entry")}</h2>` + txList(ts.all);
+  return h;
+}
+function editTrip(x) {
+  if (!x) return; const d = t => t ? dayKey(t) : "";
+  modal(`<form><h1>${L("Edit trip", "I-edit ang trip")}</h1><div class="field"><label>${L("Name", "Pangalan")}</label><input name="name" value="${esc(x.name)}" maxlength="40" required></div>
+    <div class="field"><label>${L("Start", "Simula")}</label><input type="date" name="start" value="${d(x.start)}" required></div>
+    <div class="field"><label>${L("End (blank = still going on)", "Tapos (blank = ongoing pa)")}</label><input type="date" name="end" value="${d(x.end)}"></div>
+    <div class="btns"><button type="button" class="danger" data-act="deltrip">${L("Delete trip", "Burahin ang trip")}</button><span class="sp"></span><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const day = v => { const [y, m, dd] = String(v).split("-").map(Number); return y ? new Date(y, m - 1, dd).getTime() : null; };
+    const start = day(fd.get("start")), endD = day(fd.get("end")), end = endD == null ? null : endD + DAY - 1;
+    if (!start || (end && end < start)) { toast(L("End is before start", "Mas maaga ang tapos sa simula")); return false; }
+    const n = Object.assign({}, x, { name: String(fd.get("name")).trim().slice(0, 40) || x.name, start, end }), cur = curTrip();
+    const next = { trips: st().trips.map(o => o.id === x.id ? n : !end && !o.end ? Object.assign({}, o, { end: Date.now() }) : o) };
+    if (!end) next.trip = x.id; else if (cur && cur.id === x.id) next.trip = null;
+    changeMany([{ kind: "state", next }], L("Saved ", "Na-save ang ") + n.name);
+  });
+}
 function owedView() {
   const ppl = owedPeople(), tot = ppl.reduce((s, p) => s + p.amt, 0);
   let h = `<h1>${L("Owed to me", "Utang sa'kin")}<span class="sp"></span><button data-act="newsplit">+ Split</button></h1>
@@ -1459,7 +1531,7 @@ function openRates() {
   const f = $("#mbody form"), draw = () => { const v = P.num(f.v.value) || 0; $("#cout").textContent = `${mf(v, f.a.value)} = ${mf(v * rate(f.a.value) / rate(f.b.value), f.b.value)}`; };
   f.oninput = draw; draw();
 }
-const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at texts")], ["upcoming", "Upcoming", L("Bills and loans to pay", "Bills at loans na babayaran")], ["budget", "Budget", L("A limit per category", "Limit kada category")], ["insights", "Insights", L("Month-by-month summary", "Buwan-buwan na buod")], ["owed", L("Owed to me", "Utang sa'kin"), L("Split bills and money lent", "Hatian at pinautang")]];
+const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at texts")], ["upcoming", "Upcoming", L("Bills and loans to pay", "Bills at loans na babayaran")], ["budget", "Budget", L("A limit per category", "Limit kada category")], ["insights", "Insights", L("Month-by-month summary", "Buwan-buwan na buod")], ["owed", L("Owed to me", "Utang sa'kin"), L("Split bills and money lent", "Hatian at pinautang")], ["trips", L("Trips", "Mga trip"), L("Travel mode: what a trip cost", "Travel mode: magkano ang trip")]];
 function openMore() {
   const n = reviewItems().length, r = (attr, ic, t, s, b) => `<button type="button" class="row" ${attr}><span class="ico">${ic}</span><span class="main"><span class="t">${t}</span><span class="s">${s}</span></span>${b || ""}<span class="muted">›</span></button>`;
   modal(`<form class="morelist"><h1>More</h1><div class="list">${MORE.map(([k, t, s]) => r(`data-go="${k}"`, ICONS[k], t, s, k === "review" && n ? `<span class="badge">${n}</span>` : "")).join("")}</div>
@@ -1674,6 +1746,7 @@ function act(key, given) {
     if (key === "edit") setLimit(r.cat);
     if (key === "open") { search = r.cat.name; view = "activity"; sel = 0; render(); }
   } else if (r.type === "owe") { if (key === "open" || key === "paid") openPerson(r.who); }
+  else if (r.type === "trip") { if (key === "open") openTrip(r.id); if (key === "edit") editTrip(tripOf(r.id)); }
   else if (r.type === "bill") { if (key === "open") openBill(r.id); if (key === "edit") act("edit", { type: "tx", tx: D.tx[r.id] }); }
   else if (r.type === "cat") { if (key === "open") { search = r.cat; view = "activity"; sel = 0; render(); } }
   else if (r.type === "rev") {
@@ -1781,7 +1854,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
-  const n = "12345678".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
+  const n = "123456789".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
   const map = { n: () => openQA(""), "+": () => openQA("+"), "=": () => openQA("+"), r: () => go("review"), f: openRates, ",": openSettings, "?": help, u: undo,
     "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
@@ -1865,6 +1938,7 @@ $("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
 document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
 document.addEventListener("click", e => {
   const bt = e.target.closest("[data-bill]"); if (bt) return billTap(bt);
+  const tb = e.target.closest("[data-trip]"); if (tb) return openTrip(tb.dataset.trip);
   const g = e.target.closest("[data-go]"); if (g) { if ($("#modal").classList.contains("on")) closeModal(); if (g.dataset.now) month = monthKey(Date.now()); return go(g.dataset.go); }
   const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
   const tn = e.target.closest('[data-act="togglenet"]'); if (tn) return toggleNet(D.acc[tn.dataset.id]);
@@ -1875,6 +1949,9 @@ document.addEventListener("click", e => {
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newsplit") openQA("split ");
+  else if (x === "newtrip") openQA("trip "); else if (x === "endtrip") endTrip(); else if (x === "edittrip") editTrip(tripOf(tripId));
+  else if (x === "deltrip") { const id = tripId; closeModal(); if (!tripOf(id)) return; const n = tripOf(id).name;
+    changeMany([{ kind: "state", next: { trips: st().trips.filter(o => o.id !== id), trip: st().trip === id ? null : st().trip || null } }], L("Deleted trip ", "Binura ang trip ") + n + L(" (entries kept)", " (naiwan ang entries)")); go("trips"); }
   else if (x === "siriread") { localStorage.setItem("pera-siri-read", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); }
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
@@ -2026,7 +2103,8 @@ const siriRead = () => localStorage.getItem("pera-siri-read") === "1";
 window.peraAsk = text => {
   if ($("#app").hidden) return L("Open Pera and sign in first.", "Buksan muna ang Pera at mag-sign in.");
   if (!siriRead()) return L("Turn on \"Siri and Shortcuts can read amounts\" in Pera Settings.", "I-on ang \"Pwedeng basahin ng Siri at Shortcuts ang amounts\" sa Settings ng Pera.");
-  const q = P.ask(String(text || "").slice(0, 200), ctx()); if (!q || q.q === "settle") return L("Try: magkano food this month", "Subukan: magkano food this month");
+  const q = P.ask(String(text || "").slice(0, 200), ctx()); if (q && (q.q === "trip" || q.q === "tripend")) return answer({ q: "trip", name: null });
+  if (!q || q.q === "settle") return L("Try: magkano food this month", "Subukan: magkano food this month");
   return answer(q);
 };
 window.peraAction = (action, arg, text) => {

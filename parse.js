@@ -242,7 +242,7 @@
     return rows.map(r => r.map(q).join(",")).join("\n");
   }
   // Questions and "bea paid" typed in quick add. Returns null for a normal entry.
-  // { q: "settle", who, amt, acc } | { q: "spent", kind, cat, prev } | { q: "budget", cat } | { q: "owed", who } | { q: "balance", acc } | { q: "upcoming" }
+  // { q: "trip", name } | { q: "tripend" } | { q: "settle", who, amt, acc } | { q: "spent", kind, cat, prev } | { q: "budget", cat } | { q: "owed", who } | { q: "balance", acc } | { q: "upcoming" }
   const QWORDS = new Set("magkano how much ilan gaano total spent gastos nagastos ginastos gastus ko ba ng sa this last month buwan ngayong nakaraang na ang yung my sino who owes owe owed utang may pa ni si kay budget left natitira balance bal laman upcoming bayarin due babayaran kinita income earned kita sahod ngayon this-month ?".split(" "));
   function ask(text, ctx) {
     const s = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -254,6 +254,11 @@
       m[2].trim().split(" ").filter(Boolean).forEach(w => { const v = num(w); if (v != null && amt == null) amt = v; else if (!acc) acc = findAcc(w, accs); });
       return { q: "settle", who: m[1].replace(/^\w/, c => c.toUpperCase()), amt, acc };
     }
+    // travel mode: "trip baguio" starts one, "end trip" stops it, "trip" alone shows the one going on
+    if (/^(?:end|stop|done|tapos(?: na)?(?: ang)?)\s+(?:the\s+|na\s+)?trip$|^trip\s+(?:end|ended|done|off|tapos(?: na)?)$/.test(s)) return { q: "tripend" };
+    if (/^trip\??$/.test(s)) return { q: "trip", name: null };
+    m = s.match(/^(?:start\s+|new\s+|bagong\s+)?trip\s+(?:to\s+|sa\s+)?(.{1,40})$/);
+    if (m && !m[1].endsWith("?")) return { q: "trip", name: m[1].replace(/\b\w/g, c => c.toUpperCase()) };
     const isQ = s.endsWith("?") || /^(magkano|how much|ilan|gaano|sino|who|budget|balance|bal|upcoming|bayarin|due|utang|owed|total|spent|gastos|nagastos|kinita|income)\b/.test(s);
     if (!isQ) return null;
     const words = s.replace(/\?/g, "").split(" ").filter(Boolean);
