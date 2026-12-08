@@ -79,7 +79,8 @@ h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
 /* swipe right to go back (loan and account pages) */
 .detail #main{touch-action:pan-y pinch-zoom}.backing{overflow-x:clip}
 .chip{display:inline-block;background:var(--fill);border-radius:7px;padding:1px 8px;font-size:12px;margin:2px 4px 0 0}
-.chip.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.stag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--blue);border:1px solid currentColor;border-radius:5px;padding:0 4px;margin-right:5px;line-height:15px;vertical-align:1px}
+.row button.sm{padding:5px 12px;font-size:14px;margin-left:8px}.chip.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .empty{padding:22px;text-align:center;color:var(--sub)}
 .hint{color:var(--sub);font-size:13px;margin-top:10px}
 #qa,#modal{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:20}
@@ -316,12 +317,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.18.0"></script>
-<script src="parse.js?v=0.18.0"></script>
+<script src="lang.js?v=0.20.0"></script>
+<script src="parse.js?v=0.20.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.19.0";
+const VERSION = "0.20.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -349,7 +350,8 @@ const pctText = v => +v.toFixed(3) + "%";
 const TYPES = { cash: "Cash", wallet: "Wallet", savings: "Savings", invest: "Investment", loan: "Loan", asset: "Asset", archive: "Archived" };
 const LIQUID = ["cash", "wallet", "savings"];
 const DEFAULT_STATE = { cats: P.DEFAULT_CATS, budgets: {}, recurring: [], gmail: {}, lastAcc: null };
-const st = () => Object.assign({}, DEFAULT_STATE, D.state);
+const st = () => { const s = Object.assign({}, DEFAULT_STATE, D.state); // categories added in later versions join the saved list
+  if (!s.cats.some(c => c.name === "Paid back")) s.cats = s.cats.concat(P.DEFAULT_CATS.filter(c => c.name === "Paid back")); return s; };
 
 const FB_CONFIG = { // public web config (same project as Time Log); firestore.rules protects the data
   apiKey: "AIzaSyDuWPw17oOLKisRGIsqU6Pb4P-cwTfZIoA", authDomain: /(^|\.)narzangelo\.com$/.test(location.hostname) ? location.hostname : "time-log-110526.firebaseapp.com", projectId: "time-log-110526",
@@ -540,11 +542,14 @@ const accName = id => D.acc[id] ? D.acc[id].name : "?";
 const catOf = name => st().cats.find(c => c.name === name) || { name: name || "Other", icon: "•" };
 const txs = () => Object.values(D.tx).sort((a, b) => b.t - a.t);
 // income/expense that counts in stats (transfers, opening balances and loan money don't)
-const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x;
+const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x && t.cat !== "Paid back";
+// split bill: the whole amount left the account, but only my share is my spending
+const splitOf = t => t && t.kind === "exp" && Array.isArray(t.split) && t.split.length ? t.split : null;
+const myShare = t => { const s = splitOf(t); return s ? Math.max(0, round2(+t.amt - s.reduce((a, p) => a + (+p.amt || 0), 0))) : +t.amt; };
 function monthStats(mk) {
   let inc = 0, exp = 0; const byCat = {};
   txs().forEach(t => { if (monthKey(t.t) !== mk || !counts(t)) return;
-    if (t.kind === "inc") inc += +t.amt; else { exp += +t.amt + (+t.fee || 0); byCat[t.cat] = (byCat[t.cat] || 0) + +t.amt + (+t.fee || 0); } });
+    if (t.kind === "inc") inc += +t.amt; else { const v = myShare(t) + (+t.fee || 0); exp += v; byCat[t.cat] = (byCat[t.cat] || 0) + v; } });
   return { inc, exp, byCat };
 }
 function netWorth() {
@@ -626,7 +631,7 @@ function openQA(text, editTx, inboxIds) {
   // the examples use this person's own accounts
   const cash = accs().filter(a => LIQUID.includes(a.type)), debt = accs().filter(a => a.type === "loan"), item = debt.filter(a => !a.inst);
   const A = cash[0] ? al(cash[0]) : "gcash", B = cash[1] ? al(cash[1]) : "cash", M = debt[0] ? al(debt[0]) : "maya", I = item[0] ? al(item.find(usesItems) || item[0]) : "tpl";
-  $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`],
+  $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`], ["Split bill", `1860 samgyup ${A} split bea carl`, "split bea 500 carl 400"], ["Lent", `500 utang bea ${A}`],
     ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`]]
     .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
     "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
@@ -726,6 +731,7 @@ function preview() {
   if (r.kind === "xfer") parts.push(r.acc && r.to ? `<span class="chip" translate="no">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>` : "<span class='chip warn'>account?</span>");
   else { parts.push(`<span class="chip" translate="no">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip" translate="no">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
   if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
+  if (r.split && r.kind === "exp") parts.push(`<span class="chip" translate="no">🤝 ${L("you", "ikaw")} ${money(r.mine)} · ${r.split.map(p => esc(p.who) + " " + money(p.amt)).join(" · ")}</span>`);
   if (itemMos(r)) {
     const n = itemMos(r); parts.push(`<span class="chip">${n === 1 ? "1 month" : n + " months"}${r.amt && n > 1 ? " · " + money(round2((r.amt + (r.fee || 0)) / n)) + "/mo" : ""}</span>`);
   }
@@ -743,6 +749,8 @@ function saveQA(again) {
   else if (!t) t = Date.now(); else { const n = new Date(t), now = new Date(); n.setHours(now.getHours(), now.getMinutes()); t = n.getTime(); }
   const tx = { id: qaEdit ? qaEdit.id : uid(), t, kind: r.kind, amt: r.amt, fee: r.fee || 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null,
     cat: r.kind === "xfer" ? null : r.cat, note: r.note || "", src: qaEdit ? qaEdit.src || "manual" : qaInbox ? "gmail" : "manual", c: qaEdit ? qaEdit.c || Date.now() : Date.now(), ...fxOf(r) };
+  if (r.split && r.kind === "exp") { const old = (qaEdit && qaEdit.split) || [];
+    tx.split = r.split.map(p => { const o = old.find(x => x.who.toLowerCase() === p.who.toLowerCase()); return o && o.paid ? Object.assign({}, o, { who: p.who, amt: p.amt }) : { who: p.who, amt: p.amt }; }); }
   if (itemMos(r)) {
     tx.mos = r.mos || (qaEdit && qaEdit.mos) || 1; // on a per-item loan, no months typed = 1 month
     if (qaEdit && qaEdit.due1 && qaEdit.acc === tx.acc && Math.abs(qaEdit.t - t) < DAY) tx.due1 = qaEdit.due1;
@@ -808,7 +816,8 @@ function txText(t) {
   const fee = t.fee ? " fee " + (t.cur && r8 ? +(t.fee / r8).toFixed(2) : t.fee) : "";
   if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${amt}${at}${fee}${t.note ? " " + t.note : ""} ${date}`;
   const cat = "#" + t.cat.split(/[ &]/)[0].toLowerCase();
-  return `${t.kind === "inc" ? "+" : ""}${amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${at}${fee} ${date}`;
+  const sp = splitOf(t) ? (myShare(t) < 0.005 ? " utang " : " split ") + t.split.map(p => p.who.replace(/\s+/g, "") + " " + (t.cur && r8 ? +(p.amt / r8).toFixed(2) : p.amt)).join(" ") : "";
+  return `${t.kind === "inc" ? "+" : ""}${amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${at}${fee}${sp} ${date}`;
 }
 
 // ---------- gmail review ----------
@@ -931,12 +940,13 @@ async function syncGmail(manual) {
 }
 
 // ---------- views ----------
-const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", L("Accounts", "Account"), "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"]];
+const VIEWS = [["home", "Home", "⌂"], ["activity", "Activity", "≡"], ["accounts", L("Accounts", "Account"), "▤"], ["upcoming", "Upcoming", "◷"], ["budget", "Budget", "◔"], ["insights", "Insights", "▥"], ["review", "Review", "✉"], ["owed", L("Owed to me", "Utang sa'kin"), "🤝"]];
 const svg = d => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = { home: svg('<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>'), activity: svg('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
   accounts: svg('<rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>'),
   review: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>'), upcoming: svg('<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
   budget: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>'), insights: svg('<path d="M5 20v-7M12 20V4M19 20v-11"/>'), rates: svg('<path d="M4 9h15l-4-4M20 15H5l4 4"/>'),
+  owed: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 11.5h5M18 9v5"/>'),
   settings: svg('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>') };
 let view = "home", sel = 0, rows = [], month = monthKey(Date.now()), search = "", accFilter = null, loanAcc = null, backTo = "accounts";
 const isDetail = v => v === "loan" || v === "acct";
@@ -959,7 +969,7 @@ function render() {
   const at = here === "home" ? 0 : here === "activity" ? 1 : here === "accounts" ? 2 : 3; // where the bar's highlight sits; + takes 64px before Accounts
   $("#nav").style.setProperty("--i", at); $("#nav").style.setProperty("--past", at > 1 ? 1 : 0);
   rows = []; document.body.classList.toggle("picking", !!pick); document.body.classList.toggle("detail", isDetail(view));
-  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
+  $("#main").innerHTML = ({ home, activity, accounts, upcomingView, budget, insights, review, owed: owedView, loan: loanView, acct: acctView })[view === "upcoming" ? "upcomingView" : view]();
   if (sel >= rows.length) sel = Math.max(0, rows.length - 1);
   markSel(false);
   const mt = $("#main .mtab"), on = mt && mt.querySelector("thead td.on"); // keep the picked month in view
@@ -976,8 +986,8 @@ function txRow(t, b) {
   const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
   const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
-    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
-    <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
+    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${splitOf(t) ? `<span class="stag">SPLIT</span>` : ""}${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
+    <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${splitOf(t) ? `<div class="s">${L("you", "ikaw")} ${money(myShare(t))}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
   if (!list.length) return `<div class="list"><div class="empty">${L("Nothing yet.", "Wala pa.")}<span class="kbonly"> ${L("Press", "Pindutin ang")} <kbd>N</kbd> ${L("to add.", "para magdagdag.")}</span></div></div>`;
@@ -1000,6 +1010,8 @@ function home() {
   const shown = accs().filter(a => Math.abs(b[a.id]) >= 0.01 || dues[a.id]);
   h += `<h2>Accounts <button class="link" data-go="accounts" style="float:right;font-size:13px">See all ›</button></h2><div class="tiles">${shown.slice(0, 8).map(a => accTile(a, b[a.id], dues[a.id])).join("")}</div>`;
   if (nRev) h += `<h2>From Gmail</h2><div class="list"><div class="row" data-go="review" style="cursor:pointer"><div class="ico">✉</div><div class="main"><div class="t">${nRev} to review</div><div class="s">${L("Bank emails not logged yet", "Bank emails na hindi pa naka-log")}</div></div><kbd>R</kbd></div></div>`;
+  const ow = owedPeople(), owT = ow.reduce((s, p) => s + p.amt, 0);
+  if (ow.length) h += `<h2>${L("Owed to me", "Utang sa'kin")}</h2><div class="list"><div class="row" data-go="owed" style="cursor:pointer"><div class="ico">🤝</div><div class="main"><div class="t num">${money(owT)}</div><div class="s" translate="no">${esc(ow.slice(0, 4).map(p => p.who).join(", "))}${ow.length > 4 ? " +" + (ow.length - 4) : ""}</div></div><span class="muted">›</span></div></div>`;
   if (up.length) { h += `<h2>Coming up</h2><div class="list">`; up.slice(0, 4).forEach(u => h += upRow(u)); h += `</div>`; }
   h += `<h2>Recent</h2>` + txList(txs().filter(t => !isSync(t)), 8);
   return h;
@@ -1216,6 +1228,96 @@ function monthTable(months) {
     ${row("Net worth", "worth", "worth", 1)}
   </tbody></table></div><p class="hint">${L("Investments = transfers to and from Investment accounts; Total put in includes their opening balance. Value = their balance at the end of the month, Gain = Value minus Total put in. Cash = Cash, Wallet and Savings.", "Investments = transfers papunta o galing sa Investment accounts; kasama sa Total na nilagay ang opening balance nila. Halaga = balance nila sa dulo ng buwan, Tubo = Halaga minus Total na nilagay. Cash = Cash, Wallet at Ipon.")}</p>`;
 }
+// ---------- split bills: owed to me ----------
+function owed() { const out = []; txs().forEach(t => (splitOf(t) || []).forEach((p, i) => { if (!p.paid) out.push({ tx: t, p, i }); })); return out; }
+function owedPeople() {
+  const m = {}; owed().forEach(o => { const k = o.p.who.toLowerCase(); m[k] = m[k] || { who: o.p.who, amt: 0, list: [] }; m[k].amt = round2(m[k].amt + +o.p.amt); m[k].list.push(o); });
+  return Object.values(m).sort((a, b) => b.amt - a.amt);
+}
+const billTitle = t => t.note || catOf(t.cat).name;
+function owedView() {
+  const ppl = owedPeople(), tot = ppl.reduce((s, p) => s + p.amt, 0);
+  let h = `<h1>${L("Owed to me", "Utang sa'kin")}<span class="sp"></span><button data-act="newsplit">+ Split</button></h1>
+  <div class="card"><div class="lbl">${L("Others owe you", "Utang sa'yo ng iba")}</div><div class="big num">${money(tot)}</div><div class="small muted">${ppl.length} ${ppl.length === 1 ? L("person", "tao") : L("people", "tao")}</div></div><h2>${L("By person", "Kada tao")}</h2><div class="list">`;
+  h += ppl.length ? ppl.map(p => { const i = rows.push({ type: "owe", who: p.who }) - 1;
+    return `<div class="row" data-row="${i}"><div class="ico">${esc(p.who[0].toUpperCase())}</div><div class="main"><div class="t" translate="no">${esc(p.who)}</div><div class="s" translate="no">${esc(p.list.map(o => billTitle(o.tx)).join(", "))}</div></div><div class="amt num">${money(p.amt)}</div></div>`; }).join("")
+    : `<div class="empty">${L("Nobody owes you. Try:", "Walang may utang. Try:")} <kbd translate="no">1860 samgyup gcash split bea carl</kbd></div>`;
+  const bills = txs().filter(splitOf).slice(0, 40);
+  if (bills.length) h += `</div><h2>${L("Bills", "Mga hatian")}</h2><div class="list">` + bills.map(t => { const i = rows.push({ type: "bill", id: t.id }) - 1, open = t.split.filter(p => !p.paid);
+    return `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(t.cat).icon)}</div><div class="main"><div class="t" translate="no">${esc(billTitle(t))}</div><div class="s">${fmtDay(t.t)} · ${open.length ? `<span style="color:var(--amber)">${open.length} ${L("unpaid", "hindi pa bayad")}</span>` : L("All paid ✓", "Bayad na lahat ✓")}</div></div><div class="amt num">${money(t.amt)}<div class="s">${L("you", "ikaw")} ${money(myShare(t))}</div></div></div>`; }).join("");
+  return h + `</div><p class="hint kbonly"><kbd>Enter</kbd> open · <kbd>P</kbd> mark paid</p>`;
+}
+let billNow = null; // what the open bill/person sheet shows, so it can redraw after a tap
+const intoAcc = () => { const l = accs().filter(a => LIQUID.includes(a.type)); return D.acc[st().lastAcc] && LIQUID.includes(D.acc[st().lastAcc].type) ? st().lastAcc : (l[0] || {}).id; };
+const intoSelect = sel => `<div class="field"><label>${L("Paid back into", "Pumasok sa")}</label><select name="into">${accs().filter(a => LIQUID.includes(a.type)).map(a => `<option value="${a.id}" ${a.id === sel ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>`;
+const shareRow = (p, txId, i, label) => `<div class="row"><div class="ico">${esc(p.who[0].toUpperCase())}</div><div class="main"><div class="t" translate="no">${esc(label || p.who)}</div><div class="s">${p.paid ? `<span class="pos">${L("Paid", "Bayad")} ${fmtDay(p.paid)}</span> · ${esc(accName(p.into))}` : L("Not paid yet", "Hindi pa bayad")}</div></div><div class="amt num">${money(p.amt)}</div>
+  <button type="button" class="sm ${p.paid ? "" : "pri"}" data-bill="${p.paid ? "unpay" : "pay"}" data-tx="${txId}" data-i="${i}">${p.paid ? L("Undo", "Ibalik") : L("Paid", "Bayad na")}</button></div>`;
+function openBill(id) {
+  const t = D.tx[id]; if (!splitOf(t)) return; billNow = { bill: id };
+  const into = ($("#mbody select[name=into]") || {}).value || intoAcc();
+  modal(`<form class="nofocus"><h1 translate="no">${esc(catOf(t.cat).icon)} ${esc(billTitle(t))}</h1><p class="muted">${fmtDay(t.t)} · ${esc(accName(t.acc))} · Total <b class="num">${money(t.amt)}</b></p>
+    <div class="list"><div class="row"><div class="ico">🙋</div><div class="main"><div class="t">${L("You", "Ikaw")}</div></div><div class="amt num">${money(myShare(t))}</div></div>${t.split.map((p, i) => shareRow(p, t.id, i)).join("")}</div>
+    ${t.split.some(p => !p.paid) ? intoSelect(into) : ""}
+    <div class="btns"><button type="button" data-bill="share">Share</button><button type="button" data-bill="edit">Edit</button><button class="pri">Done</button></div></form>`, () => { billNow = null; });
+}
+function openPerson(who) {
+  const p = owedPeople().find(x => x.who.toLowerCase() === who.toLowerCase()); billNow = { who };
+  if (!p) { closeModal(); billNow = null; return toast(L(who + " is all paid ✓", "Bayad na si " + who + " ✓")); }
+  const into = ($("#mbody select[name=into]") || {}).value || intoAcc();
+  modal(`<form class="nofocus"><h1 translate="no">${esc(p.who)}</h1><p class="muted">${L("Owes you", "Utang sa'yo")} <b class="num">${money(p.amt)}</b></p>
+    <div class="list">${p.list.map(o => shareRow(o.p, o.tx.id, o.i, billTitle(o.tx) + " · " + fmtDay(o.tx.t))).join("")}</div>${intoSelect(into)}
+    <div class="btns"><button type="button" data-bill="share">Share</button>${p.list.length > 1 ? `<button type="button" data-bill="payall">${L("All paid", "Bayad na lahat")}</button>` : ""}<button class="pri">Done</button></div></form>`, () => { billNow = null; });
+}
+// "Paid": the money comes back into an account as "Paid back" (not income), and the share is marked paid. One undo puts both back.
+function settle(list, into) {
+  if (!D.acc[into]) return toast(L("Add a cash or wallet account first", "Magdagdag muna ng cash o wallet account"));
+  const ops = [], next = {}; let sum = 0;
+  list.forEach(({ id, i }) => { const t = next[id] || JSON.parse(JSON.stringify(D.tx[id])); next[id] = t; const p = t.split[i]; if (!p || p.paid) return;
+    const pt = { id: uid(), t: Date.now(), kind: "inc", amt: +p.amt, fee: 0, acc: into, cat: "Paid back", note: p.who + " · " + billTitle(t), ref: t.id, src: "manual", c: Date.now() };
+    t.split[i] = Object.assign({}, p, { paid: pt.t, into, ptx: pt.id }); sum += +p.amt; ops.push({ kind: "tx", id: pt.id, next: pt }); });
+  if (!ops.length) return;
+  Object.values(next).forEach(t => ops.push({ kind: "tx", id: t.id, next: t }));
+  changeMany(ops, L("Paid back ", "Naibalik ang ") + money(sum) + " → " + accName(into));
+}
+function unsettle(id, i) {
+  const t = JSON.parse(JSON.stringify(D.tx[id])), p = t.split[i]; if (!p || !p.paid) return;
+  const ops = []; if (p.ptx && D.tx[p.ptx]) ops.push({ kind: "tx", id: p.ptx, next: null });
+  t.split[i] = { who: p.who, amt: p.amt }; ops.push({ kind: "tx", id, next: t });
+  changeMany(ops, L("Marked not paid", "Hindi pa bayad ulit"));
+}
+function billTap(b) {
+  const k = b.dataset.bill, into = ($("#mbody select[name=into]") || {}).value || intoAcc();
+  if (k === "pay") settle([{ id: b.dataset.tx, i: +b.dataset.i }], into);
+  else if (k === "unpay") unsettle(b.dataset.tx, +b.dataset.i);
+  else if (k === "payall") { const p = owedPeople().find(x => x.who.toLowerCase() === billNow.who.toLowerCase()); if (p) settle(p.list.map(o => ({ id: o.tx.id, i: o.i })), into); }
+  else if (k === "edit") { const t = D.tx[billNow.bill]; closeModal(); billNow = null; return openQA(txText(t), t); }
+  else if (k === "share") return shareReceipt();
+  if (billNow) billNow.bill ? openBill(billNow.bill) : openPerson(billNow.who);
+}
+// A receipt picture to send in the group chat
+function shareReceipt() {
+  let title, sub, lines, owe;
+  if (billNow.bill) { const t = D.tx[billNow.bill]; title = billTitle(t); sub = fmtDay(t.t) + " · Total " + money(t.amt);
+    lines = [{ l: L("You", "Ako"), r: money(myShare(t)) }].concat(t.split.map(p => ({ l: p.who, r: money(p.amt), tag: p.paid ? "PAID" : "UNPAID" }))); owe = t.split.filter(p => !p.paid).reduce((s, p) => s + +p.amt, 0); }
+  else { const p = owedPeople().find(x => x.who.toLowerCase() === billNow.who.toLowerCase()); if (!p) return; title = p.who; sub = L("Still to pay", "Babayaran pa");
+    lines = p.list.map(o => ({ l: billTitle(o.tx) + " · " + fmtDay(o.tx.t), r: money(o.p.amt), tag: "UNPAID" })); owe = p.amt; }
+  const W = 720, H = 330 + lines.length * 64, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), F = "-apple-system,system-ui,Segoe UI,Roboto,sans-serif";
+  g.fillStyle = "#e9e9ee"; g.fillRect(0, 0, W, H); g.fillStyle = "#fff"; g.beginPath(); g.roundRect(28, 28, W - 56, H - 56, 28); g.fill();
+  const fit = (txt, max) => { let x = txt; while (g.measureText(x).width > max && x.length > 2) x = x.slice(0, -2); return x === txt ? x : x + "…"; };
+  g.fillStyle = "#111"; g.font = `700 40px ${F}`; g.fillText(fit(title, W - 140), 70, 104); g.fillStyle = "#6e6e73"; g.font = `26px ${F}`; g.fillText(sub, 70, 146);
+  const dash = y => { g.strokeStyle = "#c7c7cc"; g.setLineDash([10, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(70, y); g.lineTo(W - 70, y); g.stroke(); g.setLineDash([]); };
+  dash(180);
+  lines.forEach((x, k) => { const y = 232 + k * 64; g.fillStyle = "#111"; g.font = `30px ${F}`; g.textAlign = "left"; g.fillText(fit(x.l, x.tag ? 300 : 420), 70, y);
+    g.textAlign = "right"; g.font = `600 30px ${F}`; g.fillText(x.r, W - 70, y); g.textAlign = "left";
+    if (x.tag) { const paid = x.tag === "PAID"; g.font = `700 18px ${F}`; const w = g.measureText(x.tag).width + 22; g.fillStyle = paid ? "#e3f7e8" : "#fff2dc"; g.beginPath(); g.roundRect(390, y - 25, w, 32, 16); g.fill(); g.fillStyle = paid ? "#1f8a3b" : "#b26a00"; g.fillText(x.tag, 401, y - 2); } });
+  const yb = 196 + lines.length * 64; dash(yb);
+  g.fillStyle = "#111"; g.font = `600 30px ${F}`; g.fillText(L("Still owed", "Kulang pa"), 70, yb + 54); g.textAlign = "right"; g.font = `800 36px ${F}`; g.fillText(money(owe), W - 70, yb + 56);
+  g.textAlign = "left"; g.fillStyle = "#aeaeb2"; g.font = `20px ${F}`; g.fillText("Pera", 70, H - 46);
+  const text = title + "\n" + lines.map(x => `${x.l}: ${x.r}${x.tag ? " (" + x.tag.toLowerCase() + ")" : ""}`).join("\n");
+  c.toBlob(async b => { const f = new File([b], "pera-split.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text }); } catch (e) {} return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast(L("Picture saved", "Na-save ang picture")); }, "image/png");
+}
 function review() {
   const list = reviewItems(), g = st().gmail || {};
   if (pick) { const keys = new Set(list.map(rkey)); pick.forEach(k => keys.has(k) || pick.delete(k)); }
@@ -1284,7 +1386,7 @@ function openRates() {
   const f = $("#mbody form"), draw = () => { const v = P.num(f.v.value) || 0; $("#cout").textContent = `${mf(v, f.a.value)} = ${mf(v * rate(f.a.value) / rate(f.b.value), f.b.value)}`; };
   f.oninput = draw; draw();
 }
-const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at texts")], ["upcoming", "Upcoming", L("Bills and loans to pay", "Bills at loans na babayaran")], ["budget", "Budget", L("A limit per category", "Limit kada category")], ["insights", "Insights", L("Month-by-month summary", "Buwan-buwan na buod")]];
+const MORE = [["review", "Review", L("Bank emails and texts", "Bank emails at texts")], ["upcoming", "Upcoming", L("Bills and loans to pay", "Bills at loans na babayaran")], ["budget", "Budget", L("A limit per category", "Limit kada category")], ["insights", "Insights", L("Month-by-month summary", "Buwan-buwan na buod")], ["owed", L("Owed to me", "Utang sa'kin"), L("Split bills and money lent", "Hatian at pinautang")]];
 function openMore() {
   const n = reviewItems().length, r = (attr, ic, t, s, b) => `<button type="button" class="row" ${attr}><span class="ico">${ic}</span><span class="main"><span class="t">${t}</span><span class="s">${s}</span></span>${b || ""}<span class="muted">›</span></button>`;
   modal(`<form class="morelist"><h1>More</h1><div class="list">${MORE.map(([k, t, s]) => r(`data-go="${k}"`, ICONS[k], t, s, k === "review" && n ? `<span class="badge">${n}</span>` : "")).join("")}</div>
@@ -1366,7 +1468,7 @@ function setLimit(c) {
 }
 // ---------- categories (Settings → Categories) ----------
 // The parser falls back to these by name, and transfers/loan money are special, so they can't be renamed or deleted.
-const LOCKED_CATS = ["Other", "Other income", "Transfer", "Loan money"];
+const LOCKED_CATS = ["Other", "Other income", "Transfer", "Loan money", "Paid back"];
 const catUses = name => Object.values(D.tx).filter(t => t.cat === name).length;
 function openCats() {
   const all = st().cats, row = (c, i) => `<button type="button" class="row" data-act="editcat" data-i="${i}"><span class="ico">${esc(c.icon)}</span><span class="main"><span class="t" translate="no">${esc(c.name)}</span><span class="s">${catUses(c.name)} ${catUses(c.name) === 1 ? L("entry", "entry") : L("entries", "entry")}${c.hid ? " · " + L("hidden", "nakatago") : ""}</span></span><span class="muted">›</span></button>`;
@@ -1465,6 +1567,7 @@ function toast(msg, canUndo) { $("#tmsg").textContent = msg; $("#tundo").hidden 
 function act(key, given) {
   const r = given || rows[sel]; if (!r) return;
   if (r.type === "tx") {
+    if (key === "open" && splitOf(r.tx)) return openBill(r.tx.id);
     if (key === "open" || key === "edit") { if (r.tx.kind === "adj") return toast("Adjustments: delete and set the balance again"); openQA(txText(r.tx), r.tx); }
     if (key === "del") change("tx", r.tx.id, null, "Deleted " + money(r.tx.amt));
   } else if (r.type === "acc") {
@@ -1491,7 +1594,9 @@ function act(key, given) {
   } else if (r.type === "bud") {
     if (key === "edit") setLimit(r.cat);
     if (key === "open") { search = r.cat.name; view = "activity"; sel = 0; render(); }
-  } else if (r.type === "cat") { if (key === "open") { search = r.cat; view = "activity"; sel = 0; render(); } }
+  } else if (r.type === "owe") { if (key === "open" || key === "paid") openPerson(r.who); }
+  else if (r.type === "bill") { if (key === "open") openBill(r.id); if (key === "edit") act("edit", { type: "tx", tx: D.tx[r.id] }); }
+  else if (r.type === "cat") { if (key === "open") { search = r.cat; view = "activity"; sel = 0; render(); } }
   else if (r.type === "rev") {
     if (key === "open") acceptReview(r.rev);
     if (key === "edit") openQA(r.rev.text, null, r.rev.ids);
@@ -1596,7 +1701,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
-  const n = "1234567".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
+  const n = "12345678".indexOf(k); if (n >= 0) { e.preventDefault(); return go(VIEWS[n][0]); }
   const map = { n: () => openQA(""), "+": () => openQA("+"), "=": () => openQA("+"), r: () => go("review"), f: openRates, ",": openSettings, "?": help, u: undo,
     "/": () => { if (view !== "activity") go("activity"); setTimeout(() => $("#search") && $("#search").focus(), 0); },
     j: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); }, ArrowDown: () => { sel = Math.min(rows.length - 1, sel + 1); markSel(true); },
@@ -1678,6 +1783,7 @@ $("#modal").addEventListener("mousedown", e => { if (e.target.id === "modal") cl
 $("#tundo").onclick = () => { undo(); $("#toast").classList.remove("on"); };
 document.addEventListener("input", e => { if (e.target.id === "search") { search = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#search"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } } });
 document.addEventListener("click", e => {
+  const bt = e.target.closest("[data-bill]"); if (bt) return billTap(bt);
   const g = e.target.closest("[data-go]"); if (g) { if ($("#modal").classList.contains("on")) closeModal(); if (g.dataset.now) month = monthKey(Date.now()); return go(g.dataset.go); }
   const m = e.target.closest("[data-month]"); if (m) { month = m.dataset.month; return render(); }
   const tn = e.target.closest('[data-act="togglenet"]'); if (tn) return toggleNet(D.acc[tn.dataset.id]);
@@ -1687,6 +1793,7 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
+  else if (x === "newsplit") openQA("split ");
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
   else if (x === "setupgmail") { closeModal(); setTimeout(() => (st().gmail || {}).url ? setupTexts() : setupGmail()); }

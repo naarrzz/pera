@@ -33,6 +33,14 @@ t("3300 shoes tpl 3mos", { kind: "exp", amt: 3300, acc: "tpl", mos: 3, note: "sh
 t("1200 headset tpl 12 months", { amt: 1200, acc: "tpl", mos: 12, note: "headset" });
 t("500 6 buwan tpl", { amt: 500, mos: 6 });
 t("250 lunch gcash", { mos: undefined });
+// split bill: equal (me included), custom amounts, lending (all theirs)
+t("1860 samgyup gcash split bea carl migs", { kind: "exp", amt: 1860, acc: "gc", note: "samgyup", cat: "Food & coffee", mine: 465, split: [{ who: "Bea", amt: 465 }, { who: "Carl", amt: 465 }, { who: "Migs", amt: 465 }] });
+t("1000 pizza cash hati bea 300 carl", { mine: 350, split: [{ who: "Bea", amt: 300 }, { who: "Carl", amt: 350 }] });
+t("900 dinner gcash split bea carl me 500", { mine: 500, split: [{ who: "Bea", amt: 200 }, { who: "Carl", amt: 200 }] });
+t("500 utang bea gcash", { kind: "exp", note: "", cat: "Gifts & lent", mine: 0, split: [{ who: "Bea", amt: 500 }] });
+t("100 split a b c cash", { mine: 25, split: [{ who: "A", amt: 25 }, { who: "B", amt: 25 }, { who: "C", amt: 25 }] });
+t("10 split bea carl", { mine: 3.34, split: [{ who: "Bea", amt: 3.33 }, { who: "Carl", amt: 3.33 }] });
+t("500 utang gcash", { note: "utang", cat: "Gifts & lent", split: undefined });
 console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEIT"), "|", P.cleanMerchant("DITO TELECOMMUNITY COR"), "|", P.cleanMerchant("LANDMARK ALABANG SUPER"));
 // pasted list from Notes: date header applies to the lines under it, no account = lastAcc
 {

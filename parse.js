@@ -25,10 +25,12 @@
     { name: "Other income", icon: "➕", type: "inc", kw: "income" },
     { name: "Transfer", icon: "⇄", type: "inc", x: true, kw: "" },
     { name: "Loan money", icon: "💳", type: "inc", x: true, kw: "" },
+    { name: "Paid back", icon: "🤝", type: "inc", x: true, kw: "" }, // a friend paying their share of a split bill: back in the account, not income
     { name: "Debt payments", icon: "🏦", type: "exp", kw: "paylater spaylater installment hulog" }
   ];
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const MOS = /^(mos?|months?|buwan)$/i;
+  const SPLIT = /^(split|hati|hatian|hatiin|kkb)$/i, LEND = /^(utang|pautang|lent|inutang)$/i;
   const STOP = new Set(["from", "sa", "to", "using", "via", "gamit", "with", "for", "ng", "at", "today", "ngayon", "php", "p"]);
 
   // "1,234.50" "1.5k" "₱300" → number; anything else → null
@@ -102,6 +104,8 @@
     }
     const toks = s.split(/\s+/).filter(Boolean), words = [], found = [];
     let pay = false, forced = null, cur = null, feeCur = null, at = null, curTok = null;
+    // split bill: "1860 samgyup gcash split bea carl migs" (equal, me included), "split bea 500 carl 400", "500 utang bea" (all of it is theirs)
+    let sp = null, spWord = null;
     for (let i = 0; i < toks.length; i++) {
       const w = toks[i], lw = w.toLowerCase();
       if (lw === "fee" && amount(toks[i + 1])) { const f = amount(toks[++i]); r.fee = f.v; feeCur = f.cur || curOf(toks[i + 1]); if (!f.cur && feeCur) i++; continue; }
@@ -112,6 +116,7 @@
       if (r.amt != null && /^\d{1,2}$/.test(lw) && +lw >= 1 && MOS.test(toks[i + 1] || "")) { r.mos = +lw; i++; continue; }
       if (r.amt == null && curOf(lw) && num(toks[i + 1]) != null) { cur = curOf(lw); curTok = lw; continue; } // "usd 12"
       const am = r.amt == null && amount(w);
+      if (sp && r.amt != null && sp.last && sp.last.amt == null && num(w) != null) { sp.last.amt = num(w); continue; }
       if (am) { r.amt = Math.abs(am.v); cur = am.cur || cur; if (!am.cur && !cur && curOf(toks[i + 1])) { curTok = toks[++i].toLowerCase(); cur = curOf(curTok); } continue; } // month days are taken by the "nov 20" rule below first
       if (["in", "income", "kita", "received", "natanggap"].includes(lw)) { r.kind = r.kind || "inc"; continue; }
       if (["pay", "bayad", "paid", "payment", "hulog"].includes(lw)) { pay = true; if (lw === "bayad" || lw === "hulog") words.push(w); continue; }
@@ -120,12 +125,20 @@
       const mi = MONTHS.indexOf(lw.slice(0, 3));
       if (mi >= 0 && /^[a-z]+$/.test(lw) && lw.length <= 9 && /^\d{1,2},?$/.test(toks[i + 1] || "")) { r.t = mkDate(mi, parseInt(toks[++i]), now); if (/^\d{4}$/.test(toks[i + 1] || "")) { const y = +toks[++i]; const d = new Date(r.t); d.setFullYear(y); r.t = d.getTime(); } continue; }
       if (lw.startsWith("#")) { forced = catByWord(lw, cats); continue; }
+      if (SPLIT.test(lw)) { sp = sp || { lend: false, who: [], me: null }; continue; }
+      if (LEND.test(lw) && !sp) { sp = { lend: true, who: [], me: null }; spWord = w; words.push(w); continue; }
       if (STOP.has(lw)) continue;
       const a = findAcc(lw, accs);
       if (a && !(r.kind === "xfer" && (a === r.acc || a === r.to))) { found.push(a); continue; }
+      if (sp && /^[\p{L}][\p{L}\d.'-]*$/u.test(w)) {
+        if (["me", "ako", "ko"].includes(lw)) { sp.me = sp.me || {}; sp.last = sp.me; continue; }
+        const who = w[0].toUpperCase() + w.slice(1);
+        let p = sp.who.find(x => x.who.toLowerCase() === lw); if (!p) sp.who.push(p = { who });
+        sp.last = p; continue;
+      }
       words.push(w);
     }
-    r.note = words.join(" ");
+    r.note = words.filter(w => !(sp && sp.who.length && w === spWord)).join(" "); // "utang bea": the word named the lending, it isn't the note
     // "500 usd" when an account is called "USD …" and no other account was written: it names the account too
     if (curTok && cur !== "PHP" && !found.length && r.kind !== "xfer") { const a = findAcc(curTok, accs); if (a) found.push(a); }
     const loanOf = id => (accs.find(a => a.id === id) || {}).type === "loan";
@@ -165,6 +178,16 @@
       if (!r.acc) r.acc = ctx.lastAcc || null;
     }
     toPeso(r, accs, ctx.rate, cur, feeCur, at, pick.acc || pick.to);
+    if (sp && sp.who.length && r.kind === "exp" && r.amt != null) {
+      const f = r.rate || 1, T = r.amt, given = sp.who.filter(p => p.amt != null), meSet = sp.me && sp.me.amt != null;
+      const fixed = given.reduce((s, p) => s + p.amt * f, 0) + (meSet ? sp.me.amt * f : 0);
+      const open = sp.who.length - given.length + (!sp.lend && !meSet ? 1 : 0); // people sharing what's left (me too, unless it's lending)
+      const each = open ? Math.max(0, r2((T - fixed) / open)) : 0;
+      r.split = sp.who.map(p => ({ who: p.who, amt: Math.min(T, p.amt != null ? r2(p.amt * f) : each) }));
+      const others = r2(r.split.reduce((s, p) => s + p.amt, 0));
+      if (others > T) r.split = r.split.map(p => ({ who: p.who, amt: r2(p.amt * T / others) }));
+      r.mine = Math.max(0, r2(T - r.split.reduce((s, p) => s + p.amt, 0)));
+    }
     return r;
   }
 
