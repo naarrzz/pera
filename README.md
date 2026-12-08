@@ -27,7 +27,9 @@ Every one of these opens Add, blank or filled in. Nothing is saved until you tap
 Both apps call `window.peraAction("add" | "saved" | "acc", …)` in `index.html`, and the page sends back the names of the saved entries for the widgets.
 
 ## Gmail auto-log
-`gmail/` is a Google Apps Script that reads bank alert emails (MariBank, BPI, CIMB, Metrobank, Maya statements) read-only and hands them to Pera's Review list. Transfers between your own accounts get paired; ones you already logged get linked, not doubled. New users: the setup wizard (shown on a new account, or Settings → Setup guide) walks them through copying the shared template script, deploying it as a web app and pasting the link. Pera makes a random key and sends it once (`?claim=`); the script keeps the first one it gets, so nobody else can connect to it later. `gmail/push-template.sh` updates the template from `Code.gs`. (Older setup: `gmail/Key.gs` with `const PERA_KEY = "...";`, not committed, still works.)
+Two ways in. **Forwarding (default):** `mail-worker/` is a Cloudflare Worker at mail.narzangelo.com. Pera asks it for an address (`<id>@in.narzangelo.com`) and a key; the user makes one Gmail filter that forwards bank alerts there. Email Routing hands each email to the Worker, which parses it in memory with the same parser as `gmail/Code.gs` and keeps only the parsed item in D1 (no email body, no OTPs), until Pera pulls and deletes it (max 14 days). Gmail's forwarding confirmation code is shown in the setup steps. Same API as the script, and the iPhone texts Shortcut can post to it too. Deploy: `cd mail-worker && npm install && npm run deploy`. What's kept is in `privacy.html`.
+
+**Own script (advanced):** `gmail/` is a Google Apps Script that reads bank alert emails (MariBank, BPI, CIMB, Metrobank, Maya statements) read-only and hands them to Pera's Review list. Transfers between your own accounts get paired; ones you already logged get linked, not doubled. New users: the setup wizard (shown on a new account, or Settings → Setup guide) walks them through copying the shared template script, deploying it as a web app and pasting the link. Pera makes a random key and sends it once (`?claim=`); the script keeps the first one it gets, so nobody else can connect to it later. `gmail/push-template.sh` updates the template from `Code.gs`. (Older setup: `gmail/Key.gs` with `const PERA_KEY = "...";`, not committed, still works.)
 
 ## Sign in
 Email and password (with Create account), or Continue with Google. Google blocks sign-in inside app web views, so the iOS app runs it in the system sign-in sheet and hands the page the ID token.
@@ -49,6 +51,6 @@ iPhone apps can't read other apps' texts or notifications, so an iOS Shortcuts a
 ## Files
 - `index.html`: the app (vanilla JS, no build step) · `parse.js`: quick-add parser · `sw.js`: offline cache
 - `android/`: the Android app
-- `test.mjs`, `gmail/test.mjs`: `node test.mjs && node gmail/test.mjs`
+- `test.mjs`, `gmail/test.mjs`, `mail-worker/test.mjs`: `node test.mjs && node gmail/test.mjs && (cd mail-worker && npm test)`
 
 Data lives in Firestore under `users/{uid}/pera_*`, protected by the same rules as Time Log (each account reads and writes only its own data).

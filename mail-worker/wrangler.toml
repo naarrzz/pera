@@ -1,0 +1,24 @@
+name = "pera-mail"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "mail.narzangelo.com", custom_domain = true }]
+
+# Bank alerts forwarded to <id>@in.narzangelo.com arrive here through Cloudflare Email Routing (catch-all → this Worker).
+[vars]
+MAIL_DOMAIN = "in.narzangelo.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pera-mail"
+database_id = "60c1991d-dc7e-4549-b0e5-92fa16663070"
+
+# New inboxes: 5 per minute per IP address
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+# Daily clean-up: items older than 14 days, inboxes unused for 90 days
+[triggers]
+crons = ["17 3 * * *"]

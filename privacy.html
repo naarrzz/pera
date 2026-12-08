@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pera · Privacy</title>
+<link rel="icon" href="favicon.svg">
+<style>
+:root{color-scheme:light dark;--fg:#1c1c1e;--mut:#6e6e73;--bg:#f2f2f7;--card:#fff;--blue:#007aff}
+@media (prefers-color-scheme:dark){:root{--fg:#f2f2f7;--mut:#98989d;--bg:#000;--card:#1c1c1e;--blue:#0a84ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 6px}
+section{background:var(--card);border-radius:14px;padding:4px 18px 12px;margin-top:14px}
+p,li{margin:8px 0}ul{padding-left:20px}a{color:var(--blue)}.mut{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body><main>
+<h1>Pera privacy</h1>
+<p class="mut">Last updated December 9, 2026</p>
+<p>Pera is a money tracker. Your entries are yours: Pera has no ads, no trackers and no analytics, and it never sells or shares your data.</p>
+
+<section>
+<h2>Your entries</h2>
+<ul>
+<li>When you sign in with Google, your accounts, entries, budgets and settings are saved to your own space in Google Firebase, so they sync between your devices. Only your signed-in account can read them.</li>
+<li>In demo mode nothing leaves your browser.</li>
+<li>You can download everything at any time (Settings → Backup). To delete your account and all its data, email us (below).</li>
+</ul>
+</section>
+
+<section>
+<h2>Bank emails (forwarding)</h2>
+<p>If you choose <b>Forward bank emails</b>, Pera gives you your own address (like <i>abc123@in.narzangelo.com</i>). You make a Gmail filter that forwards only your bank alerts there.</p>
+<ul>
+<li><b>What is kept:</b> from each bank alert, only the amount, the store or person, the bank, the date and the subject line.</li>
+<li><b>What is never kept:</b> the email itself, other emails, attachments and one-time codes (OTPs). Emails that aren't bank transactions are dropped as soon as they're read.</li>
+<li><b>How long:</b> until your Pera pulls them into Review (usually minutes), and never more than 14 days. An address nobody uses for 90 days is deleted.</li>
+<li><b>Gmail's confirmation email:</b> only the confirmation code is kept, so Pera can show it to you during setup.</li>
+<li><b>Where:</b> on Cloudflare (Workers and D1). The emails are read in memory and are not logged.</li>
+<li><b>Who can read it:</b> only someone with your secret key, which lives in your Pera account. The server keeps only a scrambled copy (hash) of the key.</li>
+<li><b>Stop any time:</b> Settings → Disconnect Gmail deletes your address and everything waiting in it. Also delete the Gmail filter.</li>
+</ul>
+</section>
+
+<section>
+<h2>Bank emails (your own Google script)</h2>
+<p>If you choose the advanced option, a script runs inside your own Google account, reads your bank emails there (read-only) and gives the results only to your Pera. Your emails never pass through Pera's servers.</p>
+</section>
+
+<section>
+<h2>Texts (iPhone Shortcut)</h2>
+<p>If you set up the Shortcut, it sends texts that contain "Ref" or "bill of" to the same place as your bank emails, so Pera can show them in Review. Texts with one-time codes are refused and never saved. Saved texts follow the same rules as bank emails above (forwarding: deleted once pulled, at most 14 days; own script: kept in your Google account for 60 days).</p>
+</section>
+
+<section>
+<h2>The iPhone and Android apps</h2>
+<ul>
+<li><b>Camera and photos:</b> only when you tap Scan receipt. The text is read on your phone and the picture is not uploaded or kept.</li>
+<li><b>Face ID:</b> handled by your phone. Pera never sees your face data.</li>
+<li><b>Daily backup:</b> a copy of your data saved on your phone (Files → Pera), never uploaded.</li>
+<li><b>Widgets and Siri:</b> show amounts only if you turn that on in Settings.</li>
+</ul>
+</section>
+
+<section>
+<h2>Other services</h2>
+<p>Exchange rates come from Frankfurter (frankfurter.dev). Only the currency list is sent, never your amounts.</p>
+</section>
+
+<section>
+<h2>Contact</h2>
+<p>Questions or a request to delete your data: <a href="mailto:support@narzangelo.com">support@narzangelo.com</a>.</p>
+</section>
+
+<p class="mut"><a href="./">← Back to Pera</a></p>
+</main></body>
+</html>
