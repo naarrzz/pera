@@ -337,12 +337,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.26.1"></script>
-<script src="parse.js?v=0.26.1"></script>
+<script src="lang.js?v=0.26.2"></script>
+<script src="parse.js?v=0.26.2"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.26.1";
+const VERSION = "0.26.2";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -2063,7 +2063,7 @@ document.addEventListener("click", e => {
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
   else if (x === "setupgmail") { closeModal(); setTimeout(setupGmail); }
   else if (x === "setupfwd") { closeModal(); setTimeout(setupFwd); } else if (x === "setupscript") { closeModal(); setTimeout(setupScript); }
-  else if (x === "mkaddr") makeAddress(a); else if (x === "gdisc") disconnectGmail();
+  else if (x === "fwdstep") { closeModal(); setTimeout(() => setupFwd(+a.dataset.v)); } else if (x === "mkaddr") makeAddress(a); else if (x === "gdisc") disconnectGmail();
   else if (x === "setuptexts") { closeModal(); setTimeout(setupTexts); } else if (x === "setupnext") { closeModal(); setTimeout(setupInstall); }
   else if (x === "setupauto") { closeModal(); setTimeout(setupAuto); } else if (x === "setupacc") { closeModal(); setTimeout(setupAccounts); }
   else if (x === "lang") PeraLang.set(a.dataset.l);
@@ -2165,38 +2165,52 @@ function setupGmail() {
     <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button></div></form>`, () => false);
 }
 let fwdPoll = null;
-function setupFwd() {
+function setupFwd(step) {
   const g = st().gmail || {};
   if (!isFwd(g)) return modal(`<form class="wiz">${dots(3)}<h1>${L("Forward bank emails", "I-forward ang bank emails")}</h1>
     <p class="lead">${L("First, Pera makes an email address just for you. Only your bank alerts go there, and only your Pera can read what arrives.", "Una, gagawa ang Pera ng email address para sa'yo lang. Bank alerts lang ang papunta doon, at Pera mo lang ang makakabasa ng dumarating.")}</p>
     <p id="gerr" class="neg small" hidden></p>
     <div class="btns"><button type="button" data-act="setupgmail" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="mkaddr">${L("Make my address", "Gawin ang address ko")}</button></div></form>`, () => false);
-  const cp = (label, v) => `<div class="copyrow"><code>${esc(v)}</code><button type="button" data-act="copy" data-v="${esc(v)}">Copy${label ? " " + label : ""}</button></div>`;
-  const q = "from:(" + BANK_SENDERS.join(" OR ") + ")";
-  modal(`<form class="wiz">${dots(3)}<h1>${L("Forward bank emails", "I-forward ang bank emails")}</h1>
-    <p class="lead">${L("Do this on <b>Gmail in a browser</b>, best on a computer. The Gmail app can't forward. On iPhone Safari: <b>aA</b> → <b>Request Desktop Website</b>.", "Gawin ito sa <b>Gmail sa browser</b>, mas madali sa computer. Hindi kaya ng Gmail app mag-forward. Sa iPhone Safari: <b>aA</b> → <b>Request Desktop Website</b>.")}</p>
+  step = step || 1;
+  const cp = (label, v) => `<div class="copyrow"><code>${esc(v)}</code><button type="button" data-act="copy" data-v="${esc(v)}">${label}</button></div>`;
+  const nav = (back, next) => `<div class="btns"><button type="button" data-act="${back}" style="margin-right:auto">Back</button>${next}</div>`;
+  const head = (t) => `<p class="small muted" style="margin:0">${L("Step", "Step")} ${step} / 3 · ${L("on Gmail in a browser (computer is easiest)", "sa Gmail sa browser (mas madali sa computer)")}</p><h1>${t}</h1>`;
+  let body;
+  if (step === 1) body = `${head(L("Add your Pera address in Gmail", "Idagdag ang Pera address sa Gmail"))}
+    ${cp("Copy", g.address)}
     <ol class="steps">
-      <li>${L("Your Pera address:", "Ang Pera address mo:")}${cp("", g.address)}</li>
-      <li><a href="https://mail.google.com/mail/u/0/#settings/fwdandpop" target="_blank" rel="noopener"><b>Gmail → Settings → Forwarding ↗</b></a> → <b>Add a forwarding address</b> → ${L("paste it", "i-paste")} → Next → Proceed.
-        <div id="vcode" class="card" style="margin-top:6px">${L("Waiting for Gmail's code…", "Hinihintay ang code ng Gmail…")}</div>
-        ${L("Type the code in <b>Verify</b> on the same page. Leave it on <b>Disable forwarding</b>: the filter below does the forwarding, so your other mail stays put.", "I-type ang code sa <b>Verify</b> sa parehong page. Hayaan sa <b>Disable forwarding</b>: ang filter sa baba ang magfo-forward, kaya hindi madadamay ang ibang emails mo.")}</li>
-      <li>${L("Paste this in Gmail's search box, then press Enter:", "I-paste ito sa search box ng Gmail, tapos Enter:")}${cp(L("search", "search"), q)}
-        ${L("Click <b>⚲ Show search options</b> (right end of the search box) → <b>Create filter</b> → tick <b>Forward it to</b> → pick your Pera address → <b>Create filter</b>.", "I-click ang <b>⚲ Show search options</b> (dulo ng search box) → <b>Create filter</b> → i-check ang <b>Forward it to</b> → piliin ang Pera address mo → <b>Create filter</b>.")}</li>
-      <li>${L("Done. New bank emails show up in <b>Review</b> within a few minutes. Old ones aren't forwarded.", "Tapos na. Lalabas sa <b>Review</b> ang mga bagong bank email sa loob ng ilang minuto. Hindi kasama ang mga luma.")}</li></ol>
-    <p class="small muted">${L("Pera keeps only the amount, store and bank, deletes them once they're in Review, and never keeps one-time codes.", "Amount, store at bank lang ang kinukuha ng Pera, binubura pagpasok sa Review, at hindi kailanman kinukuha ang one-time codes.")} <a href="privacy.html" target="_blank" rel="noopener">${L("More ↗", "Iba pa ↗")}</a></p>
-    <div class="btns"><button type="button" data-act="setupauto" style="margin-right:auto">Back</button><button type="button" class="pri" data-act="setupauto">${L("Done", "Tapos na")}</button></div></form>`, () => false);
+      <li><a href="https://mail.google.com/mail/u/0/#settings/fwdandpop" target="_blank" rel="noopener"><b>${L("Open Gmail Forwarding settings ↗", "Buksan ang Forwarding settings ng Gmail ↗")}</b></a></li>
+      <li>${L("Click <b>Add a forwarding address</b>, or the box beside <b>Forward a copy of incoming mail to</b>. Paste the address.", "I-click ang <b>Add a forwarding address</b>, o ang kahon sa tabi ng <b>Forward a copy of incoming mail to</b>. I-paste ang address.")}</li>
+      <li><b>Next</b> → <b>Proceed</b> → <b>OK</b>.</li></ol>
+    <div class="card small">⚠️ ${L("Keep <b>Disable forwarding</b> selected and don't press Save Changes. Otherwise all your mail gets forwarded.", "Iwan sa <b>Disable forwarding</b> at huwag pindutin ang Save Changes. Kung hindi, lahat ng email mo ang mafo-forward.")}</div>
+    ${nav("setupauto", `<button type="button" class="pri" data-act="fwdstep" data-v="2">Next</button>`)}`;
+  else if (step === 2) body = `${head(L("Verify with Gmail's code", "I-verify gamit ang code ng Gmail"))}
+    <p class="lead">${L("Gmail sent a code to your Pera address. It shows here:", "Nagpadala ang Gmail ng code sa Pera address mo. Lalabas dito:")}</p>
+    <div id="vcode" class="card" style="text-align:center">${L("Waiting for Gmail's code…", "Hinihintay ang code ng Gmail…")}</div>
+    <ol class="steps"><li>${L("Back on the same Gmail page, type it in <b>Confirmation code</b> → <b>Verify</b>.", "Sa parehong Gmail page, i-type ito sa <b>Confirmation code</b> → <b>Verify</b>.")}</li>
+      <li>${L("Still keep <b>Disable forwarding</b> selected.", "Iwan pa rin sa <b>Disable forwarding</b>.")}</li></ol>
+    ${nav("fwdstep\" data-v=\"1", `<button type="button" class="pri" data-act="fwdstep" data-v="3">Next</button>`)}`;
+  else body = `${head(L("Forward only bank emails", "Bank emails lang ang i-forward"))}
+    ${cp(L("Copy search", "Copy search"), "from:(" + BANK_SENDERS.join(" OR ") + ")")}
+    <ol class="steps">
+      <li>${L("Paste it in Gmail's <b>search bar</b> → Enter.", "I-paste sa <b>search bar</b> ng Gmail → Enter.")}</li>
+      <li>${L("Click the <b>sliders icon</b> at the right end of the search bar → <b>Create filter</b>.", "I-click ang <b>sliders icon</b> sa dulo ng search bar → <b>Create filter</b>.")}</li>
+      <li>${L("Tick <b>Forward it to</b>, pick your Pera address → <b>Create filter</b>.", "I-check ang <b>Forward it to</b>, piliin ang Pera address mo → <b>Create filter</b>.")}</li></ol>
+    <p class="small muted">${L("New bank emails show up in Review within minutes. Old ones aren't forwarded.", "Lalabas sa Review ang mga bagong bank email sa loob ng ilang minuto. Hindi kasama ang mga luma.")} <a href="privacy.html" target="_blank" rel="noopener">${L("What Pera keeps ↗", "Ano ang kinukuha ng Pera ↗")}</a></p>
+    ${nav("fwdstep\" data-v=\"2", `<button type="button" class="pri" data-act="setupauto">${L("Done", "Tapos na")}</button>`)}`;
+  modal(`<form class="wiz">${dots(3)}${body}</form>`, () => false);
   clearInterval(fwdPoll);
+  if (step !== 2) return;
   const check = async () => {
     const box = $("#vcode");
     if (!box) return clearInterval(fwdPoll);
     try {
       const j = await (await fetch(g.url + "?key=" + encodeURIComponent(g.key) + "&since=0")).json();
       const v = (j.items || []).filter(i => i.dir === "verify").sort((a, b) => b.t - a.t)[0];
-      const n = (j.items || []).filter(i => i.dir !== "verify").length;
-      if (v) box.innerHTML = `${L("Gmail's code:", "Code ng Gmail:")} <b style="font-size:20px;letter-spacing:1px" translate="no">${esc(v.code)}</b> <button type="button" data-act="copy" data-v="${esc(v.code)}">Copy</button>${n ? `<br><span class="pos">✓ ${L("Bank emails are arriving", "Dumarating na ang bank emails")} (${n})</span>` : ""}`;
+      if (v) box.innerHTML = `<div class="small muted">${L("Gmail's code", "Code ng Gmail")}</div><b style="font-size:26px;letter-spacing:2px" translate="no">${esc(v.code)}</b> <button type="button" data-act="copy" data-v="${esc(v.code)}">Copy</button>`;
     } catch (e) { /* offline: try again next time */ }
   };
-  check(); fwdPoll = setInterval(check, 5000);
+  check(); fwdPoll = setInterval(check, 4000);
 }
 async function makeAddress(btn) {
   btn.disabled = true; btn.textContent = "…";
