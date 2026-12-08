@@ -10,14 +10,22 @@
 <script>
 // Theme, saved on this device: auto, light, dim or dark. data-theme is the one in use, data-pick is the choice.
 (function () {
-  var r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), BG = { light: "#f2f2f7", dim: "#1c1c1e", dark: "#000000" }, pick = "auto";
-  try { pick = localStorage.getItem("pera-theme") || "auto"; } catch (e) {}
+  var r = document.documentElement, m = matchMedia("(prefers-color-scheme: dark)"), BG = { light: "#f2f2f7", dim: "#1c1c1e", dark: "#000000" }, pick = "auto", accent = "blue";
+  // accent colors [light, dark]: buttons, links, selection. Green money amounts stay green.
+  var ACC = { blue: ["#0071e3", "#0a84ff"], indigo: ["#3634a3", "#5e5ce6"], purple: ["#8944ab", "#bf5af2"], pink: ["#d30f45", "#ff375f"], orange: ["#c93400", "#ff9f0a"], teal: ["#0071a4", "#40c8e0"], graphite: ["#48484a", "#8e8e93"] };
+  try { pick = localStorage.getItem("pera-theme") || "auto"; accent = localStorage.getItem("pera-accent") || "blue"; } catch (e) {}
   function show() {
     if (pick !== "auto" && !BG[pick]) pick = "auto";
     var t = pick === "auto" ? (m.matches ? "dark" : "light") : pick;
     r.dataset.pick = pick; r.dataset.theme = t;
     document.querySelector('meta[name="theme-color"]').content = BG[t];
+    var c = ACC[accent], dk = t !== "light";
+    if (c && accent !== "blue") { r.style.setProperty("--blue", c[dk ? 1 : 0]); r.style.setProperty("--sel", "color-mix(in srgb," + c[dk ? 1 : 0] + (dk ? " 28%,#000)" : " 14%,#fff)")); }
+    else { r.style.removeProperty("--blue"); r.style.removeProperty("--sel"); }
+    r.dataset.accent = c ? accent : "blue";
   }
+  window.peraAccent = function (a) { accent = a; try { localStorage.setItem("pera-accent", a); } catch (e) {} show(); };
+  window.PERA_ACC = ACC;
   window.peraTheme = function (p) { pick = p; try { localStorage.setItem("pera-theme", p); } catch (e) {} show(); };
   m.addEventListener("change", show); show();
 })();
@@ -118,6 +126,7 @@ h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
 .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;font-weight:500;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .gbtn svg{width:18px;height:18px;flex:none}.or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:16px 0 6px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 .ios-app:not(.native-google) .gbtn,.ios-app:not(.native-google) .or{display:none}
+.accs{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.accs button{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:var(--c);border:2px solid transparent;box-shadow:inset 0 0 0 2px var(--k1)}.accs button.on{border-color:var(--c)}
 .wdots{display:flex;gap:6px;margin-bottom:6px}.wdots i{width:22px;height:5px;border-radius:3px;background:var(--fill)}.wdots i.on{background:var(--acc)}
 .wiz h1{margin-top:4px}.wiz .lead{color:var(--sub);margin:0 0 12px}
 .starter{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer}.starter:first-child{border-top:0}
@@ -319,15 +328,16 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.23.0"></script>
-<script src="parse.js?v=0.23.0"></script>
+<script src="lang.js?v=0.24.0"></script>
+<script src="parse.js?v=0.24.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.23.0";
+const VERSION = "0.24.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
+const accentSeg = () => `<span class="accs">${Object.entries(window.PERA_ACC).map(([k, c]) => `<button type="button" data-act="accent" data-a="${k}" aria-label="${k}" class="${document.documentElement.dataset.accent === k ? "on" : ""}" style="--c:${c[document.documentElement.dataset.theme === "light" ? 0 : 1]}"></button>`).join("")}</span>`;
 const langSeg = () => `<span class="seg" translate="no"><button type="button" data-act="lang" data-l="en" class="${lang === "en" ? "on" : ""}">English</button><button type="button" data-act="lang" data-l="fil" class="${lang === "fil" ? "on" : ""}">Filipino</button></span>`;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1727,7 +1737,7 @@ function saveCats(list, from, to, label, del) {
 function openSettings() {
   const g = st().gmail || {};
   modal(`<form class="nofocus"><h1>Settings</h1>
-    <div class="list"><div class="row setrow"><span>${L("Theme", "Tema")}</span>${themeSeg()}</div><div class="row setrow"><span>${L("Language", "Wika")}</span>${langSeg()}</div>${document.documentElement.classList.contains("ios-app") ? `<div class="row setrow"><span class="main">${L("Siri and Shortcuts can read amounts", "Pwedeng basahin ng Siri at Shortcuts ang amounts")}<div class="s muted">${L("Balance, budget, upcoming. Off: they only log.", "Balance, budget, babayaran. Off: pang-log lang sila.")}</div></span><span class="seg"><button type="button" data-act="siriread" data-v="0" class="${siriRead() ? "" : "on"}">Off</button><button type="button" data-act="siriread" data-v="1" class="${siriRead() ? "on" : ""}">On</button></span></div>` : ""}<button type="button" class="row" data-act="cats"><span class="main">Categories</span><span class="muted">›</span></button></div>
+    <div class="list"><div class="row setrow"><span>${L("Theme", "Tema")}</span>${themeSeg()}</div><div class="row setrow"><span>${L("Color", "Kulay")}</span>${accentSeg()}</div><div class="row setrow"><span>${L("Language", "Wika")}</span>${langSeg()}</div>${document.documentElement.classList.contains("ios-app") ? `<div class="row setrow"><span class="main">${L("Siri and Shortcuts can read amounts", "Pwedeng basahin ng Siri at Shortcuts ang amounts")}<div class="s muted">${L("Balance, budget, upcoming. Off: they only log.", "Balance, budget, babayaran. Off: pang-log lang sila.")}</div></span><span class="seg"><button type="button" data-act="siriread" data-v="0" class="${siriRead() ? "" : "on"}">Off</button><button type="button" data-act="siriread" data-v="1" class="${siriRead() ? "on" : ""}">On</button></span></div><div class="row setrow"><span class="main">${L("Lock with Face ID", "I-lock gamit ang Face ID")}<div class="s muted">${L("Asks when you come back to Pera.", "Hihingin pagbalik mo sa Pera.")}</div></span><span class="seg"><button type="button" data-act="lock" data-v="0" class="${localStorage.getItem("pera-lock") === "1" ? "" : "on"}">Off</button><button type="button" data-act="lock" data-v="1" class="${localStorage.getItem("pera-lock") === "1" ? "on" : ""}">On</button></span></div>` : ""}<button type="button" class="row" data-act="cats"><span class="main">Categories</span><span class="muted">›</span></button></div>
     <h2>Gmail auto-log</h2><p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="setupgmail">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button></p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>
     <h2>Data</h2><div class="list">${[["import", "Import (.json)"], ["export", "Backup (.json)"], ["csv", "Export CSV"], ["hq", "Copy HQ snapshot"], ["setup", "Setup guide"]].map(([k, t]) => `<button type="button" class="row" data-act="${k}"><span class="main">${t}</span><span class="muted">›</span></button>`).join("")}</div>
@@ -2004,12 +2014,13 @@ document.addEventListener("click", e => {
   if (row) { const i = +row.dataset.row; if (sel === i || matchMedia("(max-width:800px)").matches) { sel = i; markSel(); act("open"); } else { sel = i; markSel(); } return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const x = a.dataset.act;
-  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
+  if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); const ac = $(".accs"); if (ac) ac.outerHTML = accentSeg(); } else if (x === "accent") { peraAccent(a.dataset.a); a.parentNode.outerHTML = accentSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newsplit") openQA("split ");
   else if (x === "cycle") setCycle();
   else if (x === "newtrip") openQA("trip "); else if (x === "endtrip") endTrip(); else if (x === "edittrip") editTrip(tripOf(tripId));
   else if (x === "deltrip") { const id = tripId; closeModal(); if (!tripOf(id)) return; const n = tripOf(id).name;
     changeMany([{ kind: "state", next: { trips: st().trips.filter(o => o.id !== id), trip: st().trip === id ? null : st().trip || null } }], L("Deleted trip ", "Binura ang trip ") + n + L(" (entries kept)", " (naiwan ang entries)")); go("trips"); }
+  else if (x === "lock") { localStorage.setItem("pera-lock", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); if (window.peraPost) peraPost(); }
   else if (x === "siriread") { localStorage.setItem("pera-siri-read", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); }
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
@@ -2046,7 +2057,11 @@ document.addEventListener("click", e => {
 const TEMPLATE = "https://script.google.com/d/1R9ghvh8fyH71WW119IsovM4e_UfpYne-CJNBeN3zlHZefACmtS6ViOma/edit";
 const STARTERS = [["GCash", "wallet", null, "gcash gc"], ["Maya", "wallet", null, "maya"], ["ShopeePay", "wallet", null, "shopee spay"], ["Cash on hand", "cash", null, "cash"],
   ["BPI", "savings", "bpi", "bpi"], ["BDO", "savings", null, "bdo"], ["MariBank", "savings", "maribank", "mari"], ["CIMB", "savings", "cimb", "cimb"],
-  ["Metrobank", "savings", "metrobank", "metro"], ["GoTyme", "savings", null, "gotyme gt"], ["UnionBank", "savings", null, "ub unionbank"], ["Landbank", "savings", null, "lb landbank"]];
+  ["Metrobank", "savings", "metrobank", "metro"], ["GoTyme", "savings", null, "gotyme gt"], ["UnionBank", "savings", null, "ub unionbank"], ["Landbank", "savings", null, "lb landbank"],
+  ["Security Bank", "savings", null, "secbank sb"], ["RCBC", "savings", null, "rcbc"], ["Chinabank", "savings", null, "chinabank cbc"], ["PNB", "savings", null, "pnb"],
+  ["EastWest", "savings", null, "eastwest ew"], ["PSBank", "savings", null, "psbank"], ["Tonik", "savings", null, "tonik"], ["UnionDigital", "savings", null, "uniondigital ud"],
+  ["OwnBank", "savings", null, "ownbank"], ["Maybank", "savings", null, "maybank"], ["Coins.ph", "wallet", null, "coins"], ["GrabPay", "wallet", null, "grabpay grab"],
+  ["Palawan Pay", "wallet", null, "palawan"], ["Pag-IBIG MP2", "invest", null, "mp2 pagibig"]];
 const dots = n => `<div class="wdots">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
 const isPhone = () => /iphone|ipad|android/i.test(navigator.userAgent);
 const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone || document.documentElement.classList.contains("ios-app");
@@ -2165,6 +2180,8 @@ window.peraAsk = text => {
   if (!q || q.q === "settle") return L("Try: magkano food this month", "Subukan: magkano food this month");
   return answer(q);
 };
+// shake to undo in the iPhone app; skipped while something is being typed or a popup is open
+window.peraUndo = () => { if ($("#app").hidden || $("#qa").classList.contains("on") || $("#modal").classList.contains("on")) return false; undo(); return true; };
 window.peraAction = (action, arg, text) => {
   if (!["add", "saved", "acc", "log"].includes(action)) return false;
   if ($("#app").hidden) { heldAction = $("#login").hidden ? [action, arg, text] : null; return false; } // still loading: startApp runs it
