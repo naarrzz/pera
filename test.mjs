@@ -81,4 +81,20 @@ console.log(P.cleanMerchant("7-Eleven-ST6299"), "|", P.cleanMerchant("GRAB MOVEI
   t3("150 coffee", {}, { said: { kind: null, acc: null, to: null, cat: null, t: null, mos: null } });
   t3("+500 gcash #baon", {}, { said: { kind: "inc", acc: "gc", to: null, cat: "Baon", t: null, mos: null } });
 }
+const q = (s, want) => { const r = P.ask(s, ctx); if (JSON.stringify(r) !== JSON.stringify(want)) { fail++; console.log("FAIL", s, JSON.stringify(r), "want", JSON.stringify(want)); } else console.log("ok  ", s); };
+q("150 coffee gcash", null);
+q("coffee gcash", null);
+q("magkano food this month", { q: "spent", kind: "exp", cat: "Food & coffee", prev: false });
+q("magkano gastos ko last month?", { q: "spent", kind: "exp", cat: null, prev: true });
+q("magkano kinita ko", { q: "spent", kind: "inc", cat: null, prev: false });
+q("budget left", { q: "budget", cat: null });
+q("budget food?", { q: "budget", cat: "Food & coffee" });
+q("sino may utang", { q: "owed", who: null });
+q("utang ni bea?", { q: "owed", who: "bea" });
+q("magkano sa gcash", { q: "balance", acc: "gc" });
+q("balance", { q: "balance", acc: null });
+q("upcoming", { q: "upcoming" });
+q("bea paid 465 gcash", { q: "settle", who: "Bea", amt: 465, acc: "gc" });
+q("paid carl", { q: "settle", who: "Carl", amt: null, acc: null });
+q("bayad na si migs 465", { q: "settle", who: "Migs", amt: 465, acc: null });
 process.exit(fail ? 1 : 0);

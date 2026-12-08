@@ -178,7 +178,10 @@
       if (!r.acc) r.acc = ctx.lastAcc || null;
     }
     toPeso(r, accs, ctx.rate, cur, feeCur, at, pick.acc || pick.to);
+    // people tapped in the Add form win over the typed ones; typed amounts for the same name stay
+    if (pick.split) { const old = sp ? sp.who : []; sp = pick.split.who.length ? { lend: !!pick.split.lend, me: pick.split.lend ? null : sp && sp.me, who: pick.split.who.map(n => old.find(x => x.who.toLowerCase() === n.toLowerCase()) || { who: n }) } : null; }
     if (sp && sp.who.length && r.kind === "exp" && r.amt != null) {
+      r.splitMe = !sp.lend;
       const f = r.rate || 1, T = r.amt, given = sp.who.filter(p => p.amt != null), meSet = sp.me && sp.me.amt != null;
       const fixed = given.reduce((s, p) => s + p.amt * f, 0) + (meSet ? sp.me.amt * f : 0);
       const open = sp.who.length - given.length + (!sp.lend && !meSet ? 1 : 0); // people sharing what's left (me too, unless it's lending)
@@ -238,6 +241,31 @@
       t.kind, t.amt, t.fee || 0, accName(t.acc), t.to ? accName(t.to) : "", t.cat || "", t.note || "", t.src || "", t.cur || "PHP", t.cur ? t.fa : t.amt]); });
     return rows.map(r => r.map(q).join(",")).join("\n");
   }
-  const api = { DEFAULT_CATS, parse, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV, CURS, curOf, amount };
+  // Questions and "bea paid" typed in quick add. Returns null for a normal entry.
+  // { q: "settle", who, amt, acc } | { q: "spent", kind, cat, prev } | { q: "budget", cat } | { q: "owed", who } | { q: "balance", acc } | { q: "upcoming" }
+  const QWORDS = new Set("magkano how much ilan gaano total spent gastos nagastos ginastos gastus ko ba ng sa this last month buwan ngayong nakaraang na ang yung my sino who owes owe owed utang may pa ni si kay budget left natitira balance bal laman upcoming bayarin due babayaran kinita income earned kita sahod ngayon this-month ?".split(" "));
+  function ask(text, ctx) {
+    const s = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!s || /^[+\d₱$]/.test(s)) return null;
+    const accs = ctx.accs || [], cats = ctx.cats || DEFAULT_CATS;
+    let m = s.match(/^(?:settle|paid|nagbayad(?: na)?|bayad na(?: si)?)\s+([a-zñ][\w'ñ-]*)(.*)$/) || s.match(/^([a-zñ][\w'ñ-]*)\s+(?:paid|nagbayad|bayad na|settled)(.*)$/);
+    if (m && !QWORDS.has(m[1])) {
+      let amt = null, acc = null;
+      m[2].trim().split(" ").filter(Boolean).forEach(w => { const v = num(w); if (v != null && amt == null) amt = v; else if (!acc) acc = findAcc(w, accs); });
+      return { q: "settle", who: m[1].replace(/^\w/, c => c.toUpperCase()), amt, acc };
+    }
+    const isQ = s.endsWith("?") || /^(magkano|how much|ilan|gaano|sino|who|budget|balance|bal|upcoming|bayarin|due|utang|owed|total|spent|gastos|nagastos|kinita|income)\b/.test(s);
+    if (!isQ) return null;
+    const words = s.replace(/\?/g, "").split(" ").filter(Boolean);
+    const other = words.filter(w => !QWORDS.has(w));
+    const catW = other.map(w => catByWord(w, cats)).find(Boolean), accW = other.map(w => findAcc(w, accs)).find(Boolean);
+    if (/\b(sino|who|owes?|owed|utang)\b/.test(s)) { const n = s.match(/\b(?:ni|si|kay)\s+([a-zñ][\w'ñ-]*)/) || (other.length === 1 && !accW ? [0, other[0]] : null); return { q: "owed", who: n ? n[1] : null }; }
+    if (/\bbudget\b/.test(s)) return { q: "budget", cat: catW ? catW.name : null };
+    if (/\b(upcoming|bayarin|due|babayaran)\b/.test(s)) return { q: "upcoming" };
+    if (/\b(balance|bal|laman)\b/.test(s) || (accW && !catW && !/\b(spent|gastos|nagastos|ginastos)\b/.test(s))) return { q: "balance", acc: accW || null };
+    const inc = /\b(kinita|income|earned|kita|sahod)\b/.test(s);
+    return { q: "spent", kind: inc ? "inc" : "exp", cat: catW ? catW.name : null, prev: /\b(last month|nakaraang buwan|noong isang buwan|last)\b/.test(s) };
+  }
+  const api = { DEFAULT_CATS, parse, ask, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV, CURS, curOf, amount };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PeraParse = api;
 })(typeof window !== "undefined" ? window : globalThis);
