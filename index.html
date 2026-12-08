@@ -337,12 +337,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.26.4"></script>
-<script src="parse.js?v=0.26.4"></script>
+<script src="lang.js?v=0.26.5"></script>
+<script src="parse.js?v=0.26.5"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.26.4";
+const VERSION = "0.26.5";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -2174,29 +2174,23 @@ function setupFwd(step) {
   step = step || 1;
   const cp = (label, v) => `<div class="copyrow"><code>${esc(v)}</code><button type="button" data-act="copy" data-v="${esc(v)}">${label}</button></div>`;
   const nav = (back, next) => `<div class="btns"><button type="button" data-act="${back}" style="margin-right:auto">Back</button>${next}</div>`;
-  const head = (t) => `<p class="small muted" style="margin:0">${L("Step", "Step")} ${step} / 3 · ${L("on Gmail in a browser (computer is easiest)", "sa Gmail sa browser (mas madali sa computer)")}</p><h1>${t}</h1>`;
-  const banks = cp(L("Copy banks", "Copy banks"), BANK_SENDERS.join(" OR "));
-  const startFilter = `<li>${L("In Gmail, click the <b>sliders icon</b> at the right end of the search bar.", "Sa Gmail, i-click ang <b>sliders icon</b> sa dulo ng search bar.")}</li>
-      <li>${L("Paste the banks in <b>From</b> → click <b>Create filter</b> (next to Search).", "I-paste ang banks sa <b>From</b> → i-click ang <b>Create filter</b> (katabi ng Search).")}</li>`;
+  const head = (t) => `<p class="small muted" style="margin:0">${L("Step", "Step")} ${step} / 2 · ${L("on Gmail in a browser (computer is easiest)", "sa Gmail sa browser (mas madali sa computer)")}</p><h1>${t}</h1>`;
   let body;
-  if (step === 1) body = `${head(L("Start a filter for bank emails", "Gumawa ng filter para sa bank emails"))}
-    ${banks}
-    <ol class="steps">${startFilter}
-      <li>${L("Beside <b>Forward it</b>, click <b>Add forwarding address</b>. Gmail opens its Forwarding page.", "Sa tabi ng <b>Forward it</b>, i-click ang <b>Add forwarding address</b>. Bubuksan ng Gmail ang Forwarding page.")}</li>
-      <li>${L("Click the <b>Add a forwarding address</b> button → paste your Pera address → <b>Next</b> → <b>Proceed</b> → <b>OK</b>.", "I-click ang button na <b>Add a forwarding address</b> → i-paste ang Pera address mo → <b>Next</b> → <b>Proceed</b> → <b>OK</b>.")}${cp("Copy", g.address)}</li></ol>
+  if (step === 1) body = `${head(L("Make a filter for bank emails", "Gumawa ng filter para sa bank emails"))}
+    ${cp(L("Copy banks", "Copy banks"), BANK_SENDERS.join(" OR "))}
+    <ol class="steps">
+      <li>${L("In Gmail, click the <b>sliders icon</b> at the right end of the search bar.", "Sa Gmail, i-click ang <b>sliders icon</b> sa dulo ng search bar.")}</li>
+      <li>${L("Paste the banks in <b>From</b> → click <b>Create filter</b> (next to Search).", "I-paste ang banks sa <b>From</b> → i-click ang <b>Create filter</b> (katabi ng Search).")}</li>
+      <li>${L("Beside <b>Forward it</b>, click <b>Add forwarding address</b> → <b>Add a forwarding address</b> → paste your Pera address → <b>Next</b> → <b>Proceed</b> → <b>OK</b>.", "Sa tabi ng <b>Forward it</b>, i-click ang <b>Add forwarding address</b> → <b>Add a forwarding address</b> → i-paste ang Pera address mo → <b>Next</b> → <b>Proceed</b> → <b>OK</b>.")}${cp("Copy", g.address)}</li>
+      <li>${L("Back on the filter: tick <b>Forward it to</b>, pick your Pera address → <b>Create filter</b>. (If it's still greyed out, do this after step 2.)", "Balik sa filter: i-check ang <b>Forward it to</b>, piliin ang Pera address mo → <b>Create filter</b>. (Kung naka-gray pa, gawin ito pagkatapos ng step 2.)")}</li></ol>
     <div class="card small">⚠️ ${L("Don't type the address in the box beside <b>Forward a copy of incoming mail to</b>, and keep <b>Disable forwarding</b> selected. That box forwards <b>all</b> your mail.", "Huwag i-type ang address sa kahon sa tabi ng <b>Forward a copy of incoming mail to</b>, at iwan sa <b>Disable forwarding</b>. Ang kahon na iyon ay nagfo-forward ng <b>lahat</b> ng email mo.")}</div>
     ${nav("setupauto", `<button type="button" class="pri" data-act="fwdstep" data-v="2">Next</button>`)}`;
-  else if (step === 2) body = `${head(L("Confirm it", "I-confirm"))}
+  else body = `${head(L("Confirm it", "I-confirm"))}
     <p class="lead">${L("Gmail sent a confirmation to your Pera address. It shows here in a few seconds:", "Nagpadala ang Gmail ng confirmation sa Pera address mo. Lalabas dito sa loob ng ilang segundo:")}</p>
     <div id="vcode" class="card" style="text-align:center">${L("Waiting for Gmail…", "Hinihintay ang Gmail…")}</div>
     <p class="small muted">${L("Nothing after a minute? On Gmail's Forwarding page, click <b>Re-send email</b>. If Gmail shows a code box instead, type the code there → <b>Verify</b>.", "Wala pa after isang minuto? Sa Forwarding page ng Gmail, i-click ang <b>Re-send email</b>. Kung code box ang nasa Gmail, i-type doon ang code → <b>Verify</b>.")}</p>
-    ${nav("fwdstep\" data-v=\"1", `<button type="button" class="pri" data-act="fwdstep" data-v="3">Next</button>`)}`;
-  else body = `${head(L("Finish the filter", "Tapusin ang filter"))}
-    ${banks}
-    <ol class="steps">${startFilter}
-      <li>${L("Tick <b>Forward it to</b>, pick your Pera address → <b>Create filter</b>.", "I-check ang <b>Forward it to</b>, piliin ang Pera address mo → <b>Create filter</b>.")}</li></ol>
-    <p class="small muted">${L("New bank emails show up in Review within minutes. Old ones aren't forwarded.", "Lalabas sa Review ang mga bagong bank email sa loob ng ilang minuto. Hindi kasama ang mga luma.")} <a href="privacy.html" target="_blank" rel="noopener">${L("What Pera keeps ↗", "Ano ang kinukuha ng Pera ↗")}</a></p>
-    ${nav("fwdstep\" data-v=\"2", `<button type="button" class="pri" data-act="setupauto">${L("Done", "Tapos na")}</button>`)}`;
+    <p class="small muted">${L("New bank emails then show up in Review within minutes. Old ones aren't forwarded.", "Pagkatapos, lalabas sa Review ang mga bagong bank email sa loob ng ilang minuto. Hindi kasama ang mga luma.")} <a href="privacy.html" target="_blank" rel="noopener">${L("What Pera keeps ↗", "Ano ang kinukuha ng Pera ↗")}</a></p>
+    ${nav("fwdstep\" data-v=\"1", `<button type="button" class="pri" data-act="setupauto">${L("Done", "Tapos na")}</button>`)}`;
   modal(`<form class="wiz">${dots(3)}${body}</form>`, () => false);
   clearInterval(fwdPoll);
   if (step !== 2) return;
