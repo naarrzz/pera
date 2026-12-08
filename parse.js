@@ -271,6 +271,20 @@
     const inc = /\b(kinita|income|earned|kita|sahod)\b/.test(s);
     return { q: "spent", kind: inc ? "inc" : "exp", cat: catW ? catW.name : null, prev: /\b(last month|nakaraang buwan|noong isang buwan|last)\b/.test(s) };
   }
-  const api = { DEFAULT_CATS, parse, ask, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV, CURS, curOf, amount };
+  // Receipt text (lines from the phone's text reader) to a quick-add line: the total and the store name.
+  function receipt(lines) {
+    lines = (lines || []).map(l => String(l).trim()).filter(Boolean);
+    const amt = l => { const m = l.replace(/[₱P]\s*(?=\d)/g, "").match(/(\d{1,3}(?:,\d{3})+|\d+)\.\d{2}\b/g); return m ? +m[m.length - 1].replace(/,/g, "") : null; };
+    let total = null;
+    for (let i = 0; i < lines.length && total == null; i++) {
+      if (!/\b(grand\s*total|total\s*(?:amount|due)?|amount\s*due|net\s*amount|kabuuan)\b/i.test(lines[i]) || /\b(sub\s*-?total|vat|items?|qty|savings|discount)\b/i.test(lines[i])) continue;
+      total = amt(lines[i]); if (total == null && lines[i + 1]) total = amt(lines[i + 1]);
+    }
+    if (total == null) { const all = lines.map(amt).filter(v => v != null && v < 1e6); total = all.length ? Math.max(...all) : null; }
+    const store = lines.slice(0, 5).find(l => /[a-z]{3}/i.test(l) && !/\d{3,}|\b(receipt|invoice|official|vat\s*reg|tin|tel|address|welcome|thank)\b/i.test(l));
+    const name = store ? cleanMerchant(store.replace(/[^\w&'.\- ñÑ]/g, " ").replace(/\s+/g, " ").trim()).toLowerCase() : "";
+    return total == null ? name : (Number.isInteger(total) ? total : total.toFixed(2)) + (name ? " " + name : "");
+  }
+  const api = { DEFAULT_CATS, parse, ask, parseList, num, aliasesOf, findAcc, cleanMerchant, iconFor, toCSV, CURS, curOf, amount, receipt };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PeraParse = api;
 })(typeof window !== "undefined" ? window : globalThis);

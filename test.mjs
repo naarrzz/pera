@@ -103,4 +103,8 @@ q("trip", { q: "trip", name: null });
 q("end trip", { q: "tripend" });
 q("tapos na trip", { q: "tripend" });
 q("200 food trip", null);
+const rc = (lines, want) => { const r = P.receipt(lines); if (r !== want) { fail++; console.log("FAIL receipt", JSON.stringify(r), "want", want); } else console.log("ok   receipt", want); };
+rc(["JOLLIBEE", "SM North EDSA", "VAT REG TIN 000-123-456", "1 Chickenjoy 99.00", "1 Spaghetti 65.00", "SUBTOTAL 164.00", "VAT 17.57", "TOTAL 164.00", "CASH 200.00", "CHANGE 36.00"], "164 jollibee");
+rc(["Official Receipt", "Mercury Drug", "Biogesic P 1,250.50", "Amount Due", "P 1,250.50"], "1250.50 mercury drug");
+rc(["7-ELEVEN", "coffee 45.00", "bread 30.00"], "45 7-eleven");
 process.exit(fail ? 1 : 0);

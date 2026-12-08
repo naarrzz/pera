@@ -284,6 +284,15 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 .ios-app.full-page main{visibility:hidden}
 .ios-app #modal.page h1,.ios-app #modal.page .closer{display:none}.ios-app #modal.page .ratelist{max-height:none!important}
 .setrow{justify-content:space-between}.setrow .seg button{padding:5px 11px;font-size:14px}button.row.danger,button.danger{color:var(--red)}
+#stmt { display: none; }
+@media print {
+  html.printing body > *:not(#stmt) { display: none !important; }
+  html.printing #stmt { display: block; color: #000; background: #fff; font: 11pt -apple-system, system-ui, sans-serif; }
+  html.printing, html.printing body { background: #fff !important; }
+  #stmt h1 { font-size: 20pt; margin: 0 0 2pt; } #stmt h2 { font-size: 13pt; margin: 16pt 0 4pt; }
+  #stmt table { width: 100%; border-collapse: collapse; } #stmt th, #stmt td { text-align: left; padding: 3pt 4pt; border-bottom: .5pt solid #ccc; }
+  #stmt .r { text-align: right; font-variant-numeric: tabular-nums; } #stmt .m { color: #666; font-size: 9pt; } #stmt tr { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -328,12 +337,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.24.0"></script>
-<script src="parse.js?v=0.24.0"></script>
+<script src="lang.js?v=0.25.0"></script>
+<script src="parse.js?v=0.25.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.24.0";
+const VERSION = "0.25.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -684,7 +693,7 @@ function openQA(text, editTx, inboxIds) {
     ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
     .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
     "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
-  $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`);
+  $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`) + (window.peraScan && !editTx && !inboxIds ? `<button class="link" data-q="scan">📷 ${L("Scan receipt", "I-scan ang resibo")}</button>` : "");
   $("#qfoot").querySelector('[data-q="keep"]').hidden = !!(editTx || inboxIds);
   qaSaid = P.parse(i.value, ctx()).said;
   preview();
@@ -717,6 +726,7 @@ function qaTap(q, v) {
   if (q === "saved") return showSaved(true);
   if (q === "back") return showSaved(false);
   if (q === "unsave") { const old = st().saved || []; undoStack.push([{ kind: "state", prev: { saved: old } }]); Store.put("state", { saved: old.filter(s => s.id !== v) }); renderSaved(); preview(); return toast("Removed", true); }
+  if (q === "scan") return window.peraScan && window.peraScan();
   if (q === "use") {
     const s = savedList().find(x => x.id === v); if (!s) return;
     const own = accCur(s.acc) || (s.kind === "xfer" && accCur(s.to));
@@ -1341,7 +1351,7 @@ function insights() {
   });
   svg += `</svg>`;
   const s = monthStats(month), cats = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
-  let h = `<h1>Insights</h1><div class="card">${svg}<div class="small muted"><span class="pos">■</span> in · <span class="neg">■</span> out · <span class="kbonly">click a month or <kbd>[</kbd> <kbd>]</kbd></span><span class="touchtip">tap a month</span></div></div>`;
+  let h = `<h1>Insights</h1><div class="btns" style="justify-content:flex-start;margin:-6px 0 12px"><button type="button" data-act="statement">📄 ${L("Statement", "Statement")} · ${MON[+month.slice(5) - 1]}</button></div><div class="card">${svg}<div class="small muted"><span class="pos">■</span> in · <span class="neg">■</span> out · <span class="kbonly">click a month or <kbd>[</kbd> <kbd>]</kbd></span><span class="touchtip">tap a month</span></div></div>`;
   const [y, m] = month.split("-").map(Number), net = s.inc - s.exp, kept = s.inc > 0 ? Math.round(net / s.inc * 100) : null;
   h += `<h2>${MON[m - 1]} ${y}</h2><div class="minis io">
     <div class="card in"><div class="lbl"><span class="dot"></span>Money in</div><div class="big num">${money(s.inc)}</div></div>
@@ -1353,6 +1363,29 @@ function insights() {
   if (!cats.length) h += `<div class="empty">No expenses this month</div>`;
   return h + `</div>` + monthTable(months);
 }
+// Month statement for Save as PDF: a plain page shown only while printing.
+function printStatement(mk) {
+  const [y, m] = mk.split("-").map(Number), from = new Date(y, m - 1, 1).getTime(), to = new Date(y, m, 1).getTime();
+  const s = monthStats(mk), a0 = ledger(from).php, a1 = ledger(to).php;
+  const list = Object.values(D.tx).filter(t => t.t >= from && t.t < to).sort((a, b) => a.t - b.t);
+  const td = (v, r) => `<td${r ? ' class="r"' : ""}>${v}</td>`;
+  let h = `<h1>Pera · ${L("Statement", "Statement")}</h1><p>${MON[m - 1]} ${y} · ${L("made", "ginawa")} ${new Date().toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}</p>
+    <table><tr><th>${L("Money in", "Pumasok")}</th><th>${L("Money out", "Lumabas")}</th><th>${L("Total", "Kabuuan")}</th></tr><tr>${td(money(s.inc))}${td(money(s.exp))}${td(money(s.inc - s.exp, true))}</tr></table>
+    <h2>${L("Accounts", "Mga account")}</h2><table><tr><th>${L("Account", "Account")}</th><th class="r">${L("Start", "Simula")}</th><th class="r">${L("End", "Dulo")}</th></tr>`;
+  accs().forEach(a => h += `<tr>${td(esc(a.name))}${td(money(a0[a.id] || 0), 1)}${td(money(a1[a.id] || 0), 1)}</tr>`);
+  h += `</table><h2>${L("Where it went", "Saan napunta")}</h2><table>`;
+  Object.entries(s.byCat).sort((a, b) => b[1] - a[1]).forEach(([c, v]) => h += `<tr>${td(esc(c))}${td(money(v), 1)}${td(Math.round(v / (s.exp || 1) * 100) + "%", 1)}</tr>`);
+  h += `</table><h2>${L("Entries", "Mga entry")} (${list.length})</h2><table><tr><th>${L("Date", "Petsa")}</th><th>${L("What", "Ano")}</th><th>${L("Account", "Account")}</th><th class="r">${L("Amount", "Halaga")}</th></tr>`;
+  list.forEach(t => { const x = t.kind === "xfer", sign = t.kind === "inc" ? 1 : t.kind === "exp" ? -1 : t.kind === "adj" ? Math.sign(t.amt) : 0;
+    h += `<tr>${td(new Date(t.t).toLocaleDateString("en-PH", { month: "short", day: "numeric" }))}${td(esc(x ? (t.note || "Transfer") : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || t.cat) + (t.note ? ` <span class="m">${esc(t.cat)}</span>` : "")))}${td(esc(x ? accName(t.acc) + " → " + accName(t.to) : accName(t.acc)))}${td(sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt), 1)}</tr>`; });
+  h += `</table><p class="m">${L("Made with Pera. Amounts in pesos.", "Gawa sa Pera. Lahat ay piso.")}</p>`;
+  let el = document.getElementById("stmt"); if (!el) { el = document.createElement("div"); el.id = "stmt"; document.body.appendChild(el); }
+  el.innerHTML = h; document.documentElement.classList.add("printing");
+  const done = () => document.documentElement.classList.remove("printing");
+  if (window.peraPrint) return window.peraPrint(`pera-statement-${mk}`); // the iPhone app prints natively and calls peraPrinted
+  window.peraPrinted = done; addEventListener("afterprint", done, { once: true }); setTimeout(() => window.print(), 50);
+}
+window.peraPrinted = () => document.documentElement.classList.remove("printing");
 // Month-by-month table like the old sheet: cash flow, investments (transfers in and out of Investment accounts), balance.
 // Balances at each month's end use the same accounts as Home's net worth.
 function monthTable(months) {
@@ -2047,6 +2080,7 @@ document.addEventListener("click", e => {
   else if (x === "hideacc") { const ac = D.acc[a.dataset.id]; change("acc", ac.id, Object.assign({}, ac, { hidden: !ac.hidden }), ac.hidden ? "Unhidden" : "Hidden"); closeModal(); if (view === "acct" && !ac.hidden) go(backTo); }
   else if (x === "import") { $("#ifile").onchange = ev => ev.target.files[0] && importFile(ev.target.files[0]).catch(err => toast("Import failed: " + err.message)); $("#ifile").click(); }
   else if (x === "export") download("pera-backup-" + dayKey(Date.now()) + ".json", JSON.stringify({ version: VERSION, accounts: Object.values(D.acc), transactions: Object.values(D.tx), state: D.state }, null, 1), "application/json");
+  else if (x === "statement") printStatement(month);
   else if (x === "csv") download("pera-" + dayKey(Date.now()) + ".csv", P.toCSV(txs(), id => accName(id)), "text/csv");
   else if (x === "hq") { navigator.clipboard.writeText(hqSnapshot()).then(() => toast("Copied. Paste into finance-log.md")); }
   else if (x === "signout") { sendSaved([]); if (mode === "db") auth.signOut().then(() => location.reload()); else { localStorage.removeItem("pera-demo"); localStorage.removeItem("pera-mode"); location.reload(); } }
@@ -2181,6 +2215,12 @@ window.peraAsk = text => {
   return answer(q);
 };
 // shake to undo in the iPhone app; skipped while something is being typed or a popup is open
+// iPhone app: the receipt's text comes back from the phone's own text reader, and fills quick add.
+window.peraScanned = lines => { if (!$("#qa").classList.contains("on")) return false; const v = P.receipt(lines);
+  if (!v) { toast(L("Couldn't read a total. Type it in.", "Walang nabasang total. I-type na lang.")); return false; }
+  $("#qin").value = v; qaSaid = P.parse(v, ctx()).said; preview(); $("#qin").focus(); return true; };
+// iPhone app: the daily backup file, same as Settings › Backup.
+window.peraBackupJSON = () => $("#app").hidden || !Object.keys(D.acc).length ? null : JSON.stringify({ version: VERSION, accounts: Object.values(D.acc), transactions: Object.values(D.tx), state: D.state });
 window.peraUndo = () => { if ($("#app").hidden || $("#qa").classList.contains("on") || $("#modal").classList.contains("on")) return false; undo(); return true; };
 window.peraAction = (action, arg, text) => {
   if (!["add", "saved", "acc", "log"].includes(action)) return false;
