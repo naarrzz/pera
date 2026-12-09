@@ -337,14 +337,14 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.28.2"></script>
-<script src="parse.js?v=0.28.2"></script>
-<script src="gmail.gen.js?v=0.28.2"></script>
-<script src="gmailapi.js?v=0.28.2"></script>
+<script src="lang.js?v=0.29.0"></script>
+<script src="parse.js?v=0.29.0"></script>
+<script src="gmail.gen.js?v=0.29.0"></script>
+<script src="gmailapi.js?v=0.29.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.28.2";
+const VERSION = "0.29.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1057,8 +1057,23 @@ function loadGsi() {
     sc.onload = ok; sc.onerror = () => { gsiP = null; no(new Error(L("Google sign-in didn't load. Check your internet.", "Hindi ma-load ang Google sign-in. I-check ang internet."))); }; document.head.appendChild(sc); });
 }
 // interactive: may open Google's popup (call it straight from a tap). hint: the Gmail address, so a returning user just gets a quick blink.
+// The iPhone app can't show Google's popup, so it runs Gmail access in the system sign-in sheet and keeps the
+// refresh token in the phone's Keychain (pera-ios GmailAccess.swift). Without a tap it only refreshes quietly.
+let gNative = null;
+function nativeGmail(op, interactive, hint) {
+  if (op === "token" && gNative) return gNative;
+  const p = new Promise((ok, no) => { window.peraGmailDone = (token, expiresIn, error) => {
+    window.peraGmailDone = null;
+    if (token) { gTok = { token, exp: Date.now() + (+expiresIn || 3600) * 1000 }; return ok(token); }
+    if (!error || error === "none") return ok(null); // nothing saved yet and no tap
+    no(new Error(error === "cancelled" ? L("The Google window was closed.", "Naisara ang Google window.") : L("Couldn't reach Gmail. Try again.", "Hindi ma-reach ang Gmail. Try ulit.")));
+  }; window.webkit.messageHandlers.peraGmail.postMessage({ op, interactive: !!interactive, hint: hint || "" }); });
+  if (op === "token") { gNative = p; p.finally(() => { gNative = null; }).catch(() => {}); }
+  return p;
+}
 function gmailToken(interactive, hint) {
   if (gTok && gTok.exp > Date.now() + 60e3) return Promise.resolve(gTok.token);
+  if (window.peraNativeGmail) return nativeGmail("token", interactive, hint);
   if (!interactive || !GMAIL_CLIENT_ID) return Promise.resolve(null);
   const ask = () => new Promise((ok, no) => {
     const c = google.accounts.oauth2.initTokenClient({ client_id: GMAIL_CLIENT_ID, scope: GMAIL_SCOPE, login_hint: hint || undefined,
@@ -1611,7 +1626,7 @@ function review() {
   let h = pick ? `<h1>${pick.size ? pick.size + " selected" : "Select"}<span class="sp"></span><button data-act="pickall">${pick.size === list.length && list.length ? "Clear" : "Select all"}</button><button data-act="pickoff">Done</button></h1>`
     : `<h1>Review<span class="sp"></span>${list.length ? `<button data-act="pickon">Select</button>` : ""}<button data-act="gmail">Check Gmail now</button></h1>`;
   if (!gOn(g)) h += `<div class="card">${L("Gmail and texts aren't connected yet.", "Hindi pa naka-connect ang Gmail at texts.")} <button class="link" data-act="setupgmail">${L("Set up (about 3 minutes)", "I-setup (mga 3 minuto)")}</button></div>`;
-  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok ? L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails") : ""}</p>`;
+  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok && !window.peraNativeGmail ? L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails") : ""}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list${pick ? " picking" : ""}">`;
   list.forEach(r => {
@@ -2208,11 +2223,11 @@ function setupGmail() {
   const g = st().gmail || {};
   if (g.mode === "api") return openSettings();
   if (isFwd(g)) return setupFwd();
-  if (GMAIL_CLIENT_ID) loadGsi().catch(() => {}); // ready before the tap, so Google's window isn't blocked
+  if (GMAIL_CLIENT_ID && !window.peraNativeGmail) loadGsi().catch(() => {}); // ready before the tap, so Google's window isn't blocked
   if (g.url) return setupScript();
   modal(`<form class="wiz">${dots(3)}<h1>${L("Connect Gmail", "I-connect ang Gmail")}</h1>
     <p class="lead">${L("Pick one. Whichever you pick, each bank email lands in <b>Review</b> for you to approve.", "Pumili ng isa. Kahit alin, papasok sa <b>Review</b> ang bawat bank email para i-approve mo.")}</p>
-    ${GMAIL_CLIENT_ID ? `<button type="button" class="choice" data-act="gapi"><div class="ico">✉</div><div><div class="t">${L("Connect Gmail (easiest)", "I-connect ang Gmail (pinakamadali)")}</div><div class="s">${L("One tap. Pera reads only your bank emails, right here on this device, read-only. No email goes to any server.", "Isang tap lang. Bank emails lang ang binabasa ng Pera, dito mismo sa device, read-only. Walang email na napupunta sa kahit anong server.")}</div></div></button><p id="gerr" class="neg small" hidden></p>` : ""}
+    ${GMAIL_CLIENT_ID || window.peraNativeGmail ? `<button type="button" class="choice" data-act="gapi"><div class="ico">✉</div><div><div class="t">${L("Connect Gmail (easiest)", "I-connect ang Gmail (pinakamadali)")}</div><div class="s">${L("One tap. Pera reads only your bank emails, right here on this device, read-only. No email goes to any server.", "Isang tap lang. Bank emails lang ang binabasa ng Pera, dito mismo sa device, read-only. Walang email na napupunta sa kahit anong server.")}</div></div></button><p id="gerr" class="neg small" hidden></p>` : ""}
     <button type="button" class="choice" data-act="setupfwd"><div class="ico">↪</div><div><div class="t">${L("Forward bank emails (easy)", "I-forward ang bank emails (madali)")}</div><div class="s">${L("One Gmail filter sends only bank alerts to your own Pera address. Pera keeps just the amount, store and bank, never the email.", "Isang Gmail filter ang magpapadala ng bank alerts lang sa sarili mong Pera address. Amount, store at bank lang ang kinukuha ng Pera, hindi ang email.")}</div></div></button>
     <button type="button" class="choice" data-act="setupscript"><div class="ico">⚙</div><div><div class="t">${L("My own Google script (advanced)", "Sariling Google script (advanced)")}</div><div class="s">${L("Most private: your emails never leave Google. Takes a few more steps.", "Pinaka-private: hindi lumalabas sa Google ang emails mo. Mas maraming steps.")}</div></div></button>
     <p class="small muted"><a href="privacy.html" target="_blank" rel="noopener">${L("What Pera keeps ↗", "Ano ang kinukuha ng Pera ↗")}</a></p>
@@ -2281,7 +2296,7 @@ async function disconnectGmail() {
   const g = st().gmail || {};
   if (g.mode === "api") {
     if (!confirm(L("Stop reading bank emails? Pera gives back its access to your Gmail.", "Itigil ang pagbasa ng bank emails? Ibabalik ng Pera ang access niya sa Gmail mo."))) return;
-    try { if (gTok && window.google) google.accounts.oauth2.revoke(gTok.token, () => {}); } catch (e) { /* it expires within the hour anyway */ }
+    try { if (window.peraNativeGmail) window.webkit.messageHandlers.peraGmail.postMessage({ op: "revoke" }); else if (gTok && window.google) google.accounts.oauth2.revoke(gTok.token, () => {}); } catch (e) { /* it expires within the hour anyway */ }
     gTok = null; Store.put("state", { gmail: {} }); closeModal(); return toast(L("Gmail disconnected", "Na-disconnect ang Gmail"));
   }
   if (!confirm(L("Stop bank emails? Your Pera address will be deleted. Also delete the Gmail filter so Gmail stops forwarding.", "Itigil ang bank emails? Buburahin ang Pera address mo. Burahin mo rin ang Gmail filter para tumigil ang pag-forward."))) return;
@@ -2400,7 +2415,7 @@ function startApp() {
   if (heldAction) { const a = heldAction; heldAction = null; window.peraAction(...a); }
   if (!st().setup && !Object.keys(D.acc).length) setTimeout(setupWelcome, 400);
   loadRates(); setInterval(() => loadRates(), 3600e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRates(); });
-  if ((st().gmail || {}).mode === "api") loadGsi().catch(() => {}); // so a tap on Check Gmail now can open Google's window right away
+  if ((st().gmail || {}).mode === "api" && !window.peraNativeGmail) loadGsi().catch(() => {}); // so a tap on Check Gmail now can open Google's window right away
   setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
   window.addEventListener("online", () => { syncGmail(false); loadRates(); });
 }
