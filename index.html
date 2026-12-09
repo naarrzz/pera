@@ -337,14 +337,14 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.28.0"></script>
-<script src="parse.js?v=0.28.0"></script>
-<script src="gmail.gen.js?v=0.28.0"></script>
-<script src="gmailapi.js?v=0.28.0"></script>
+<script src="lang.js?v=0.28.1"></script>
+<script src="parse.js?v=0.28.1"></script>
+<script src="gmail.gen.js?v=0.28.1"></script>
+<script src="gmailapi.js?v=0.28.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.28.0";
+const VERSION = "0.28.1";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1048,7 +1048,7 @@ function skipMany(list) { changeMany(list.flatMap(r => r.ids).map(id => ({ kind:
 
 let syncing = false;
 // ---------- Connect Gmail (gmailapi.js): Google's token popup; the token stays in memory only ----------
-const GMAIL_CLIENT_ID = ""; // "Pera Gmail" Google Cloud project, OAuth web client (public by design)
+const GMAIL_CLIENT_ID = "794166477314-cf1fbi3rmi0i12k494up17iisrcl8ibd.apps.googleusercontent.com"; // "Pera Gmail" Google Cloud project, OAuth web client (public by design)
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 let gTok = null, gsiP = null;
 function loadGsi() {
