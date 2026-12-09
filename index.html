@@ -651,7 +651,7 @@ function upcoming() {
     // installments: any payment in the 25 days before (or 5 after) settles that month. Credit lines (Maya): only "paid until"
     // settles a cycle; a partial payment just lowers what's left.
     const inWin = d => txs().filter(t => t.kind === "xfer" && t.to === a.id && t.t >= d - 25 * DAY && t.t <= d + 5 * DAY);
-    let when = nextDue(a.due, d => (a.paidUntil || 0) >= d || (!!a.inst && pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY)) ||
+    let when = nextDue(a.due, d => (a.paidUntil || 0) >= d || (!!a.start && d < startOfDay(a.start)) || (!!a.inst && pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY)) ||
       (!a.inst && a.stmtAmt && Math.abs(d - (a.stmtAt || 0)) < 40 * DAY && inWin(d).reduce((s, t) => s + t.amt, 0) >= a.stmtAmt - 0.01));
     let amt = left;
     if (a.inst && a.inst.amt) amt = Math.min(a.inst.amt, left);
@@ -1711,6 +1711,7 @@ function editAcc(a) {
     <div class="field"><label>Credit limit</label><input name="limit" inputmode="decimal" value="${a.limit || ""}"></div></div>
     <div class="split" data-for="loan"><div class="field"><label>Installment per month</label><input name="iamt" inputmode="decimal" value="${inst.amt || ""}"></div>
     <div class="field"><label>Number of months</label><input name="in" inputmode="numeric" value="${inst.n || ""}"></div></div>
+    <div class="field" data-for="loan"><label>First payment date (optional)</label><input type="date" name="start" value="${a.start ? new Date(a.start - new Date(a.start).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : ""}"></div>
     ${isNew ? `<div class="field"><label data-for="cash wallet savings invest asset archive">Starting balance</label><label data-for="loan">How much you owe now</label><input name="open" inputmode="decimal" value="0"></div>` : ""}
     <div class="field"><label><input type="checkbox" name="net" ${a.inNet !== false ? "checked" : ""} style="width:auto"> Count in net worth</label></div>
     <div class="btns">${isNew ? "" : `<button type="button" data-act="hideacc" data-id="${a.id}" style="margin-right:auto">${a.hidden ? "Unhide" : "Hide"}</button>`}<button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
@@ -1722,7 +1723,7 @@ function editAcc(a) {
       due: loan && +fd.get("due") || null, limit: loan ? num("limit") : null });
     const ipk = fd.get("ipk") || "auto"; n.logo = ipk.startsWith("b:") ? ipk.slice(2) : ipk.startsWith("e:") ? "none" : null;
     if (ipk.startsWith("e:")) n.icon = ipk.slice(2) || null; else if (a.logo === "none") n.icon = null;
-    const ia = num("iamt"), inn = +fd.get("in"); n.inst = loan && ia && inn ? { amt: ia, n: inn } : null;
+    const ia = num("iamt"), inn = +fd.get("in"); n.inst = loan && ia && inn ? { amt: ia, n: inn } : null; n.start = n.inst && fd.get("start") ? new Date(fd.get("start") + "T12:00").getTime() : null;
     const ops = [{ kind: "acc", id: n.id, next: n }];
     let open = isNew ? P.num(fd.get("open")) : 0; if (loan && open) open = -Math.abs(open);
     if (open) { const t = adjTx(n.id, open, n.cur, "Opening balance"); ops.push({ kind: "tx", id: t.id, next: t }); }
