@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
         fileCallback = null
     }
 
+    private val pickGmail = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        GmailAccess.onPicked(this, result.resultCode, result.data)
+    }
+
     private val saveFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val text = toSave
         toSave = null
@@ -190,6 +194,11 @@ class MainActivity : ComponentActivity() {
                 val args = listOf(token, error).joinToString(",") { it?.let(JSONObject::quote) ?: "null" }
                 if (!isDestroyed) web.evaluateJavascript("if (window.peraGoogle) peraGoogle($args)", null)
             }
+            "gmail" -> if (msg.optString("op") == "revoke") GmailAccess.revoke(this) else
+                GmailAccess.token(this, msg.optBoolean("interactive"), pickGmail) { token, error ->
+                    val args = listOf(JSONObject.quote(token ?: ""), GmailAccess.expiresIn.toString(), JSONObject.quote(error ?: "")).joinToString(",")
+                    if (!isDestroyed) web.evaluateJavascript("if (window.peraGmailDone) peraGmailDone($args)", null)
+                }
             "save" -> {
                 val name = msg.optString("name").substringAfterLast('/').ifBlank { "pera.txt" }
                 toSave = msg.optString("text")
@@ -308,7 +317,10 @@ class MainActivity : ComponentActivity() {
   if (root) tag();
   if (window.PeraAndroid) {
     window.peraNativeGoogle = true;
-    window.webkit = { messageHandlers: { peraGoogle: { postMessage: function () { post({ type: "google" }); } } } };
+    window.peraNativeGmail = true;
+    window.webkit = { messageHandlers: {
+      peraGoogle: { postMessage: function () { post({ type: "google" }); } },
+      peraGmail: { postMessage: function (m) { post({ type: "gmail", op: m && m.op, interactive: !!(m && m.interactive) }); } } } };
   }
   window.peraShare = function (name, text) { post({ type: "save", name: name, text: text }); };
   function on(id) { var e = document.getElementById(id); return !!e && e.classList.contains("on"); }

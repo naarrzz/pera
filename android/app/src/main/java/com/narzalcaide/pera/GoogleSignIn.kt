@@ -3,6 +3,7 @@ package com.narzalcaide.pera
 import android.app.Activity
 import android.os.CancellationSignal
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.CredentialManagerCallback
 import androidx.credentials.CustomCredential
@@ -19,8 +20,12 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
  * with this package name and the signing key's SHA-1.
  */
 object GoogleSignIn {
-    /** The web OAuth client Firebase already uses for Pera (not a secret). The token is made out to it. */
-    private const val WEB_CLIENT_ID = "217558064160-j3m6n6te824vh8n9296ttgta1vjtj55n.apps.googleusercontent.com"
+    /**
+     * The web OAuth client of the "Pera Gmail" Cloud project (not a secret). The token is made out to it, and Firebase
+     * (time-log project) accepts it because it's on the Google provider's list of client IDs from other projects.
+     * The app's Android client lives in that same project, so Connect Gmail (GmailAccess) can use the account picker too.
+     */
+    private const val WEB_CLIENT_ID = "794166477314-cf1fbi3rmi0i12k494up17iisrcl8ibd.apps.googleusercontent.com"
     private var running = false
 
     /** Calls [done] on the main thread with the ID token, or with "cancelled" or "failed". */
@@ -31,7 +36,7 @@ object GoogleSignIn {
             .addCredentialOption(GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build())
             .build()
         CredentialManager.create(activity).getCredentialAsync(
-            activity, request, CancellationSignal(), activity.mainExecutor,
+            activity, request, CancellationSignal(), ContextCompat.getMainExecutor(activity),
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
                 override fun onResult(result: GetCredentialResponse) {
                     running = false

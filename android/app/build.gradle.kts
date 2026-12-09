@@ -11,8 +11,8 @@ android {
         applicationId = "com.narzalcaide.pera"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0") // Android 13 and older
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.google.android.gms:play-services-auth:21.1.1") // Connect Gmail (AuthorizationClient)
     constraints {
         implementation("androidx.fragment:fragment:1.8.9") // Play services asks for a version too old for the file pickers
     }
