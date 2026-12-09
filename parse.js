@@ -108,7 +108,7 @@
     let sp = null, spWord = null;
     for (let i = 0; i < toks.length; i++) {
       const w = toks[i], lw = w.toLowerCase();
-      if (lw === "fee" && amount(toks[i + 1])) { const f = amount(toks[++i]); r.fee = f.v; feeCur = f.cur || curOf(toks[i + 1]); if (!f.cur && feeCur) i++; continue; }
+      if (lw === "fee" && amount(toks[i + 1])) { const f = amount(toks[++i]); r.fee = f.v; r.feeTyped = true; feeCur = f.cur || curOf(toks[i + 1]); if (!f.cur && feeCur) i++; continue; }
       if (/^@\d*\.?\d+$/.test(lw)) { at = parseFloat(lw.slice(1)) || null; continue; } // "@58.5": the exact rate used
       // months to pay (PayLater items): "3mos" "12months" "6 mos" "3 buwan"
       const mo = lw.match(/^(\d{1,2})(mos?|months?|buwan)$/);
@@ -178,6 +178,13 @@
       if (!r.acc) r.acc = ctx.lastAcc || null;
     }
     toPeso(r, accs, ctx.rate, cur, feeCur, at, pick.acc || pick.to);
+    // cash loan with a fixed plan (TrustLoan 3920 × 2): taking money out of it when nothing is owed yet,
+    // the fee is whatever the plan adds on top of what you get ("tl > gcash 6790" → fee 1050). A typed fee wins.
+    if (r.kind === "xfer" && !r.feeTyped && r.amt > 0) {
+      const la = accs.find(a => a.id === r.acc), owed = la ? Math.max(0, -((ctx.bal || {})[la.id] || 0)) : 0;
+      const f = la && la.type === "loan" && la.inst && la.inst.amt && la.inst.n ? r2(la.inst.amt * la.inst.n - r.amt) : 0;
+      if (owed < 0.01 && f > 0 && f < r.amt) { r.fee = f; r.autoFee = true; }
+    }
     // people tapped in the Add form win over the typed ones; typed amounts for the same name stay
     if (pick.split) { const old = sp ? sp.who : []; sp = pick.split.who.length ? { lend: !!pick.split.lend, me: pick.split.lend ? null : sp && sp.me, who: pick.split.who.map(n => old.find(x => x.who.toLowerCase() === n.toLowerCase()) || { who: n }) } : null; }
     if (sp && sp.who.length && r.kind === "exp" && r.amt != null) {

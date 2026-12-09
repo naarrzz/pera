@@ -337,12 +337,12 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.26.6"></script>
-<script src="parse.js?v=0.26.6"></script>
+<script src="lang.js?v=0.27.0"></script>
+<script src="parse.js?v=0.27.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.26.6";
+const VERSION = "0.27.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -678,7 +678,7 @@ let qaEdit = null, qaInbox = null, qaPick = {}, qaSaid = {}, qaBal = {}, qaSplit
 // names from past split bills, most used first, for the tap-to-split chips
 function recentPeople() { const n = {}; txs().slice(0, 400).forEach(t => (splitOf(t) || []).forEach(p => { const k = p.who.toLowerCase(); n[k] = n[k] || { who: p.who, c: 0 }; n[k].c++; }));
   return Object.values(n).sort((a, b) => b.c - a.c).slice(0, 10).map(x => x.who); }
-function ctx() { return { accs: accs(true), cats: st().cats.map(c => c.hid ? Object.assign({}, c, { kw: "" }) : c), lastAcc: st().lastAcc, history: txs().slice(0, 600), rate }; }
+function ctx() { return { accs: accs(true), cats: st().cats.map(c => c.hid ? Object.assign({}, c, { kw: "" }) : c), lastAcc: st().lastAcc, history: txs().slice(0, 600), rate, bal: balances() }; }
 function openQA(text, editTx, inboxIds) {
   qaEdit = editTx || null; qaInbox = inboxIds || null; qaSplit = false;
   qaPick = editTx ? { kind: editTx.kind, acc: editTx.acc, ...(editTx.to ? { to: editTx.to } : {}), ...(editTx.cat ? { cat: editTx.cat } : {}) } : {};
@@ -851,7 +851,7 @@ function preview() {
   if (r.cur && r.amt != null) parts.push(`<span class="chip muted num">1 ${r.cur} = ₱${r.rate.toLocaleString("en-PH", { maximumFractionDigits: r.rate < 1 ? 5 : 2 })}</span>`);
   if (r.kind === "xfer") parts.push(r.acc && r.to ? `<span class="chip" translate="no">${esc(accName(r.acc))} → ${esc(accName(r.to))}</span>` : "<span class='chip warn'>account?</span>");
   else { parts.push(`<span class="chip" translate="no">${esc(catOf(r.cat).icon)} ${esc(r.cat)}</span>`); parts.push(r.acc ? `<span class="chip" translate="no">${esc(accName(r.acc))}</span>` : "<span class='chip warn'>account?</span>"); }
-  if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}</span>`);
+  if (r.fee) parts.push(`<span class="chip">fee ${money(r.fee)}${r.autoFee ? " · auto" : ""}</span>`);
   if (r.split && r.kind === "exp") parts.push(`<span class="chip" translate="no">🤝 ${L("you", "ikaw")} ${money(r.mine)} · ${r.split.map(p => esc(p.who) + " " + money(p.amt)).join(" · ")}</span>`);
   if (itemMos(r)) {
     const n = itemMos(r); parts.push(`<span class="chip">${n === 1 ? "1 month" : n + " months"}${r.amt && n > 1 ? " · " + money(round2((r.amt + (r.fee || 0)) / n)) + "/mo" : ""}</span>`);

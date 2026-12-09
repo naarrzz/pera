@@ -107,4 +107,13 @@ const rc = (lines, want) => { const r = P.receipt(lines); if (r !== want) { fail
 rc(["JOLLIBEE", "SM North EDSA", "VAT REG TIN 000-123-456", "1 Chickenjoy 99.00", "1 Spaghetti 65.00", "SUBTOTAL 164.00", "VAT 17.57", "TOTAL 164.00", "CASH 200.00", "CHANGE 36.00"], "164 jollibee");
 rc(["Official Receipt", "Mercury Drug", "Biogesic P 1,250.50", "Amount Due", "P 1,250.50"], "1250.50 mercury drug");
 rc(["7-ELEVEN", "coffee 45.00", "bread 30.00"], "45 7-eleven");
+// TrustLoan-style cash loan: fee = plan total − what you get, only while nothing is owed; a typed fee wins
+{ const tl = { id: "tl", name: "TikTok TrustLoan", type: "loan", alias: ["tl"], inst: { amt: 3920, n: 2 } };
+  const c2 = { ...ctx, accs: [...accs, tl], bal: { tl: 0 } };
+  const t3 = (s, c, want) => { const r = P.parse(s, c); const bad = Object.keys(want).filter(k => JSON.stringify(r[k]) !== JSON.stringify(want[k]));
+    if (bad.length) { fail++; console.log("FAIL", s, bad.map(k => `${k}: got ${JSON.stringify(r[k])} want ${JSON.stringify(want[k])}`).join("; ")); } else console.log("ok  ", s); };
+  t3("tl > gcash 6790", c2, { kind: "xfer", amt: 6790, fee: 1050, autoFee: true, acc: "tl", to: "gc" });
+  t3("tl > gcash 6790 fee 1000", c2, { fee: 1000, autoFee: undefined });
+  t3("tl > gcash 6790", { ...c2, bal: { tl: -7840 } }, { fee: 0 });
+  t3("gcash > mari 500", c2, { fee: 0 }); }
 process.exit(fail ? 1 : 0);
