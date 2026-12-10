@@ -132,4 +132,25 @@ rc(["7-ELEVEN", "coffee 45.00", "bread 30.00"], "45 7-eleven");
   t3("tl > gcash 6790 fee 1000", c2, { fee: 1000, autoFee: undefined });
   t3("tl > gcash 6790", { ...c2, bal: { tl: -7840 } }, { fee: 0 });
   t3("gcash > mari 500", c2, { fee: 0 }); }
+// ---------- import from other trackers ----------
+const I = createRequire(import.meta.url)("./import.js");
+const eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { fail++; console.log("FAIL", name, JSON.stringify(got), "want", JSON.stringify(want)); } else console.log("ok  ", name); };
+eq("csv quotes", I.readTable('Date,Note,Amount\n2026-06-03,"coffee, donut",-160\n2026-06-04,"say ""hi""",500'), [["Date", "Note", "Amount"], ["2026-06-03", "coffee, donut", "-160"], ["2026-06-04", 'say "hi"', "500"]]);
+eq("tsv paste", I.readTable("Petsa\tItem\tGastos\n6/3/2026\tjeep\t15"), [["Petsa", "Item", "Gastos"], ["6/3/2026", "jeep", "15"]]);
+eq("amounts", ["₱1,234.50", "-500", "(75)", "PHP 99", "1.234,50", "abc", ""].map(I.amt), [1234.5, -500, -75, 99, 1234.5, null, null]);
+const D8 = (y, m, d, h = 12, mi = 0) => new Date(y, m - 1, d, h, mi).getTime();
+eq("dates", ["2026-06-03", "6/3/2026", "Jun 3, 2026", "3 June 2026", "2026-06-03 14:05", "46176", "Feb 2026", "2026-02"].map(x => I.date(x)), [D8(2026, 6, 3), D8(2026, 6, 3), D8(2026, 6, 3), D8(2026, 6, 3), D8(2026, 6, 3, 14, 5), D8(2026, 6, 3), D8(2026, 2, 28), D8(2026, 2, 28)]);
+eq("day first", [I.dateOrder(["25/6/2026", "3/6/2026"]), I.date("3/6/2026", "dmy")], ["dmy", D8(2026, 6, 3)]);
+{ const rows = I.readTable("Date,Type,Category,Account,Note,Amount\n2026-06-03,Expense,🍔 Food & Drinks,GCash,coffee,160\n2026-06-04,Income,💼 Salary,BPI,,15000\n2026-06-05,Transfer,,BPI,,500");
+  const g = I.guess(rows); eq("guess lemoneyd-like", g, { map: { date: 0, type: 1, category: 2, account: 3, note: 4, amount: 5 }, hasHead: true });
+  const e = I.entries(rows, g); eq("entries", e.map(x => [x.kind, x.amt, x.cat, x.acc, x.err || null]), [["exp", 160, "🍔 Food & Drinks", "GCash", null], ["inc", 15000, "💼 Salary", "BPI", null], ["xfer", 500, "", "BPI", "to"]]); }
+{ const rows = I.readTable("Petsa\tItem\tGastos\tKita\n6/3/2026\tjeep\t15\t\n6/4/2026\tsahod\t\t8000\nTOTAL\t\t15\t8000");
+  const g = I.guess(rows); eq("guess sheet", g.map, { date: 0, note: 1, out: 2, in: 3 });
+  eq("in/out columns", I.entries(rows, g).map(x => [x.kind, x.amt, x.err || null]), [["exp", 15, null], ["inc", 8000, null], ["exp", 15, "date"]]); }
+{ const rows = I.readTable("Date,Item,Amount\n2026-06-03,lunch,150\n2026-06-04,refund,-20");
+  const g = I.guess(rows); eq("signed", I.signed(rows, g.map, g.hasHead), true);
+  eq("signed kinds", I.entries(rows, { ...g, signed: true }).map(x => x.kind), ["inc", "exp"]);
+  eq("unsigned = spending", I.entries(I.readTable("Date,Item,Amount\n2026-06-03,lunch,150"), g).map(x => x.kind), ["exp"]); }
+eq("categories", [I.catFor("🍔 Food & Drinks", "exp"), I.catFor("💡 Utilities", "exp"), I.catFor("Groceries", "exp"), I.catFor("💼 Salary", "inc"), I.catFor("Allowance", "inc"), I.catFor("Pets", "exp"), I.catFor("Transport", "exp")], ["Food & coffee", "Bills & subs", "Food & coffee", "Salary", "Baon", null, "Transport"]);
+eq("dup", [I.isDup({ kind: "exp", amt: 160, t: D8(2026, 6, 3) }, "gc", [{ kind: "exp", amt: 160, t: D8(2026, 6, 3, 18), acc: "gc" }]), I.isDup({ kind: "exp", amt: 160, t: D8(2026, 6, 3) }, "gc", [{ kind: "exp", amt: 160, t: D8(2026, 6, 6), acc: "gc" }])], [true, false]);
 process.exit(fail ? 1 : 0);

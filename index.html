@@ -116,7 +116,7 @@ h1 button[data-act="back"] svg{width:20px;height:20px;display:block}
 .qact{display:flex;gap:8px;margin-top:10px}.qact button{padding:11px 14px}.qact .pri{flex:1;font-weight:600}
 .backlink{display:block;padding:0;margin:0 0 8px}
 #qsaved .row{cursor:pointer}#qsaved .row .del{background:none;color:var(--sub);padding:6px 4px 6px 10px}#qsaved .list{margin-top:8px}
-.field{margin:8px 0}.field label{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 2px}
+.impchk{display:flex;gap:8px;align-items:center;margin:10px 2px;font-size:14px}.impchk input{width:auto;flex:none;margin:0}.impmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 10px}.field{margin:8px 0}.field label{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 2px}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px}
 #toast.on{display:flex}#toast button{background:#444;color:#fff;padding:4px 10px}
@@ -337,14 +337,15 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.30.1"></script>
-<script src="parse.js?v=0.30.1"></script>
-<script src="gmail.gen.js?v=0.30.1"></script>
-<script src="gmailapi.js?v=0.30.1"></script>
+<script src="lang.js?v=0.31.0"></script>
+<script src="parse.js?v=0.31.0"></script>
+<script src="import.js?v=0.31.0"></script>
+<script src="gmail.gen.js?v=0.31.0"></script>
+<script src="gmailapi.js?v=0.31.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.30.1";
+const VERSION = "0.31.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1890,7 +1891,7 @@ function openSettings() {
       : !g.url ? `<div class="list"><button type="button" class="row" data-act="setupgmail"><span class="main">${L("Connect Gmail", "I-connect ang Gmail")}<div class="s muted">${L("Bank emails land in Review by themselves", "Kusang papasok sa Review ang bank emails")}</div></span><span class="muted">›</span></button></div>`
       : `<p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="${g.url ? "setuptexts" : "setupgmail"}">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button>${g.url ? ` · <button type="button" class="link" data-act="setupfwd">${L("Switch to forwarding (easier) →", "Lumipat sa forwarding (mas madali) →")}</button>` : ""}</p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
     <div class="field"><label>Key</label><input name="key" value="${esc(g.key || "")}"></div>`}
-    <h2>Data</h2><div class="list">${[["import", "Import (.json)"], ["export", "Backup (.json)"], ["csv", "Export CSV"], ["hq", "Copy HQ snapshot"], ["setup", "Setup guide"]].map(([k, t]) => `<button type="button" class="row" data-act="${k}"><span class="main">${t}</span><span class="muted">›</span></button>`).join("")}</div>
+    <h2>Data</h2><div class="list">${[["impother", L("Import from another tracker or sheet", "Mag-import mula sa ibang tracker o sheet")], ...((st().imports || []).length ? [["imports", L("Past imports", "Mga import")]] : []), ["import", "Import (.json)"], ["export", "Backup (.json)"], ["csv", "Export CSV"], ["hq", "Copy HQ snapshot"], ["setup", "Setup guide"]].map(([k, t]) => `<button type="button" class="row" data-act="${k}"><span class="main">${t}</span><span class="muted">›</span></button>`).join("")}</div>
     <div class="list" style="margin-top:18px"><button type="button" class="row danger" data-act="signout"><span class="main">${mode === "db" ? "Sign out" : "Leave demo"}</span></button></div>
     <input type="file" id="ifile" accept=".json,application/json" hidden>
     <p class="small muted">${mode === "db" ? "Signed in · syncs to your account, works offline" : "Demo mode · saved in this browser only"} · v${VERSION} · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
@@ -1918,6 +1919,151 @@ async function importFile(file) {
   await Store.bulk("acc", accList); await Store.bulk("tx", txList);
   if (j.state) Store.put("state", j.state);
   closeModal(); toast(`Imported ${txList.length} entries`); go("home");
+}
+// ---------- import from another tracker or a personal sheet (import.js reads it; this asks and saves) ----------
+let imp = null; // the import being set up: { name, sheets, rows, map, hasHead, order, signed, flip, cats, accs, defAcc, skipDup, keepBal, step }
+const IMP_FIELDS = () => [["date", L("Date", "Petsa")], ["time", L("Time", "Oras")], ["amount", L("Amount", "Halaga")], ["out", L("Money out (expense)", "Labas (gastos)")], ["in", L("Money in (income)", "Pasok (kita)")],
+  ["type", L("Type (expense / income / transfer)", "Uri (gastos / kita / lipat)")], ["category", "Category"], ["account", "Account"], ["to", L("To account (transfers)", "Papunta sa (lipat)")], ["note", L("Note / item", "Note / item")], ["fee", "Fee"]];
+function openImport() { imp = { step: 1, keepBal: true, skipDup: true }; impDraw(); }
+function impSetRows(rows, name) {
+  imp.rows = rows; imp.name = name || L("Pasted rows", "Na-paste na rows");
+  const g = PeraImport.guess(rows); imp.map = g.map; imp.hasHead = g.hasHead; imp.order = null;
+  imp.signed = PeraImport.signed(rows, g.map, g.hasHead); imp.flip = false; imp.cats = null; imp.accs = null;
+}
+function impEntries() { return PeraImport.entries(imp.rows, { map: imp.map, hasHead: imp.hasHead, order: imp.order, signed: imp.signed || imp.allInc, flip: imp.flip }); }
+const impKey = (raw, kind) => kind + "|" + raw.toLowerCase();
+const impNorm = s => String(s || "").toLowerCase().replace(/[^\p{L}\d]+/gu, "");
+function impAccGuess(raw) {
+  if (!raw) return null; const id = P.findAcc(raw, accs(true)); if (id) return id;
+  const n = impNorm(raw), a = accs(true).find(x => impNorm(x.name) === n || impNorm(x.name).startsWith(n) || n.startsWith(impNorm(x.name))); return a ? a.id : "new";
+}
+// matching the sheet's own category and account names to Pera's, once per import (kept when going back and forth)
+function impMatch(list) {
+  imp.cats = imp.cats || {}; imp.accs = imp.accs || {};
+  list.forEach(e => { if (e.err || e.kind === "xfer") return; const k = impKey(e.cat, e.kind); if (!(k in imp.cats)) imp.cats[k] = { raw: e.cat, kind: e.kind, to: PeraImport.catFor(e.cat, e.kind, st().cats) || (e.cat ? "__new" : e.kind === "inc" ? "Other income" : "Other") }; });
+  list.forEach(e => { if (e.err) return; [e.acc, e.kind === "xfer" ? e.to : ""].forEach(raw => { if (raw && !(raw.toLowerCase() in imp.accs)) imp.accs[raw.toLowerCase()] = { raw, to: impAccGuess(raw) }; }); });
+  if (!imp.defAcc) { const l = accs().filter(a => LIQUID.includes(a.type)); imp.defAcc = (D.acc[st().lastAcc] && st().lastAcc) || (l[0] || {}).id || "new"; }
+}
+// the entries as they'd be saved: Pera account ids, categories, duplicates marked
+function impPlan() {
+  const list = impEntries(); impMatch(list);
+  const accOf = raw => !raw ? imp.defAcc : (imp.accs[raw.toLowerCase()] || {}).to || imp.defAcc;
+  const have = txs().filter(t => !t.imp || t.imp !== imp.batch);
+  return list.map(e => {
+    if (e.err) return Object.assign({}, e);
+    const acc = accOf(e.acc), to = e.kind === "xfer" ? accOf(e.to) : null, c = e.kind === "xfer" ? null : imp.cats[impKey(e.cat, e.kind)];
+    const cat = c ? (c.to === "__new" ? c.raw.replace(/[^\p{L}\d&' -]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 30) || "Other" : c.to) : null;
+    const dup = acc !== "new" && PeraImport.isDup(e, acc, have);
+    return Object.assign({}, e, { pacc: acc, pto: to, pcat: cat, dup, err: e.kind === "xfer" && acc === to ? "to" : null });
+  });
+}
+const impErrText = k => ({ amount: L("no amount", "walang halaga"), date: L("no date", "walang petsa"), to: L("transfer with no To account", "lipat na walang papunta"), total: L("a total row", "total na row") })[k] || k;
+function impDraw() {
+  const s = imp.step, head = (t, sub) => `<h1>${t}</h1>${sub ? `<p class="muted small">${sub}</p>` : ""}`;
+  const back = s > 1 ? `<button type="button" data-imp="back">‹ Back</button>` : `<button type="button" data-act="close">Cancel</button>`;
+  let h = `<form class="nofocus">`;
+  if (s === 1) {
+    h += head(L("Import from another tracker", "Mag-import mula sa ibang tracker"), L("A CSV or Excel file from another money app or your own sheet. Or copy the rows in Google Sheets / Excel and paste them here. Nothing is saved until the last step.", "CSV o Excel file mula sa ibang money app o sarili mong sheet. O kopyahin ang rows sa Google Sheets / Excel at i-paste dito. Walang mase-save hanggang sa huling step."))
+      + `<div class="field"><label>${L("File (.csv or .xlsx)", "File (.csv o .xlsx)")}</label><input type="file" id="impfile" accept=".csv,.tsv,.txt,.xlsx,text/csv"></div>`
+      + (imp.sheets && imp.sheets.length > 1 ? `<div class="field"><label>Sheet</label><select id="impsheet" translate="no">${imp.sheets.map((x, i) => `<option value="${i}" ${x.rows === imp.rows ? "selected" : ""}>${esc(x.name)} (${x.rows.length} rows)</option>`).join("")}</select></div>` : "")
+      + `<div class="field"><label>${L("Or paste rows", "O i-paste ang rows")}</label><textarea id="imppaste" rows="5" autocapitalize="off" spellcheck="false" placeholder="Date&#9;Item&#9;Amount&#10;6/3/2026&#9;jeep&#9;15"></textarea></div>`
+      + (imp.rows ? `<p class="small">✓ <span translate="no">${esc(imp.name)}</span> · ${imp.rows.length} rows</p>` : "")
+      + `<div class="btns">${back}<span class="sp"></span><button type="button" class="pri" data-imp="next" ${imp.rows ? "" : "disabled"}>Next</button></div>`;
+  } else if (s === 2) {
+    const cols = (imp.rows[0] || []).map((c, i) => `${L("Column", "Column")} ${String.fromCharCode(65 + (i % 26))}${imp.hasHead && c ? ": " + c : ""}`);
+    const sel = f => `<select data-col="${f}" translate="no"><option value="">—</option>${cols.map((c, i) => `<option value="${i}" ${imp.map[f] === i ? "selected" : ""}>${esc(c.slice(0, 40))}</option>`).join("")}</select>`;
+    const list = impEntries(), ok = list.filter(e => !e.err), bad = list.length - ok.length;
+    h += head(L("Which column is which?", "Aling column ang alin?"), L("Pera guessed these. Fix any that are wrong; the preview below follows.", "Hinulaan ito ng Pera. Ayusin kung may mali; sumusunod ang preview sa baba."))
+      + `<div class="impmap">${IMP_FIELDS().map(([f, t]) => `<div class="field"><label>${t}</label>${sel(f)}</div>`).join("")}</div>`
+      + `<label class="impchk"><input type="checkbox" id="imphead" ${imp.hasHead ? "checked" : ""}> ${L("First row is the header", "Header ang unang row")}</label>`
+      + (imp.map.date != null ? `<div class="field"><label>${L("Dates like 3/4/2026 mean", "Ang petsang gaya ng 3/4/2026 ay")}</label><select id="imporder"><option value="">${L("Auto", "Auto")}</option><option value="mdy" ${imp.order === "mdy" ? "selected" : ""}>${L("March 4 (month first)", "Marso 4 (buwan muna)")}</option><option value="dmy" ${imp.order === "dmy" ? "selected" : ""}>${L("April 3 (day first)", "Abril 3 (araw muna)")}</option></select></div>` : "")
+      + (imp.map.amount != null && imp.map.type == null && imp.map.out == null && imp.map.in == null ? `<div class="field"><label>${L("Amounts", "Mga halaga")}</label><select id="impsign"><option value="exp" ${!imp.signed ? "selected" : ""}>${L("All are spending", "Lahat ay gastos")}</option><option value="signed" ${imp.signed ? "selected" : ""}>${L("+ is income, − is spending", "+ ay kita, − ay gastos")}</option><option value="inc">${L("All are income", "Lahat ay kita")}</option></select></div>` : "")
+      + `<div class="list" style="max-height:34vh;overflow:auto;margin:6px 0">${list.slice(0, 8).map(e => `<div class="row"><div class="main"><div class="t" translate="no">${esc(e.note || e.cat || "—")}</div><div class="s">${e.err ? `<span class="neg">${impErrText(e.err)}</span>` : `${fmtDay(e.t)} · ${{ exp: L("expense", "gastos"), inc: L("income", "kita"), xfer: L("transfer", "lipat") }[e.kind]}${e.cat ? " · " + esc(e.cat) : ""}${e.acc ? " · " + esc(e.acc) : ""}`}</div></div><div class="amt num ${e.kind === "inc" ? "pos" : ""}">${e.amt != null ? money(e.kind === "exp" ? -e.amt : e.amt, e.kind === "inc") : ""}</div></div>`).join("")}</div>`
+      + `<p class="small">${ok.length} ${L("entries", "entries")}${bad ? ` · <span class="neg">${bad} ${L("rows skipped (no amount or date, or a total row)", "rows na lalaktawan (walang halaga o petsa, o total na row)")}</span>` : ""}</p>`
+      + `<div class="btns">${back}<span class="sp"></span><button type="button" class="pri" data-imp="next" ${ok.length ? "" : "disabled"}>Next</button></div>`;
+  } else if (s === 3) {
+    const plan = impPlan(), catsOf = k => st().cats.filter(c => c.type === k && !c.x);
+    const used = new Set(plan.filter(e => !e.err).map(e => e.kind === "xfer" ? null : impKey(e.cat, e.kind)));
+    const rawAccs = Object.entries(imp.accs).filter(([k]) => plan.some(e => !e.err && (e.acc.toLowerCase() === k || (e.kind === "xfer" && e.to.toLowerCase() === k))));
+    const accOpts = (on, raw) => accs(true).map(a => `<option value="${a.id}" ${a.id === on ? "selected" : ""}>${esc(a.name)}</option>`).join("") + (raw != null ? `<option value="new" ${on === "new" ? "selected" : ""}>+ ${L("New account", "Bagong account")}: ${esc(raw)}</option>` : "");
+    h += head(L("Match categories and accounts", "Itugma ang categories at accounts"), L("Left is what your file calls it, right is where it goes in Pera.", "Sa kaliwa ang tawag sa file mo, sa kanan kung saan mapupunta sa Pera."));
+    const catRows = Object.entries(imp.cats).filter(([k]) => used.has(k));
+    if (catRows.length) h += `<h2>Categories</h2><div class="list">` + catRows.map(([k, c]) => `<div class="row"><div class="main"><div class="t" translate="no">${esc(c.raw || L("(no category)", "(walang category)"))}</div><div class="s">${c.kind === "inc" ? L("income", "kita") : L("expense", "gastos")}</div></div><select data-cat="${esc(k)}" translate="no" style="max-width:52%">${catsOf(c.kind).map(x => `<option ${x.name === c.to ? "selected" : ""}>${esc(x.name)}</option>`).join("")}${c.raw ? `<option value="__new" ${c.to === "__new" ? "selected" : ""}>+ ${L("New category", "Bagong category")}: ${esc(c.raw.slice(0, 30))}</option>` : ""}</select></div>`).join("") + `</div>`;
+    h += `<h2>Accounts</h2><div class="list">` + rawAccs.map(([k, a]) => `<div class="row"><div class="main"><div class="t" translate="no">${esc(a.raw)}</div></div><select data-acc="${esc(k)}" translate="no" style="max-width:52%">${accOpts(a.to, a.raw)}</select></div>`).join("")
+      + `<div class="row"><div class="main"><div class="t">${rawAccs.length ? L("Rows with no account", "Rows na walang account") : L("All entries go to", "Lahat ng entries ay sa")}</div></div><select data-acc="" translate="no" style="max-width:52%">${accOpts(imp.defAcc, null)}${accs(true).length ? "" : `<option value="new" selected>+ ${L("New account", "Bagong account")}</option>`}</select></div></div>`
+      + `<div class="btns">${back}<span class="sp"></span><button type="button" class="pri" data-imp="next">Next</button></div>`;
+  } else {
+    const plan = impPlan(), good = plan.filter(e => !e.err), dups = good.filter(e => e.dup), go = good.filter(e => !(imp.skipDup && e.dup));
+    const newAccs = Object.values(imp.accs).filter(a => a.to === "new").length + (imp.defAcc === "new" && good.some(e => !e.acc) ? 1 : 0);
+    const first = go.length ? Math.min(...go.map(e => e.t)) : null, last = go.length ? Math.max(...go.map(e => e.t)) : null;
+    h += head(L("Ready to import", "Handa nang i-import"), `<span translate="no">${esc(imp.name)}</span>${first ? " · " + fmtDay(first) + " – " + fmtDay(last) : ""}`)
+      + `<div class="card"><div class="big num">${go.length}</div><div class="small muted">${L("entries will be added", "entries ang madadagdag")}${newAccs ? " · " + newAccs + " " + L("new accounts", "bagong account") : ""}</div></div>`
+      + (dups.length ? `<label class="impchk"><input type="checkbox" id="impdup" ${imp.skipDup ? "checked" : ""}> ${L(`Skip ${dups.length} that look already in Pera (same account, amount and day)`, `Laktawan ang ${dups.length} na mukhang nasa Pera na (parehong account, halaga at araw)`)}</label>` : "")
+      + `<label class="impchk"><input type="checkbox" id="impbal" ${imp.keepBal ? "checked" : ""}> ${L("Keep my current balances", "Huwag galawin ang balances ko ngayon")}</label>`
+      + `<p class="small muted">${imp.keepBal ? L("Your accounts keep today's balance: Pera adds one opening adjustment per account before the first imported day. Insights and history get the old entries.", "Hindi magbabago ang balance ng accounts mo ngayon: maglalagay ang Pera ng isang opening adjustment kada account bago ang unang araw ng import. Ang Insights at history ang makakakuha ng lumang entries.") : L("The imported entries change your balances (use this for a fresh account, or if these entries aren't in your balances yet).", "Magbabago ang balances mo dahil sa import (gamitin ito sa bagong account, o kung wala pa sa balance mo ang mga entry na ito).")}</p>`
+      + `<p class="small muted">${L("One Undo takes it all back. Settings › Past imports can delete it later.", "Isang Undo lang para bawiin lahat. Pwede ring burahin sa Settings › Mga import.")}</p>`
+      + `<div class="btns">${back}<span class="sp"></span><button type="button" class="pri" data-imp="save" ${go.length ? "" : "disabled"}>${L("Import", "I-import")} ${go.length}</button></div>`;
+  }
+  modal(h + `</form>`, () => false);
+  const mb = $("#mbody");
+  mb.onclick = e => { const b = e.target.closest("[data-imp]"); if (!b) return; const k = b.dataset.imp;
+    if (k === "back") { imp.step--; impDraw(); } else if (k === "next") { imp.step++; impDraw(); } else if (k === "save") impSave(); };
+  mb.onchange = async e => {
+    const el = e.target;
+    if (el.id === "impfile" && el.files[0]) { const f = el.files[0];
+      try { if (/\.xlsx$/i.test(f.name)) { imp.sheets = await PeraImport.readXlsx(await f.arrayBuffer()); const best = imp.sheets.slice().sort((a, b) => b.rows.length - a.rows.length)[0]; if (!best || !best.rows.length) throw new Error(L("empty file", "walang laman")); impSetRows(best.rows, f.name + (imp.sheets.length > 1 ? " · " + best.name : "")); }
+        else { imp.sheets = null; impSetRows(PeraImport.readTable(await f.text()), f.name); } impDraw(); }
+      catch (err) { toast(L("Can't read that file: ", "Hindi mabasa ang file: ") + err.message); } return; }
+    if (el.id === "impsheet") { const x = imp.sheets[+el.value]; impSetRows(x.rows, imp.name.split(" · ")[0] + " · " + x.name); return impDraw(); }
+    if (el.dataset.col) { const f = el.dataset.col; Object.keys(imp.map).forEach(k => { if (imp.map[k] === +el.value && el.value !== "") delete imp.map[k]; }); if (el.value === "") delete imp.map[f]; else imp.map[f] = +el.value; imp.cats = null; return impDraw(); }
+    if (el.id === "imphead") { imp.hasHead = el.checked; return impDraw(); }
+    if (el.id === "imporder") { imp.order = el.value || null; return impDraw(); }
+    if (el.id === "impsign") { imp.signed = el.value === "signed"; imp.flip = false; imp.allInc = el.value === "inc"; imp.cats = null; return impDraw(); }
+    if (el.dataset.cat != null) { imp.cats[el.dataset.cat].to = el.value; return; }
+    if (el.dataset.acc != null) { if (el.dataset.acc === "") imp.defAcc = el.value; else imp.accs[el.dataset.acc].to = el.value; return; }
+    if (el.id === "impdup") { imp.skipDup = el.checked; return impDraw(); }
+    if (el.id === "impbal") { imp.keepBal = el.checked; return impDraw(); }
+  };
+  const ta = $("#imppaste"); if (ta) ta.oninput = () => { const rows = PeraImport.readTable(ta.value); if (rows.length) { imp.sheets = null; impSetRows(rows); const n = $("#mbody [data-imp=next]"); if (n) n.disabled = false; } };
+}
+function impSave() {
+  const plan = impPlan().filter(e => !e.err && !(imp.skipDup && e.dup)); if (!plan.length) return;
+  const batch = uid(), now = Date.now(), ops = [], newIds = {}, newCats = [];
+  const accType = n => /cash|pitaka|wallet on hand/i.test(n) ? "cash" : /gcash|maya|shopee|spay|grabpay|coins|paypal|wallet/i.test(n) ? "wallet" : /credit|loan|paylater|card/i.test(n) ? "loan" : "savings";
+  const order = accs(true).reduce((m, a) => Math.max(m, a.order || 0), 0);
+  const idOf = raw => { if (newIds[raw]) return newIds[raw]; const a = { id: uid(), name: (raw || L("Imported", "Na-import")).slice(0, 40), type: accType(raw || ""), alias: [impNorm(raw || "imported").slice(0, 12)], order: order + 1 + Object.keys(newIds).length, inNet: true };
+    ops.push({ kind: "acc", id: a.id, next: a }); return (newIds[raw] = a.id); };
+  const real = (id, raw) => id === "new" ? idOf(raw) : id;
+  plan.forEach(e => { if (e.pcat && !st().cats.some(c => c.name === e.pcat) && !newCats.some(c => c.name === e.pcat)) newCats.push({ name: e.pcat, icon: "•", type: e.kind === "inc" ? "inc" : "exp", kw: "" }); });
+  const effect = {};
+  plan.forEach((e, i) => {
+    const acc = real(e.pacc, e.acc), to = e.kind === "xfer" ? real(e.pto, e.to) : null;
+    const tx = { id: uid(), t: e.t + (i % 1000), kind: e.kind, amt: e.amt, fee: e.fee || 0, acc, to, cat: e.kind === "xfer" ? null : e.pcat, note: e.note || "", src: "import", imp: batch, c: now + i };
+    ops.push({ kind: "tx", id: tx.id, next: tx });
+    if (!Object.values(newIds).includes(acc)) effect[acc] = (effect[acc] || 0) + (e.kind === "inc" ? e.amt - tx.fee : -e.amt - tx.fee);
+    if (to && !Object.values(newIds).includes(to)) effect[to] = (effect[to] || 0) + e.amt;
+  });
+  const first = Math.min(...plan.map(e => e.t));
+  if (imp.keepBal) Object.entries(effect).forEach(([id, v]) => { v = round2(v); if (Math.abs(v) < 0.005 || !D.acc[id]) return;
+    const a = adjTx(id, -v, null, L("Import: keeps today's balance", "Import: para hindi gumalaw ang balance")); a.t = first - 60e3; a.imp = batch; a.src = "import"; ops.push({ kind: "tx", id: a.id, next: a }); });
+  const list = (st().imports || []).concat({ id: batch, name: imp.name.slice(0, 60), t: now, n: plan.length });
+  ops.push({ kind: "state", next: Object.assign({ imports: list }, newCats.length ? { cats: st().cats.concat(newCats) } : {}) });
+  closeModal(); imp = null;
+  changeMany(ops, L(`Imported ${plan.length} entries`, `Na-import ang ${plan.length} entries`));
+  go("activity");
+}
+function openImports() {
+  const list = (st().imports || []).slice().reverse();
+  modal(`<form class="nofocus"><h1>${L("Past imports", "Mga import")}</h1><div class="list">${list.length ? list.map(x => { const n = Object.values(D.tx).filter(t => t.imp === x.id).length;
+    return `<div class="row"><div class="main"><div class="t" translate="no">${esc(x.name)}</div><div class="s">${fmtDay(x.t)} · ${n} ${L("entries left", "entries pa")}</div></div><button type="button" class="sm danger" data-act="delimport" data-id="${esc(x.id)}">${L("Delete", "Burahin")}</button></div>`; }).join("") : `<div class="empty">${L("No imports yet", "Wala pang import")}</div>`}</div>
+    <div class="btns"><button type="button" data-act="impother">${L("Import more", "Mag-import pa")}</button><span class="sp"></span><button class="pri">Done</button></div></form>`, () => {});
+}
+function deleteImport(id) {
+  const x = (st().imports || []).find(o => o.id === id); if (!x) return;
+  const mine = Object.values(D.tx).filter(t => t.imp === id);
+  if (!confirm(L(`Delete the ${mine.length} entries from "${x.name}"? Accounts it made stay. Undo brings them back.`, `Burahin ang ${mine.length} entries galing sa "${x.name}"? Maiiwan ang accounts na ginawa nito. Maibabalik sa Undo.`))) return;
+  const ops = mine.map(t => ({ kind: "tx", id: t.id, next: null })).concat({ kind: "state", next: { imports: (st().imports || []).filter(o => o.id !== id) } });
+  closeModal(); changeMany(ops, L(`Deleted ${mine.length} imported entries`, `Nabura ang ${mine.length} na-import na entries`));
 }
 function hqSnapshot() {
   const w = netWorth(), d = dayKey(Date.now());
@@ -2167,6 +2313,7 @@ document.addEventListener("click", e => {
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); const ac = $(".accs"); if (ac) ac.outerHTML = accentSeg(); } else if (x === "accent") { peraAccent(a.dataset.a); a.parentNode.outerHTML = accentSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newsplit") openQA("split ");
+  else if (x === "impother") openImport(); else if (x === "imports") openImports(); else if (x === "delimport") deleteImport(a.dataset.id);
   else if (x === "keephold") { if (keepChange(a.dataset.who)) closeModal(); }
   else if (x === "cycle") setCycle();
   else if (x === "newtrip") openQA("trip "); else if (x === "endtrip") endTrip(); else if (x === "edittrip") editTrip(tripOf(tripId));
