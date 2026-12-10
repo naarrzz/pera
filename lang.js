@@ -8,7 +8,7 @@
   const FIL = {
     "Activity": "Transaksyon", "Accounts": "Mga account", "Upcoming": "Mga bayarin", "Insights": "Buod", "More": "Iba pa", "Exchange rates": "Palitan", "Add": "Idagdag", "+ Add": "+ Idagdag",
     "Total net worth": "Kabuuang net worth", "Cash, wallets & savings": "Cash, wallet at ipon", "Due next 30 days": "Bayarin sa 30 araw", "See all ›": "Lahat ›", "View all ›": "Lahat ›", "From Gmail": "Galing sa Gmail",
-    "Coming up": "Paparating", "Recent": "Kamakailan", "Today": "Ngayon", "Transfer": "Lipat", "Expense": "Gastos", "Income": "Kita", "Search": "Maghanap", "Search  ( / )": "Maghanap  ( / )", "Clear": "I-clear",
+    "Change (sukli)": "Sukli", "Errand (pabili)": "Pabili", "Coming up": "Paparating", "Recent": "Kamakailan", "Today": "Ngayon", "Transfer": "Lipat", "Expense": "Gastos", "Income": "Kita", "Search": "Maghanap", "Search  ( / )": "Maghanap  ( / )", "Clear": "I-clear",
     "Savings": "Ipon", "Loan": "Utang", "Asset": "Ari-arian", "Archived": "Naka-archive", "✓ Net worth": "✓ Net worth", "Not in net worth": "Wala sa net worth", "Count in net worth (W)": "Isama sa net worth (W)",
     "tap a tile's pill": "i-tap ang pill ng tile", "or press": "o pindutin ang", "to include or leave out": "para isama o hindi", "+ Bill": "+ Bayarin", "Next 30 days:": "Susunod na 30 araw:",
     "Monthly": "Buwanan", "Total amount": "Kabuuan", "Total paid": "Nabayaran", "Remaining": "Natitira", "Repayment schedule": "Iskedyul ng bayad", "Paid": "Bayad na", "Already paid": "Bayad na", "Next payment": "Susunod na bayad",

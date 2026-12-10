@@ -33,6 +33,18 @@ t("3300 shoes tpl 3mos", { kind: "exp", amt: 3300, acc: "tpl", mos: 3, note: "sh
 t("1200 headset tpl 12 months", { amt: 1200, acc: "tpl", mos: 12, note: "headset" });
 t("500 6 buwan tpl", { amt: 500, mos: 6 });
 t("250 lunch gcash", { mos: undefined });
+// sukli: returned (out, lowers income), kept (+, real income); "sukli" alone is never Reimburse income
+t("167 sukli rod mari", { kind: "exp", amt: 167, cat: "Change returned", acc: "mb", note: "sukli rod" });
+t("sukli christian 167 mari", { kind: "exp", cat: "Change returned" });
+t("+35 sukli gcash", { kind: "inc", amt: 35, cat: "Change kept", acc: "gc" });
+t("+20 keep the change cash", { kind: "inc", cat: "Change kept" });
+t("+4600 bayad rod mari", { kind: "inc", cat: "Reimburse" });
+// pabili: money for someone else's errand isn't income, what it buys isn't spending
+t("+1000 pabili mama gcash", { kind: "inc", amt: 1000, for: "Mama", cat: "Errand money", acc: "gc", note: "" });
+t("850 groceries pabili mama gcash", { kind: "exp", amt: 850, for: "Mama", acc: "gc", note: "groceries" });
+t("150 sukli pabili mama gcash", { kind: "exp", for: "Mama", cat: "Other" });
+t("120 errand carl kape", { for: "Carl", cat: "Food & coffee", note: "kape" });
+t("150 coffee gcash", { for: undefined });
 // split bill: equal (me included), custom amounts, lending (all theirs)
 t("1860 samgyup gcash split bea carl migs", { kind: "exp", amt: 1860, acc: "gc", note: "samgyup", cat: "Food & coffee", mine: 465, split: [{ who: "Bea", amt: 465 }, { who: "Carl", amt: 465 }, { who: "Migs", amt: 465 }] });
 t("1000 pizza cash hati bea 300 carl", { mine: 350, split: [{ who: "Bea", amt: 300 }, { who: "Carl", amt: 350 }] });
@@ -103,6 +115,10 @@ q("trip", { q: "trip", name: null });
 q("end trip", { q: "tripend" });
 q("tapos na trip", { q: "tripend" });
 q("200 food trip", null);
+q("pabili mama done", { q: "keep", who: "Mama" });
+q("keep the change mama", { q: "keep", who: "Mama" });
+q("sukli sa'kin carl", { q: "keep", who: "Carl" });
+q("sukli rod 167", null);
 const rc = (lines, want) => { const r = P.receipt(lines); if (r !== want) { fail++; console.log("FAIL receipt", JSON.stringify(r), "want", want); } else console.log("ok   receipt", want); };
 rc(["JOLLIBEE", "SM North EDSA", "VAT REG TIN 000-123-456", "1 Chickenjoy 99.00", "1 Spaghetti 65.00", "SUBTOTAL 164.00", "VAT 17.57", "TOTAL 164.00", "CASH 200.00", "CHANGE 36.00"], "164 jollibee");
 rc(["Official Receipt", "Mercury Drug", "Biogesic P 1,250.50", "Amount Due", "P 1,250.50"], "1250.50 mercury drug");

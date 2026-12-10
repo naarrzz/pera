@@ -337,14 +337,14 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.29.0"></script>
-<script src="parse.js?v=0.29.0"></script>
-<script src="gmail.gen.js?v=0.29.0"></script>
-<script src="gmailapi.js?v=0.29.0"></script>
+<script src="lang.js?v=0.30.0"></script>
+<script src="parse.js?v=0.30.0"></script>
+<script src="gmail.gen.js?v=0.30.0"></script>
+<script src="gmailapi.js?v=0.30.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.29.0";
+const VERSION = "0.30.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -374,7 +374,8 @@ const TYPES = { cash: "Cash", wallet: "Wallet", savings: "Savings", invest: "Inv
 const LIQUID = ["cash", "wallet", "savings"];
 const DEFAULT_STATE = { cats: P.DEFAULT_CATS, budgets: {}, recurring: [], gmail: {}, lastAcc: null };
 const st = () => { const s = Object.assign({}, DEFAULT_STATE, D.state); // categories added in later versions join the saved list
-  if (!s.cats.some(c => c.name === "Paid back")) s.cats = s.cats.concat(P.DEFAULT_CATS.filter(c => c.name === "Paid back")); return s; };
+  const add = NEW_CATS.filter(n => !s.cats.some(c => c.name === n)); if (add.length) s.cats = s.cats.concat(P.DEFAULT_CATS.filter(c => add.includes(c.name))); return s; };
+const NEW_CATS = ["Paid back", "Change kept", "Change returned", "Errand money"];
 
 const FB_CONFIG = { // public web config (same project as Time Log); firestore.rules protects the data
   apiKey: "AIzaSyDuWPw17oOLKisRGIsqU6Pb4P-cwTfZIoA", authDomain: /(^|\.)narzangelo\.com$/.test(location.hostname) ? location.hostname : "time-log-110526.firebaseapp.com", projectId: "time-log-110526",
@@ -578,7 +579,9 @@ const accName = id => D.acc[id] ? D.acc[id].name : "?";
 const catOf = name => st().cats.find(c => c.name === name) || { name: name || "Other", icon: "•" };
 const txs = () => Object.values(D.tx).sort((a, b) => b.t - a.t);
 // income/expense that counts in stats (transfers, opening balances and loan money don't)
-const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x && t.cat !== "Paid back";
+// pabili (t.for): someone else's money and what it bought, so neither counts. "Change returned" lowers income instead of being spending.
+const isBack = t => t.kind === "exp" && !t.for && !!catOf(t.cat).back;
+const counts = t => (t.kind === "exp" || t.kind === "inc") && !catOf(t.cat).x && t.cat !== "Paid back" && !t.for && !isBack(t);
 // split bill: the whole amount left the account, but only my share is my spending
 const splitOf = t => t && t.kind === "exp" && Array.isArray(t.split) && t.split.length ? t.split : null;
 const myShare = t => { const s = splitOf(t); return s ? Math.max(0, round2(+t.amt - s.reduce((a, p) => a + (+p.amt || 0), 0))) : +t.amt; };
@@ -589,7 +592,7 @@ const curTrip = () => { const x = tripOf(st().trip); return x && !x.end ? x : nu
 const tripDates = x => fmtDay(x.start) + " – " + (x.end ? fmtDay(x.end) : L("now", "ngayon"));
 function tripStats(id) {
   const all = txs().filter(t => t.trip === id); let exp = 0, inc = 0; const byCat = {}, byAcc = {}, owed = [];
-  all.forEach(t => { if (!counts(t)) return; if (t.kind === "inc") { inc += +t.amt; return; }
+  all.forEach(t => { if (!counts(t)) { if (isBack(t)) inc -= +t.amt; return; } if (t.kind === "inc") { inc += +t.amt; return; }
     const v = myShare(t) + (+t.fee || 0); exp += v; byCat[t.cat] = (byCat[t.cat] || 0) + v; byAcc[t.acc] = (byAcc[t.acc] || 0) + (+t.amt) + (+t.fee || 0);
     (splitOf(t) || []).forEach(p => { if (!p.paid) owed.push({ who: p.who, amt: +p.amt || 0, tx: t }); }); });
   return { all, exp, inc, byCat, byAcc, owed };
@@ -605,7 +608,7 @@ function endTrip() {
 }
 function monthStats(mk) {
   let inc = 0, exp = 0; const byCat = {};
-  txs().forEach(t => { if (monthKey(t.t) !== mk || !counts(t)) return;
+  txs().forEach(t => { if (monthKey(t.t) !== mk) return; if (isBack(t)) inc -= +t.amt; if (!counts(t)) return;
     if (t.kind === "inc") inc += +t.amt; else { const v = myShare(t) + (+t.fee || 0); exp += v; byCat[t.cat] = (byCat[t.cat] || 0) + v; } });
   return { inc, exp, byCat };
 }
@@ -684,6 +687,8 @@ function ctx() { return { accs: accs(true), cats: st().cats.map(c => c.hid ? Obj
 function openQA(text, editTx, inboxIds) {
   qaEdit = editTx || null; qaInbox = inboxIds || null; qaSplit = false;
   qaPick = editTx ? { kind: editTx.kind, acc: editTx.acc, ...(editTx.to ? { to: editTx.to } : {}), ...(editTx.cat ? { cat: editTx.cat } : {}) } : {};
+  // a bank email already says which way the money went: a word in the note ("sukli", "bayad") must not flip it
+  if (inboxIds && !editTx) { const k = P.parse(text || "", ctx()).kind; if (k === "exp" || k === "inc") qaPick.kind = k; }
   balances(); qaBal = NAT;
   $("#qa").classList.add("on"); $("#qscroll").scrollTop = 0;
   const i = $("#qin"); i.value = text || ""; i.focus(); i.setSelectionRange(i.value.length, i.value.length);
@@ -692,7 +697,7 @@ function openQA(text, editTx, inboxIds) {
   const cash = accs().filter(a => LIQUID.includes(a.type)), debt = accs().filter(a => a.type === "loan"), item = debt.filter(a => !a.inst);
   const A = cash[0] ? al(cash[0]) : "gcash", B = cash[1] ? al(cash[1]) : "cash", M = debt[0] ? al(debt[0]) : "maya", I = item[0] ? al(item.find(usesItems) || item[0]) : "tpl";
   $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`], ["Split bill", `1860 samgyup ${A} split bea carl`, "split bea 500 carl 400"], ["Lent", `500 utang bea ${A}`],
-    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
+    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Change (sukli)", "+35 sukli " + A, "167 sukli rod " + A], ["Errand (pabili)", "+1000 pabili mama " + A, "850 groceries pabili mama", "pabili mama done"], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
     .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
     "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`) + (window.peraScan && !editTx && !inboxIds ? `<button class="link" data-q="scan">📷 ${L("Scan receipt", "I-scan ang resibo")}</button>` : "");
@@ -807,7 +812,10 @@ function settlePlan(q) {
   const p = owedPeople().find(x => x.who.toLowerCase() === q.who.toLowerCase()); if (!p) return null;
   const list = p.list.slice().sort((a, b) => a.tx.t - b.tx.t); let left = q.amt == null ? Infinity : q.amt; const pick = [];
   list.forEach(o => { if (+o.p.amt <= left + 0.005) { pick.push(o); left -= +o.p.amt; } });
-  return { who: p.who, pick, sum: round2(pick.reduce((s, o) => s + +o.p.amt, 0)), into: q.acc || intoAcc() };
+  const sum = round2(pick.reduce((s, o) => s + +o.p.amt, 0));
+  // paid more than all they owe: the rest is change you keep ("bea paid 500" on 465 owed → 35 Change kept)
+  const extra = q.amt != null && pick.length === list.length ? round2(q.amt - sum) : 0;
+  return { who: p.who, pick, sum, extra: extra > 0.005 ? extra : 0, into: q.acc || intoAcc() };
 }
 function answer(q) {
   const mk = monthKey(q.prev ? new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).getTime() : Date.now()), mon = MON[+mk.slice(5) - 1];
@@ -841,7 +849,10 @@ function preview() {
     renderQAForm(P.parse("", Object.assign(ctx(), { pick: qaPick })));
     if (qaAsk.q === "settle") { const sp = settlePlan(qaAsk);
       $("#qprev").innerHTML = !sp ? `<span class="chip warn" translate="no">${esc(qaAsk.who)}: ${L("nothing owed", "walang utang")}</span>` : !sp.pick.length ? `<span class="chip warn">${L("Amount is less than one share", "Kulang sa isang share")}</span>`
-        : `<span class="chip" translate="no">🤝 ${esc(sp.who)} ${L("paid", "nagbayad")} ${money(sp.sum)}</span><span class="chip" translate="no">→ ${esc(accName(sp.into))}</span><span class="chip muted" translate="no">${esc(sp.pick.map(o => billTitle(o.tx)).join(", "))}</span>`;
+        : `<span class="chip" translate="no">🤝 ${esc(sp.who)} ${L("paid", "nagbayad")} ${money(sp.sum)}</span><span class="chip" translate="no">→ ${esc(accName(sp.into))}</span>${sp.extra ? `<span class="chip pos num">+${money(sp.extra)} ${L("change kept", "sukli sa'yo")}</span>` : ""}<span class="chip muted" translate="no">${esc(sp.pick.map(o => billTitle(o.tx)).join(", "))}</span>`;
+    } else if (qaAsk.q === "keep") { const h = holdingOf(qaAsk.who);
+      $("#qprev").innerHTML = !h ? `<span class="chip warn" translate="no">${esc(qaAsk.who)}: ${L("no pabili money held", "walang hawak na pabili")}</span>` : h.amt <= 0.005 ? `<span class="chip warn" translate="no">${esc(h.who)}: ${L("no change left", "walang natirang sukli")}${h.amt < -0.005 ? " · " + L("owes you ", "utang sa'yo ") + money(-h.amt) : ""}</span>`
+        : `<span class="chip pos num" translate="no">🪙 ${money(h.amt)} ${L("change from", "sukli galing kay")} ${esc(h.who)}</span><span class="chip muted">${L("counts as income", "bibilangin bilang kita")}</span>`;
     } else $("#qprev").innerHTML = `<div class="qans num" translate="no">${esc(answer(qaAsk)).replace(/\n/g, "<br>")}</div>`;
     return { ask: qaAsk };
   }
@@ -867,8 +878,9 @@ function preview() {
 function saveQA(again) {
   const r = preview();
   if (r.ask) { if ((r.ask.q === "trip" && r.ask.name) || (r.ask.q === "tripend" && curTrip())) { r.ask.q === "trip" ? startTrip(r.ask.name) : endTrip(); $("#qin").value = ""; return again ? preview() : closeQA(); }
+    if (r.ask.q === "keep") { if (!keepChange(r.ask.who)) return; $("#qin").value = ""; return again ? preview() : closeQA(); }
     if (r.ask.q !== "settle") return; const sp = settlePlan(r.ask); if (!sp || !sp.pick.length) return;
-    settle(sp.pick.map(o => ({ id: o.tx.id, i: o.i })), sp.into); $("#qin").value = ""; if (again) return preview(); return closeQA(); }
+    settle(sp.pick.map(o => ({ id: o.tx.id, i: o.i })), sp.into, sp.extra, sp.who); $("#qin").value = ""; if (again) return preview(); return closeQA(); }
   if (!qaReady(r)) return;
   let t = r.t;
   if (qaEdit) { if (!t) t = qaEdit.t; else { const o = new Date(qaEdit.t), n = new Date(t); n.setHours(o.getHours(), o.getMinutes()); t = n.getTime(); } }
@@ -878,6 +890,7 @@ function saveQA(again) {
   if (r.split && r.kind === "exp") { const old = (qaEdit && qaEdit.split) || [];
     tx.split = r.split.map(p => { const o = old.find(x => x.who.toLowerCase() === p.who.toLowerCase()); return o && o.paid ? Object.assign({}, o, { who: p.who, amt: p.amt }) : { who: p.who, amt: p.amt }; }); }
   const trip = qaEdit ? qaEdit.trip : (curTrip() || {}).id; if (trip && tx.kind !== "adj") tx.trip = trip;
+  if (r.for && tx.kind !== "xfer") { tx.for = r.for; if (qaEdit && qaEdit.forDone && (qaEdit.for || "").toLowerCase() === r.for.toLowerCase()) tx.forDone = qaEdit.forDone; }
   if (itemMos(r)) {
     tx.mos = r.mos || (qaEdit && qaEdit.mos) || 1; // on a per-item loan, no months typed = 1 month
     if (qaEdit && qaEdit.due1 && qaEdit.acc === tx.acc && Math.abs(qaEdit.t - t) < DAY) tx.due1 = qaEdit.due1;
@@ -944,7 +957,8 @@ function txText(t) {
   if (t.kind === "xfer") return `${al(t.acc)} > ${al(t.to)} ${amt}${at}${fee}${t.note ? " " + t.note : ""} ${date}`;
   const cat = "#" + t.cat.split(/[ &]/)[0].toLowerCase();
   const sp = splitOf(t) ? (myShare(t) < 0.005 ? " utang " : " split ") + t.split.map(p => p.who.replace(/\s+/g, "") + " " + (t.cur && r8 ? +(p.amt / r8).toFixed(2) : p.amt)).join(" ") : "";
-  return `${t.kind === "inc" ? "+" : ""}${amt} ${t.note ? t.note + " " : ""}${cat} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${at}${fee}${sp} ${date}`;
+  const pb = t.for ? " pabili " + t.for.replace(/\s+/g, "") : "";
+  return `${t.kind === "inc" ? "+" : ""}${amt} ${t.note ? t.note + " " : ""}${cat}${pb} ${al(t.acc)}${t.mos ? " " + t.mos + "mos" : ""}${at}${fee}${sp} ${date}`;
 }
 
 // ---------- gmail review ----------
@@ -1178,7 +1192,7 @@ function txRow(t, b) {
   const title = x ? `${accName(t.acc)} → ${accName(t.to)}` : t.kind === "adj" ? (t.note || "Balance adjustment") : (t.note || c.name);
   const sub = x ? (t.note || "Transfer") : t.kind === "adj" ? accName(t.acc) : `${c.name} · ${accName(t.acc)}${t.mos > 1 ? " · " + t.mos + " mos" : ""}`;
   return swipeWrap(`<div class="row" data-row="${i}"><div class="ico">${x ? "⇄" : t.kind === "adj" ? "±" : esc(c.icon)}</div>
-    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${splitOf(t) ? `<span class="stag">SPLIT</span>` : ""}${tripOf(t.trip) ? `<span class="stag trip" translate="no">✈ ${esc(tripOf(t.trip).name)}</span>` : ""}${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
+    <div class="main"><div class="t"${t.kind === "adj" ? "" : ' translate="no"'}>${esc(title)}</div><div class="s"${x && !t.note ? "" : ' translate="no"'}>${splitOf(t) ? `<span class="stag">SPLIT</span>` : ""}${tripOf(t.trip) ? `<span class="stag trip" translate="no">✈ ${esc(tripOf(t.trip).name)}</span>` : ""}${t.for ? `<span class="stag" translate="no">🛒 ${esc(t.for)}</span>` : ""}${esc(sub)}${t.src === "gmail" ? " · ✉" : ""}</div></div>
     <div class="amt num ${sign > 0 ? "pos" : ""}">${sign ? money(sign * Math.abs(t.amt), sign > 0) : money(t.amt)}${t.cur ? `<div class="s">${mf(t.fa, t.cur)}</div>` : ""}${splitOf(t) ? `<div class="s">${L("you", "ikaw")} ${money(myShare(t))}</div>` : ""}${t.fee ? `<div class="s">fee ${money(t.fee)}</div>` : ""}</div></div>`);
 }
 function txList(list, limit) {
@@ -1362,7 +1376,7 @@ function spentIn(cat, from, to) { // my share + fees, a parent includes its subc
   Object.values(D.tx).forEach(t => { if (t.t >= from && t.t < to && t.kind === "exp" && counts(t) && (!names || names.includes(t.cat))) v += myShare(t) + (+t.fee || 0); });
   return round2(v);
 }
-const incomeIn = (from, to) => Object.values(D.tx).reduce((a, t) => a + (t.t >= from && t.t < to && t.kind === "inc" && counts(t) ? +t.amt : 0), 0);
+const incomeIn = (from, to) => Object.values(D.tx).reduce((a, t) => a + (t.t < from || t.t >= to ? 0 : t.kind === "inc" && counts(t) ? +t.amt : isBack(t) ? -t.amt : 0), 0);
 function budLimit(b, t) { // one period's limit; a % is of last cycle's income (this cycle's if last had none)
   if (b.pct == null) return +b.amt || 0;
   const [a] = period("month", t), pv = period("month", t, 1), base = incomeIn(pv[0], pv[1]) || incomeIn(a, t + 1);
@@ -1378,7 +1392,7 @@ function budgetInfo(cat, now) {
 const budLine = i => (i.b.pct != null && !i.lim ? "" : i.sp > i.lim ? `<span class="neg">${money(i.sp - i.lim)} ${L("over", "lampas")}</span>` : money(i.left) + " " + L("left", "natitira"));
 function budget() {
   const now = Date.now(), [cs, ce] = period("month", now), bud = st().budgets || {};
-  const cats = st().cats.filter(c => c.type === "exp" && !c.x && (!c.hid || bud[c.name]));
+  const cats = st().cats.filter(c => c.type === "exp" && !c.x && !c.back && (!c.hid || bud[c.name]));
   const isTop = c => !c.parent || !cats.some(p => p.name === c.parent), order = [];
   cats.filter(isTop).forEach(c => { order.push(c); cats.filter(k => k.parent === c.name).forEach(k => order.push(k)); });
   const mine = order.filter(c => { const i = budOf(bud[c.name]); return i && i.per === "month" && !(c.parent && budOf(bud[c.parent])); }).map(c => budgetInfo(c.name, now));
@@ -1497,6 +1511,33 @@ function owedPeople() {
   return Object.values(m).sort((a, b) => b.amt - a.amt);
 }
 const billTitle = t => t.note || catOf(t.cat).name;
+// pabili: money people gave you to buy something for them (t.for). What's left after the buys is theirs until you give it back or keep it.
+function holding() {
+  const m = {}; txs().forEach(t => { if (!t.for || t.forDone || (t.kind !== "inc" && t.kind !== "exp")) return; const k = t.for.toLowerCase();
+    m[k] = m[k] || { who: t.for, amt: 0, list: [] }; m[k].amt = round2(m[k].amt + (t.kind === "inc" ? +t.amt : -(+t.amt) - (+t.fee || 0))); m[k].list.push(t); });
+  return Object.values(m).filter(p => Math.abs(p.amt) > 0.005).sort((a, b) => b.amt - a.amt);
+}
+const holdingOf = who => holding().find(p => p.who.toLowerCase() === String(who || "").toLowerCase()) || null;
+// "Keep the change": the leftover leaves their pabili and comes back as your income. Balances don't move; one undo.
+function keepChange(who) {
+  const h = holdingOf(who); if (!h || h.amt <= 0.005) { toast(L("No change left from ", "Walang natirang sukli kay ") + who); return false; }
+  const now = Date.now(), lastIn = h.list.find(t => t.kind === "inc"), acc = (lastIn || h.list[0]).acc, ops = [];
+  h.list.forEach(t => ops.push({ kind: "tx", id: t.id, next: Object.assign({}, t, { forDone: now }) }));
+  const a = uid(), b = uid();
+  ops.push({ kind: "tx", id: a, next: { id: a, t: now, kind: "exp", amt: h.amt, fee: 0, acc, cat: "Other", for: h.who, forDone: now, note: L("change kept", "sukli sa'kin"), src: "manual", c: now } });
+  ops.push({ kind: "tx", id: b, next: { id: b, t: now, kind: "inc", amt: h.amt, fee: 0, acc, cat: "Change kept", note: h.who + " · pabili", src: "manual", c: now } });
+  changeMany(ops, "🪙 " + money(h.amt) + L(" change kept from ", " sukli galing kay ") + h.who);
+  return true;
+}
+function openHold(who) {
+  const h = holdingOf(who); billNow = null;
+  if (!h) { closeModal(); return toast(L("Nothing held for ", "Walang hawak para kay ") + who); }
+  const pos = h.amt > 0.005;
+  modal(`<form class="nofocus"><h1 translate="no">🛒 ${esc(h.who)}</h1><p class="muted">${pos ? L("Left from their money", "Natira sa pera niya") : L("You spent more than they gave. They owe you", "Mas malaki ang nagastos mo. Utang niya sa'yo")} <b class="num">${money(Math.abs(h.amt))}</b></p>
+    <div class="list">${h.list.map(t => `<div class="row"><div class="ico">${esc(catOf(t.cat).icon)}</div><div class="main"><div class="t" translate="no">${esc(t.note || catOf(t.cat).name)}</div><div class="s">${fmtDay(t.t)} · ${esc(accName(t.acc))}</div></div><div class="amt num ${t.kind === "inc" ? "pos" : ""}">${money(t.kind === "inc" ? +t.amt : -t.amt, t.kind === "inc")}</div></div>`).join("")}</div>
+    <p class="hint">${pos ? L("Gave it back? Log it like:", "Binalik mo? I-log nang ganito:") + ` <b translate="no">${round2(h.amt)} pabili ${esc(h.who.toLowerCase())}</b>` : L("When they pay, log it like:", "Pag nagbayad, i-log nang ganito:") + ` <b translate="no">+${round2(-h.amt)} pabili ${esc(h.who.toLowerCase())}</b>`}</p>
+    <div class="btns">${pos ? `<button type="button" data-act="keephold" data-who="${esc(h.who)}">🪙 ${L("Keep the change", "Sa'kin na ang sukli")}</button>` : ""}<span class="sp"></span><button class="pri">Done</button></div></form>`, () => {});
+}
 function openTrip(id) { if (!tripOf(id)) return; backTo = isDetail(view) ? backTo : view === "home" ? "home" : "trips"; tripId = id; view = "trip"; sel = 0; render(); window.scrollTo(0, 0); }
 function tripsView() {
   const cur = curTrip(), list = trips();
@@ -1544,6 +1585,9 @@ function owedView() {
   h += ppl.length ? ppl.map(p => { const i = rows.push({ type: "owe", who: p.who }) - 1;
     return `<div class="row" data-row="${i}"><div class="ico">${esc(p.who[0].toUpperCase())}</div><div class="main"><div class="t" translate="no">${esc(p.who)}</div><div class="s" translate="no">${esc(p.list.map(o => billTitle(o.tx)).join(", "))}</div></div><div class="amt num">${money(p.amt)}</div></div>`; }).join("")
     : `<div class="empty">${L("Nobody owes you. Try:", "Walang may utang. Try:")} <kbd translate="no">1860 samgyup gcash split bea carl</kbd></div>`;
+  const held = holding();
+  if (held.length) h += `</div><h2>${L("Pabili: money you hold for others", "Pabili: hawak mong pera ng iba")}</h2><div class="list">` + held.map(p => { const i = rows.push({ type: "hold", who: p.who }) - 1;
+    return `<div class="row" data-row="${i}"><div class="ico">🛒</div><div class="main"><div class="t" translate="no">${esc(p.who)}</div><div class="s">${p.amt > 0 ? L("change left", "natirang sukli") : L("owes you", "utang sa'yo")} · ${p.list.length} ${p.list.length === 1 ? "entry" : "entries"}</div></div><div class="amt num">${money(Math.abs(p.amt))}</div></div>`; }).join("");
   const bills = txs().filter(splitOf).slice(0, 40);
   if (bills.length) h += `</div><h2>${L("Bills", "Mga hatian")}</h2><div class="list">` + bills.map(t => { const i = rows.push({ type: "bill", id: t.id }) - 1, open = t.split.filter(p => !p.paid);
     return `<div class="row" data-row="${i}"><div class="ico">${esc(catOf(t.cat).icon)}</div><div class="main"><div class="t" translate="no">${esc(billTitle(t))}</div><div class="s">${fmtDay(t.t)} · ${open.length ? `<span style="color:var(--amber)">${open.length} ${L("unpaid", "hindi pa bayad")}</span>` : L("All paid ✓", "Bayad na lahat ✓")}</div></div><div class="amt num">${money(t.amt)}<div class="s">${L("you", "ikaw")} ${money(myShare(t))}</div></div></div>`; }).join("");
@@ -1571,7 +1615,7 @@ function openPerson(who) {
     <div class="btns"><button type="button" data-bill="share">Share</button>${p.list.length > 1 ? `<button type="button" data-bill="payall">${L("All paid", "Bayad na lahat")}</button>` : ""}<button class="pri">Done</button></div></form>`, () => { billNow = null; });
 }
 // "Paid": the money comes back into an account as "Paid back" (not income), and the share is marked paid. One undo puts both back.
-function settle(list, into) {
+function settle(list, into, extra, who) {
   if (!D.acc[into]) return toast(L("Add a cash or wallet account first", "Magdagdag muna ng cash o wallet account"));
   const ops = [], next = {}; let sum = 0;
   list.forEach(({ id, i }) => { const t = next[id] || JSON.parse(JSON.stringify(D.tx[id])); next[id] = t; const p = t.split[i]; if (!p || p.paid) return;
@@ -1579,7 +1623,8 @@ function settle(list, into) {
     t.split[i] = Object.assign({}, p, { paid: pt.t, into, ptx: pt.id }); sum += +p.amt; ops.push({ kind: "tx", id: pt.id, next: pt }); });
   if (!ops.length) return;
   Object.values(next).forEach(t => ops.push({ kind: "tx", id: t.id, next: t }));
-  changeMany(ops, L("Paid back ", "Naibalik ang ") + money(sum) + " → " + accName(into));
+  if (extra > 0) { const xid = uid(); ops.push({ kind: "tx", id: xid, next: { id: xid, t: Date.now(), kind: "inc", amt: extra, fee: 0, acc: into, cat: "Change kept", note: (who || "") + " · " + L("paid extra", "sobrang bayad"), src: "manual", c: Date.now() } }); }
+  changeMany(ops, L("Paid back ", "Naibalik ang ") + money(sum) + (extra > 0 ? " + " + money(extra) + L(" change", " sukli") : "") + " → " + accName(into));
 }
 function unsettle(id, i) {
   const t = JSON.parse(JSON.stringify(D.tx[id])), p = t.split[i]; if (!p || !p.paid) return;
@@ -1784,7 +1829,7 @@ function setLimit(c) {
 }
 // ---------- categories (Settings → Categories) ----------
 // The parser falls back to these by name, and transfers/loan money are special, so they can't be renamed or deleted.
-const LOCKED_CATS = ["Other", "Other income", "Transfer", "Loan money", "Paid back"];
+const LOCKED_CATS = ["Other", "Other income", "Transfer", "Loan money", "Paid back", "Change kept", "Change returned", "Errand money"];
 const catUses = name => Object.values(D.tx).filter(t => t.cat === name).length;
 function openCats() {
   const all = st().cats, row = (c, i) => `<button type="button" class="row" data-act="editcat" data-i="${i}"><span class="ico">${esc(c.icon)}</span><span class="main"><span class="t" translate="no">${esc(c.name)}</span><span class="s">${c.parent ? "↳ " + esc(c.parent) + " · " : ""}${catUses(c.name)} ${catUses(c.name) === 1 ? L("entry", "entry") : L("entries", "entry")}${c.hid ? " · " + L("hidden", "nakatago") : ""}</span></span><span class="muted">›</span></button>`;
@@ -1916,6 +1961,7 @@ function act(key, given) {
     if (key === "edit") setLimit(r.cat);
     if (key === "open") { search = r.cat.name; view = "activity"; sel = 0; render(); }
   } else if (r.type === "owe") { if (key === "open" || key === "paid") openPerson(r.who); }
+  else if (r.type === "hold") { if (key === "open") openHold(r.who); }
   else if (r.type === "trip") { if (key === "open") openTrip(r.id); if (key === "edit") editTrip(tripOf(r.id)); }
   else if (r.type === "bill") { if (key === "open") openBill(r.id); if (key === "edit") act("edit", { type: "tx", tx: D.tx[r.id] }); }
   else if (r.type === "cat") { if (key === "open") { search = r.cat; view = "activity"; sel = 0; render(); } }
@@ -2119,6 +2165,7 @@ document.addEventListener("click", e => {
   const x = a.dataset.act;
   if (x === "add") openQA(""); else if (x === "bulk") { closeQA(); openBulk(); } else if (x === "bulkback") bulkBack(); else if (x === "settings") openSettings(); else if (x === "cats") openCats(); else if (x === "editcat") editCat(st().cats[+a.dataset.i]); else if (x === "newcat") editCat(null, a.dataset.k); else if (x === "rates") openRates(); else if (x === "theme") { peraTheme(a.dataset.t); a.parentNode.outerHTML = themeSeg(); const ac = $(".accs"); if (ac) ac.outerHTML = accentSeg(); } else if (x === "accent") { peraAccent(a.dataset.a); a.parentNode.outerHTML = accentSeg(); } else if (x === "more") openMore(); else if (x === "help") help(); else if (x === "close") closeModal();
   else if (x === "newsplit") openQA("split ");
+  else if (x === "keephold") { if (keepChange(a.dataset.who)) closeModal(); }
   else if (x === "cycle") setCycle();
   else if (x === "newtrip") openQA("trip "); else if (x === "endtrip") endTrip(); else if (x === "edittrip") editTrip(tripOf(tripId));
   else if (x === "deltrip") { const id = tripId; closeModal(); if (!tripOf(id)) return; const n = tripOf(id).name;
@@ -2372,7 +2419,7 @@ window.peraAsk = text => {
   if ($("#app").hidden) return L("Open Pera and sign in first.", "Buksan muna ang Pera at mag-sign in.");
   if (!siriRead()) return L("Turn on \"Siri and Shortcuts can read amounts\" in Pera Settings.", "I-on ang \"Pwedeng basahin ng Siri at Shortcuts ang amounts\" sa Settings ng Pera.");
   const q = P.ask(String(text || "").slice(0, 200), ctx()); if (q && (q.q === "trip" || q.q === "tripend")) return answer({ q: "trip", name: null });
-  if (!q || q.q === "settle") return L("Try: magkano food this month", "Subukan: magkano food this month");
+  if (!q || q.q === "settle" || q.q === "keep") return L("Try: magkano food this month", "Subukan: magkano food this month");
   return answer(q);
 };
 // shake to undo in the iPhone app; skipped while something is being typed or a popup is open
@@ -2393,7 +2440,7 @@ window.peraAction = (action, arg, text) => {
   if (action === "log") {
     openQA(str(text)); const id = str(arg) && P.findAcc(str(arg), accs()); if (id) qaPick = { acc: id };
     if (!str(text).trim()) { preview(); return true; }
-    const r = preview(); if (r.ask) { if (r.ask.q !== "settle" || !(settlePlan(r.ask) || { pick: [] }).pick.length) return true; saveQA(); return "saved"; }
+    const r = preview(); if (r.ask) { if (r.ask.q === "keep" ? !((holdingOf(r.ask.who) || { amt: 0 }).amt > 0.005) : r.ask.q !== "settle" || !(settlePlan(r.ask) || { pick: [] }).pick.length) return true; saveQA(); return "saved"; }
     if (qaReady(r)) { saveQA(); return "saved"; }
     return true; // something is missing: stays open, filled in
   }

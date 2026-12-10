@@ -20,16 +20,22 @@
     { name: "Clients & business", icon: "💪", type: "inc", kw: "client clients coaching smm freelance edit business" },
     { name: "Content", icon: "📱", type: "inc", kw: "content tiktok fb facebook affiliate monetization brand collab" },
     { name: "Baon", icon: "💰", type: "inc", kw: "baon allowance" },
-    { name: "Reimburse", icon: "↩️", type: "inc", kw: "bayad reimburse refund sukli ambag" },
+    { name: "Reimburse", icon: "↩️", type: "inc", kw: "bayad reimburse refund ambag" },
+    // sukli (change): kept = real income; returned = gives back money that came in, so it lowers income instead of counting as spending
+    { name: "Change kept", icon: "🪙", type: "inc", kw: "sukli change kept keep-the-change" },
     { name: "Interest & cashback", icon: "🌱", type: "inc", kw: "interest cashback cash-back" },
     { name: "Other income", icon: "➕", type: "inc", kw: "income" },
     { name: "Transfer", icon: "⇄", type: "inc", x: true, kw: "" },
     { name: "Loan money", icon: "💳", type: "inc", x: true, kw: "" },
     { name: "Paid back", icon: "🤝", type: "inc", x: true, kw: "" }, // a friend paying their share of a split bill: back in the account, not income
-    { name: "Debt payments", icon: "🏦", type: "exp", kw: "paylater spaylater installment hulog" }
+    { name: "Debt payments", icon: "🏦", type: "exp", kw: "paylater spaylater installment hulog" },
+    { name: "Change returned", icon: "↪️", type: "exp", back: true, kw: "sukli change binalik ibinalik returned" },
+    // pabili / errand: money someone gave you to buy something for them. Not your income, and what you buy with it isn't your spending.
+    { name: "Errand money", icon: "🛒", type: "inc", x: true, kw: "" }
   ];
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const MOS = /^(mos?|months?|buwan)$/i;
+  const PABILI = /^(pabili|pinabili|ipinabili|errand)$/i;
   const SPLIT = /^(split|hati|hatian|hatiin|kkb)$/i, LEND = /^(utang|pautang|lent|inutang)$/i;
   const STOP = new Set(["from", "sa", "to", "using", "via", "gamit", "with", "for", "ng", "at", "today", "ngayon", "php", "p"]);
 
@@ -127,6 +133,8 @@
       if (lw.startsWith("#")) { forced = catByWord(lw, cats); continue; }
       if (SPLIT.test(lw)) { sp = sp || { lend: false, who: [], me: null }; continue; }
       if (LEND.test(lw) && !sp) { sp = { lend: true, who: [], me: null }; spWord = w; words.push(w); continue; }
+      // "+1000 pabili mama gcash", "850 groceries pabili mama": the next word is who the money belongs to
+      if (PABILI.test(lw) && /^[\p{L}][\p{L}\d.'-]*$/u.test(toks[i + 1] || "") && !findAcc(toks[i + 1], accs) && amount(toks[i + 1]) == null) { const n = toks[++i]; r.for = n[0].toUpperCase() + n.slice(1); continue; }
       if (STOP.has(lw)) continue;
       const a = findAcc(lw, accs);
       if (a && !(r.kind === "xfer" && (a === r.acc || a === r.to))) { found.push(a); continue; }
@@ -152,6 +160,7 @@
         r.kind = "xfer"; r.to = found[0]; r.acc = ctx.lastAcc && !loanOf(ctx.lastAcc) ? ctx.lastAcc : null;
       } else r.acc = found[0] || null;
     }
+    if ("for" in pick) r.for = pick.for || undefined;
     r.said = { kind: r.kind, acc: found.length || arrow && r.kind === "xfer" ? r.acc : null, to: r.to, cat: forced && forced.name, t: r.t, mos: r.mos || null };
     if (pick.kind === "xfer" && r.kind !== "xfer") { r.kind = "xfer"; r.acc = r.acc || ctx.lastAcc || null; }
     else if (pick.kind) { if (r.kind === "xfer" && pick.kind !== "xfer") r.to = null; r.kind = pick.kind; if (forced && forced.type !== r.kind) forced = null; }
@@ -173,6 +182,8 @@
         if (hit) cat = cats.find(c => c.name === hit.cat) || null;
       }
       if (cat && cat.type !== r.kind && !forced) cat = null;
+      if (r.for && r.kind === "inc" && !forced) cat = cats.find(c => c.name === "Errand money") || cat; // money for a pabili isn't income
+      if (r.for && cat && cat.back) cat = null; // giving back pabili money is just the errand closing, not "Change returned"
       r.cat = cat ? cat.name : (r.kind === "inc" ? "Other income" : "Other");
       const pc = pick.cat && cats.find(c => c.name === pick.cat); if (pc && pc.type === r.kind) r.cat = pc.name;
       if (!r.acc) r.acc = ctx.lastAcc || null;
@@ -249,7 +260,7 @@
     return rows.map(r => r.map(q).join(",")).join("\n");
   }
   // Questions and "bea paid" typed in quick add. Returns null for a normal entry.
-  // { q: "trip", name } | { q: "tripend" } | { q: "settle", who, amt, acc } | { q: "spent", kind, cat, prev } | { q: "budget", cat } | { q: "owed", who } | { q: "balance", acc } | { q: "upcoming" }
+  // { q: "trip", name } | { q: "tripend" } | { q: "settle", who, amt, acc } | { q: "keep", who } | { q: "spent", kind, cat, prev } | { q: "budget", cat } | { q: "owed", who } | { q: "balance", acc } | { q: "upcoming" }
   const QWORDS = new Set("magkano how much ilan gaano total spent gastos nagastos ginastos gastus ko ba ng sa this last month buwan ngayong nakaraang na ang yung my sino who owes owe owed utang may pa ni si kay budget left natitira balance bal laman upcoming bayarin due babayaran kinita income earned kita sahod ngayon this-month ?".split(" "));
   function ask(text, ctx) {
     const s = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -261,6 +272,9 @@
       m[2].trim().split(" ").filter(Boolean).forEach(w => { const v = num(w); if (v != null && amt == null) amt = v; else if (!acc) acc = findAcc(w, accs); });
       return { q: "settle", who: m[1].replace(/^\w/, c => c.toUpperCase()), amt, acc };
     }
+    // pabili done, the change is mine: "pabili mama done", "keep the change mama", "sukli sa'kin mama"
+    m = s.match(/^(?:pabili|pinabili|errand)\s+([a-zñ][\w'ñ-]*)\s+(?:done|tapos(?: na)?|keep|kept|sa'?kin na)$/) || s.match(/^(?:keep(?: the)? (?:change|sukli)|sukli sa'?kin(?: na)?|sa'?kin na(?: ang| yung)? sukli)\s+(?:from |ni |kay |of )?([a-zñ][\w'ñ-]*)$/);
+    if (m && !QWORDS.has(m[1])) return { q: "keep", who: m[1].replace(/^\w/, c => c.toUpperCase()) };
     // travel mode: "trip baguio" starts one, "end trip" stops it, "trip" alone shows the one going on
     if (/^(?:end|stop|done|tapos(?: na)?(?: ang)?)\s+(?:the\s+|na\s+)?trip$|^trip\s+(?:end|ended|done|off|tapos(?: na)?)$/.test(s)) return { q: "tripend" };
     if (/^trip\??$/.test(s)) return { q: "trip", name: null };
