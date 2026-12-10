@@ -13,7 +13,10 @@
   function bodies(p, out) {
     if (!p) return out;
     const t = String(p.mimeType || "").toLowerCase();
-    if (p.body && p.body.data && (t === "text/html" || t === "text/plain")) { const k = t.slice(5); if (!out[k]) out[k] = b64(p.body.data); }
+    if (p.body && p.body.data) {
+      if (t === "text/html" && !out.html) out.html = b64(p.body.data);
+      else if (t === "text/plain" && !out.plain) out.plain = b64(p.body.data);
+    }
     (p.parts || []).forEach(x => bodies(x, out));
     return out;
   }
