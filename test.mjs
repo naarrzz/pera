@@ -34,11 +34,11 @@ t("1200 headset tpl 12 months", { amt: 1200, acc: "tpl", mos: 12, note: "headset
 t("500 6 buwan tpl", { amt: 500, mos: 6 });
 t("250 lunch gcash", { mos: undefined });
 // sukli: returned (out, lowers income), kept (+, real income); "sukli" alone is never Reimburse income
-t("167 sukli rod mari", { kind: "exp", amt: 167, cat: "Change returned", acc: "mb", note: "sukli rod" });
-t("sukli christian 167 mari", { kind: "exp", cat: "Change returned" });
+t("120 sukli carl mari", { kind: "exp", amt: 120, cat: "Change returned", acc: "mb", note: "sukli carl" });
+t("sukli migs 80 mari", { kind: "exp", cat: "Change returned" });
 t("+35 sukli gcash", { kind: "inc", amt: 35, cat: "Change kept", acc: "gc" });
 t("+20 keep the change cash", { kind: "inc", cat: "Change kept" });
-t("+4600 bayad rod mari", { kind: "inc", cat: "Reimburse" });
+t("+900 bayad carl mari", { kind: "inc", cat: "Reimburse" });
 // pabili: money for someone else's errand isn't income, what it buys isn't spending
 t("+1000 pabili mama gcash", { kind: "inc", amt: 1000, for: "Mama", cat: "Errand money", acc: "gc", note: "" });
 t("850 groceries pabili mama gcash", { kind: "exp", amt: 850, for: "Mama", acc: "gc", note: "groceries" });
@@ -118,7 +118,7 @@ q("200 food trip", null);
 q("pabili mama done", { q: "keep", who: "Mama" });
 q("keep the change mama", { q: "keep", who: "Mama" });
 q("sukli sa'kin carl", { q: "keep", who: "Carl" });
-q("sukli rod 167", null);
+q("sukli carl 120", null);
 const rc = (lines, want) => { const r = P.receipt(lines); if (r !== want) { fail++; console.log("FAIL receipt", JSON.stringify(r), "want", want); } else console.log("ok   receipt", want); };
 rc(["JOLLIBEE", "SM North EDSA", "VAT REG TIN 000-123-456", "1 Chickenjoy 99.00", "1 Spaghetti 65.00", "SUBTOTAL 164.00", "VAT 17.57", "TOTAL 164.00", "CASH 200.00", "CHANGE 36.00"], "164 jollibee");
 rc(["Official Receipt", "Mercury Drug", "Biogesic P 1,250.50", "Amount Due", "P 1,250.50"], "1250.50 mercury drug");

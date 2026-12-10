@@ -337,14 +337,14 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.30.0"></script>
-<script src="parse.js?v=0.30.0"></script>
-<script src="gmail.gen.js?v=0.30.0"></script>
-<script src="gmailapi.js?v=0.30.0"></script>
+<script src="lang.js?v=0.30.1"></script>
+<script src="parse.js?v=0.30.1"></script>
+<script src="gmail.gen.js?v=0.30.1"></script>
+<script src="gmailapi.js?v=0.30.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.30.0";
+const VERSION = "0.30.1";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -697,7 +697,7 @@ function openQA(text, editTx, inboxIds) {
   const cash = accs().filter(a => LIQUID.includes(a.type)), debt = accs().filter(a => a.type === "loan"), item = debt.filter(a => !a.inst);
   const A = cash[0] ? al(cash[0]) : "gcash", B = cash[1] ? al(cash[1]) : "cash", M = debt[0] ? al(debt[0]) : "maya", I = item[0] ? al(item.find(usesItems) || item[0]) : "tpl";
   $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`], ["Split bill", `1860 samgyup ${A} split bea carl`, "split bea 500 carl 400"], ["Lent", `500 utang bea ${A}`],
-    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Change (sukli)", "+35 sukli " + A, "167 sukli rod " + A], ["Errand (pabili)", "+1000 pabili mama " + A, "850 groceries pabili mama", "pabili mama done"], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
+    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Change (sukli)", "+35 sukli " + A, "120 sukli carl " + A], ["Errand (pabili)", "+1000 pabili mama " + A, "850 groceries pabili mama", "pabili mama done"], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
     .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
     "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`) + (window.peraScan && !editTx && !inboxIds ? `<button class="link" data-q="scan">📷 ${L("Scan receipt", "I-scan ang resibo")}</button>` : "");
@@ -1399,7 +1399,9 @@ function budget() {
   const tot = mine.reduce((a, i) => a + i.lim, 0), all = spentIn(null, cs, ce);
   const title = cycleDay() === 1 ? MON[new Date(cs).getMonth()] : fmtDay(cs) + " – " + fmtDay(ce - 1);
   let h = `<h1>Budget · ${title}<span class="sp"></span><button data-act="cycle">${L("Starts day", "Simula: day")} ${cycleDay()}</button></h1>`;
-  h += `<div class="card"><div class="lbl">${L("Spent / budget", "Gastos / budget")}</div><div class="big num">${money(all)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : L("no limits yet", "wala pang limit")}</span></div>${tot ? bar(all, tot) : ""}</div><h2>${L("Per category", "Kada category")}</h2><div class="list">`;
+  // only the categories with a limit are measured against the budget; the rest is shown under it
+  const inBud = round2(mine.reduce((a, i) => a + i.sp, 0)), shown = tot ? inBud : all;
+  h += `<div class="card"><div class="lbl">${tot ? L("Spent in budgeted categories / budget", "Gastos sa may budget / budget") : L("Spent this month", "Gastos ngayong buwan")}</div><div class="big num">${money(shown)} <span class="muted" style="font-size:18px">/ ${tot ? money(tot) : L("no limits yet", "wala pang limit")}</span></div>${tot ? bar(shown, tot) : ""}${tot ? `<div class="small muted">${L("All spending this month", "Lahat ng gastos ngayong buwan")}: <span class="num">${money(all)}</span>${all - inBud > 0.005 ? " · " + money(all - inBud) + " " + L("in categories with no limit", "sa walang limit") : ""}</div>` : ""}</div><h2>${L("Per category", "Kada category")}</h2><div class="list">`;
   order.forEach(c => {
     const i = rows.push({ type: "bud", cat: c }) - 1, info = budgetInfo(c.name, now), sp = info ? info.sp : spentIn(c.name, cs, ce), kid = !isTop(c);
     const sub = info ? [info.b.per !== "month" ? PERS[info.b.per] : "", info.b.pct != null ? info.b.pct + "% " + L("of income", "ng kita") + (info.lim0 ? " = " + money(info.lim0) : " · " + L("no income yet", "wala pang kita")) : "", info.carry ? (info.carry > 0 ? "+" : "−") + money(Math.abs(info.carry)) + " " + L("rolled over", "galing last") : ""].filter(Boolean).join(" · ") : "";
