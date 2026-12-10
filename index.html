@@ -337,15 +337,15 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.31.0"></script>
-<script src="parse.js?v=0.31.0"></script>
-<script src="import.js?v=0.31.0"></script>
-<script src="gmail.gen.js?v=0.31.0"></script>
-<script src="gmailapi.js?v=0.31.0"></script>
+<script src="lang.js?v=0.31.1"></script>
+<script src="parse.js?v=0.31.1"></script>
+<script src="import.js?v=0.31.1"></script>
+<script src="gmail.gen.js?v=0.31.1"></script>
+<script src="gmailapi.js?v=0.31.1"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.31.0";
+const VERSION = "0.31.1";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -1112,12 +1112,16 @@ async function connectGmailApi(btn) {
     toast(L("Gmail connected ✓", "Naka-connect na ang Gmail ✓")); closeModal(); syncGmail(true); setTimeout(setupAuto, 400);
   } catch (e) { btn.disabled = false; err(e.message); }
 }
-async function syncGmail(manual) {
+// Connect Gmail on the web: Google's token lasts about an hour and a new one needs a tap (browsers only open
+// Google's window on a click). "Auto-check" uses your next tap anywhere in Pera for that, about once an hour.
+const gAuto = () => localStorage.getItem("pera-gmail-auto") !== "0";
+let gAutoAsked = 0;
+async function syncGmail(manual, gesture) {
   const g = st().gmail || {}, api = g.mode === "api";
   if (!api && (!g.url || !g.key)) { if (manual) openSettings(); return; }
   if (syncing || !navigator.onLine) return;
   // Connect Gmail: a tap may open Google's popup, so ask for the token before anything else awaits
-  const tokP = api ? gmailToken(manual, g.email) : null;
+  const tokP = api ? gmailToken(manual || gesture, g.email) : null;
   syncing = true;
   try {
     const since = Math.max((g.last || 0) - 2 * DAY, Date.now() - 30 * DAY);
@@ -1126,7 +1130,7 @@ async function syncGmail(manual) {
     let items;
     if (api) {
       const tok = await tokP;
-      if (!tok) { syncing = false; render(); return; } // opened on its own with no token: wait for a tap on Check Gmail now
+      if (!tok) { syncing = false; render(); return; } // opened on its own with no token: wait for the next tap
       try { items = await PeraGmail.read(tok, since, known); }
       catch (e) { if (e.auth) gTok = null; throw e; }
     } else {
@@ -1674,7 +1678,7 @@ function review() {
   let h = pick ? `<h1>${pick.size ? pick.size + " selected" : "Select"}<span class="sp"></span><button data-act="pickall">${pick.size === list.length && list.length ? "Clear" : "Select all"}</button><button data-act="pickoff">Done</button></h1>`
     : `<h1>Review<span class="sp"></span>${list.length ? `<button data-act="pickon">Select</button>` : ""}<button data-act="gmail">Check Gmail now</button></h1>`;
   if (!gOn(g)) h += `<div class="card">${L("Gmail and texts aren't connected yet.", "Hindi pa naka-connect ang Gmail at texts.")} <button class="link" data-act="setupgmail">${L("Set up (about 3 minutes)", "I-setup (mga 3 minuto)")}</button></div>`;
-  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok && !window.peraNativeGmail ? L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails") : ""}</p>`;
+  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok && !window.peraNativeGmail ? (gAuto() ? L(" · checks again on your next tap", " · magche-check ulit sa susunod mong tap") : L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails")) : g.mode === "api" ? L(" · checks every 10 minutes", " · nagche-check kada 10 minuto") : ""}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list${pick ? " picking" : ""}">`;
   list.forEach(r => {
@@ -1886,7 +1890,7 @@ function openSettings() {
   const g = st().gmail || {};
   modal(`<form class="nofocus"><h1>Settings</h1>
     <div class="list"><div class="row setrow"><span>${L("Theme", "Tema")}</span>${themeSeg()}</div><div class="row setrow"><span>${L("Color", "Kulay")}</span>${accentSeg()}</div><div class="row setrow"><span>${L("Language", "Wika")}</span>${langSeg()}</div>${document.documentElement.classList.contains("ios-app") ? `<div class="row setrow"><span class="main">${L("Siri and Shortcuts can read amounts", "Pwedeng basahin ng Siri at Shortcuts ang amounts")}<div class="s muted">${L("Balance, budget, upcoming. Off: they only log.", "Balance, budget, babayaran. Off: pang-log lang sila.")}</div></span><span class="seg"><button type="button" data-act="siriread" data-v="0" class="${siriRead() ? "" : "on"}">Off</button><button type="button" data-act="siriread" data-v="1" class="${siriRead() ? "on" : ""}">On</button></span></div><div class="row setrow"><span class="main">${L("Lock with Face ID", "I-lock gamit ang Face ID")}<div class="s muted">${L("Asks when you come back to Pera.", "Hihingin pagbalik mo sa Pera.")}</div></span><span class="seg"><button type="button" data-act="lock" data-v="0" class="${localStorage.getItem("pera-lock") === "1" ? "" : "on"}">Off</button><button type="button" data-act="lock" data-v="1" class="${localStorage.getItem("pera-lock") === "1" ? "on" : ""}">On</button></span></div>` : ""}<button type="button" class="row" data-act="cats"><span class="main">Categories</span><span class="muted">›</span></button></div>
-    <h2>Gmail auto-log</h2>${g.mode === "api" ? `<div class="list"><div class="row"><span class="main">${L("Connected", "Naka-connect")}<div class="s muted" translate="no">${esc(g.email || "Gmail")}</div></span></div><button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
+    <h2>Gmail auto-log</h2>${g.mode === "api" ? `<div class="list"><div class="row"><span class="main">${L("Connected", "Naka-connect")}<div class="s muted" translate="no">${esc(g.email || "Gmail")}</div></span></div>${window.peraNativeGmail ? "" : `<div class="row setrow"><span class="main">${L("Auto-check", "Kusang mag-check")}<div class="s muted">${L("Every 10 minutes. About once an hour Google needs a new sign-in: your next tap in Pera does it (a Google window opens and closes).", "Kada 10 minuto. Mga isang beses kada oras, kailangan ng Google ng bagong sign-in: ang susunod mong tap sa Pera ang gagawa nito (bubukas at sasara ang Google window).")}</div></span><span class="seg"><button type="button" data-act="gauto" data-v="0" class="${gAuto() ? "" : "on"}">Off</button><button type="button" data-act="gauto" data-v="1" class="${gAuto() ? "on" : ""}">On</button></span></div>`}<button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
       : g.mode === "fwd" ? `<div class="list"><button type="button" class="row" data-act="setupfwd"><span class="main">${L("Forwarding to", "Naka-forward sa")}<div class="s muted" translate="no">${esc(g.address)}</div></span><span class="muted">›</span></button><button type="button" class="row" data-act="setuptexts"><span class="main">${L("Set up texts (iPhone)", "I-setup ang texts (iPhone)")}</span><span class="muted">›</span></button><button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
       : !g.url ? `<div class="list"><button type="button" class="row" data-act="setupgmail"><span class="main">${L("Connect Gmail", "I-connect ang Gmail")}<div class="s muted">${L("Bank emails land in Review by themselves", "Kusang papasok sa Review ang bank emails")}</div></span><span class="muted">›</span></button></div>`
       : `<p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="${g.url ? "setuptexts" : "setupgmail"}">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button>${g.url ? ` · <button type="button" class="link" data-act="setupfwd">${L("Switch to forwarding (easier) →", "Lumipat sa forwarding (mas madali) →")}</button>` : ""}</p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
@@ -2320,6 +2324,7 @@ document.addEventListener("click", e => {
   else if (x === "deltrip") { const id = tripId; closeModal(); if (!tripOf(id)) return; const n = tripOf(id).name;
     changeMany([{ kind: "state", next: { trips: st().trips.filter(o => o.id !== id), trip: st().trip === id ? null : st().trip || null } }], L("Deleted trip ", "Binura ang trip ") + n + L(" (entries kept)", " (naiwan ang entries)")); go("trips"); }
   else if (x === "lock") { localStorage.setItem("pera-lock", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); if (window.peraPost) peraPost(); }
+  else if (x === "gauto") { localStorage.setItem("pera-gmail-auto", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); }
   else if (x === "siriread") { localStorage.setItem("pera-siri-read", a.dataset.v); a.parentNode.querySelectorAll("button").forEach(btn => btn.classList.toggle("on", btn === a)); }
   else if (x === "newacc") editAcc(null); else if (x === "newrec") editRec(null); else if (x === "gmail") syncGmail(true);
   else if (x === "setup") { closeModal(); setTimeout(setupWelcome); } else if (x === "setupskip") { Store.put("state", { setup: 1 }); closeModal(); }
@@ -2614,6 +2619,13 @@ function startApp() {
   loadRates(); setInterval(() => loadRates(), 3600e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRates(); });
   if ((st().gmail || {}).mode === "api" && !window.peraNativeGmail) loadGsi().catch(() => {}); // so a tap on Check Gmail now can open Google's window right away
   setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
+  // the token ran out: the next tap anywhere (not while typing) gets a new one and checks, at most every 30 minutes
+  document.addEventListener("click", e => {
+    const g = st().gmail || {}; if (g.mode !== "api" || window.peraNativeGmail || !gAuto() || syncing || !navigator.onLine || !GMAIL_CLIENT_ID) return;
+    if ((gTok && gTok.exp > Date.now() + 60e3) || Date.now() - (g.last || 0) < 10 * 60e3 || Date.now() - gAutoAsked < 30 * 60e3) return;
+    if (e.target.closest("#qa, input, textarea, select, [data-act=gdisc], [data-act=gauto]")) return;
+    gAutoAsked = Date.now(); syncGmail(false, true);
+  }, true);
   window.addEventListener("online", () => { syncGmail(false); loadRates(); });
 }
 function startDemo() { mode = "local"; localStorage.setItem("pera-mode", "demo"); Store.loadLocal(); startApp(); }
