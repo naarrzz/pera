@@ -36,6 +36,10 @@
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const MOS = /^(mos?|months?|buwan)$/i;
   const PABILI = /^(pabili|pinabili|ipinabili|errand)$/i;
+  // recurring: "199 spotify gcash monthly", "+15000 sahod bpi kada buwan", "500 ipon mari > cimb every 2 weeks"
+  const EVERY = { monthly: "month", "buwan-buwan": "month", buwanbuwan: "month", buwanan: "month", weekly: "week", "linggo-linggo": "week", lingguhan: "week", biweekly: "2weeks", "bi-weekly": "2weeks",
+    yearly: "year", annually: "year", annual: "year", "taon-taon": "year", taunan: "year", daily: "day", "araw-araw": "day", arawaraw: "day" };
+  const EVERY_UNIT = { month: "month", months: "month", buwan: "month", week: "week", weeks: "week", linggo: "week", year: "year", years: "year", taon: "year", day: "day", days: "day", araw: "day" };
   const SPLIT = /^(split|hati|hatian|hatiin|kkb)$/i, LEND = /^(utang|pautang|lent|inutang)$/i;
   const STOP = new Set(["from", "sa", "to", "using", "via", "gamit", "with", "for", "ng", "at", "today", "ngayon", "php", "p"]);
 
@@ -134,6 +138,10 @@
       if (SPLIT.test(lw)) { sp = sp || { lend: false, who: [], me: null }; continue; }
       if (LEND.test(lw) && !sp) { sp = { lend: true, who: [], me: null }; spWord = w; words.push(w); continue; }
       // "+1000 pabili mama gcash", "850 groceries pabili mama": the next word is who the money belongs to
+      if (EVERY[lw]) { r.every = EVERY[lw]; continue; }
+      if (/^(every|kada|tuwing)$/.test(lw)) { const n = String(toks[i + 1] || "").toLowerCase(), n2 = String(toks[i + 2] || "").toLowerCase();
+        if (EVERY_UNIT[n]) { r.every = EVERY_UNIT[n]; i++; continue; }
+        if (/^(2|two|dalawang)$/.test(n) && /^(weeks?|linggo)$/.test(n2)) { r.every = "2weeks"; i += 2; continue; } }
       if (PABILI.test(lw) && /^[\p{L}][\p{L}\d.'-]*$/u.test(toks[i + 1] || "") && !findAcc(toks[i + 1], accs) && amount(toks[i + 1]) == null) { const n = toks[++i]; r.for = n[0].toUpperCase() + n.slice(1); continue; }
       if (STOP.has(lw)) continue;
       const a = findAcc(lw, accs);
@@ -161,6 +169,7 @@
       } else r.acc = found[0] || null;
     }
     if ("for" in pick) r.for = pick.for || undefined;
+    if ("every" in pick) r.every = pick.every || undefined;
     r.said = { kind: r.kind, acc: found.length || arrow && r.kind === "xfer" ? r.acc : null, to: r.to, cat: forced && forced.name, t: r.t, mos: r.mos || null };
     if (pick.kind === "xfer" && r.kind !== "xfer") { r.kind = "xfer"; r.acc = r.acc || ctx.lastAcc || null; }
     else if (pick.kind) { if (r.kind === "xfer" && pick.kind !== "xfer") r.to = null; r.kind = pick.kind; if (forced && forced.type !== r.kind) forced = null; }

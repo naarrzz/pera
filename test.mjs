@@ -45,6 +45,12 @@ t("850 groceries pabili mama gcash", { kind: "exp", amt: 850, for: "Mama", acc: 
 t("150 sukli pabili mama gcash", { kind: "exp", for: "Mama", cat: "Other" });
 t("120 errand carl kape", { for: "Carl", cat: "Food & coffee", note: "kape" });
 t("150 coffee gcash", { for: undefined });
+// recurring
+t("199 spotify gcash monthly", { kind: "exp", amt: 199, every: "month", cat: "Bills & subs", note: "spotify", acc: "gc" });
+t("+15000 sahod mari kada buwan", { kind: "inc", every: "month", cat: "Salary", note: "sahod" });
+t("mari > gcash 500 every 2 weeks", { kind: "xfer", every: "2weeks", acc: "mb", to: "gc" });
+t("50 jeep araw-araw cash", { every: "day", cat: "Transport" });
+t("3 buwan 500 tpl", { every: undefined });
 // split bill: equal (me included), custom amounts, lending (all theirs)
 t("1860 samgyup gcash split bea carl migs", { kind: "exp", amt: 1860, acc: "gc", note: "samgyup", cat: "Food & coffee", mine: 465, split: [{ who: "Bea", amt: 465 }, { who: "Carl", amt: 465 }, { who: "Migs", amt: 465 }] });
 t("1000 pizza cash hati bea 300 carl", { mine: 350, split: [{ who: "Bea", amt: 300 }, { who: "Carl", amt: 350 }] });

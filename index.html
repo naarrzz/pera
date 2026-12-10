@@ -337,15 +337,15 @@ button.card.go:active{background:color-mix(in srgb,var(--card) 88%,var(--text))}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous"></script>
-<script src="lang.js?v=0.31.1"></script>
-<script src="parse.js?v=0.31.1"></script>
-<script src="import.js?v=0.31.1"></script>
-<script src="gmail.gen.js?v=0.31.1"></script>
-<script src="gmailapi.js?v=0.31.1"></script>
+<script src="lang.js?v=0.32.0"></script>
+<script src="parse.js?v=0.32.0"></script>
+<script src="import.js?v=0.32.0"></script>
+<script src="gmail.gen.js?v=0.32.0"></script>
+<script src="gmailapi.js?v=0.32.0"></script>
 <script>
 (() => {
 "use strict";
-const VERSION = "0.31.1";
+const VERSION = "0.32.0";
 const P = window.PeraParse;
 const { lang, L } = PeraLang;
 const themeSeg = () => `<span class="seg">${[["auto", "Auto"], ["light", "Light"], ["dim", "Dim"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" data-act="theme" data-t="${k}" class="${document.documentElement.dataset.pick === k ? "on" : ""}">${t}</button>`).join("")}</span>`;
@@ -629,6 +629,49 @@ function nextDue(day, isPaid) {
   }
   return d.getTime();
 }
+// ---------- recurring: bills, income and transfers that repeat ----------
+// state.recurring: [{ id, name, kind: exp|inc|xfer, amt, acc, to, cat, every: day|week|2weeks|month|year, start, day, end, auto, last }]
+// Old bills have no "every": they're monthly on "day" and wait for a tap on Paid.
+const EVERY_L = () => ({ day: L("Every day", "Araw-araw"), week: L("Every week", "Linggo-linggo"), "2weeks": L("Every 2 weeks", "Kada 2 linggo"), month: L("Every month", "Buwan-buwan"), year: L("Every year", "Taon-taon") });
+const recEvery = r => r.every || "month";
+const recStart = r => r.start || new Date(new Date().getFullYear(), new Date().getMonth(), r.day || 1, 9).getTime();
+// due times (9 AM) from..to; the 31st becomes the last day in shorter months
+function recDates(r, from, to) {
+  const out = [], s = new Date(recStart(r)), ev = recEvery(r), day = ev === "month" ? (r.day || s.getDate()) : s.getDate();
+  const at = (y, m, d) => new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()), 9).getTime();
+  const step = { day: 1, week: 7, "2weeks": 14 }[ev];
+  let k = step && from > s.getTime() ? Math.max(0, Math.floor((from - s.getTime()) / (step * DAY)) - 1) : ev === "month" && from > s.getTime() ? Math.max(0, (new Date(from).getFullYear() - s.getFullYear()) * 12 + new Date(from).getMonth() - s.getMonth() - 1) : 0;
+  for (let n = 0; n < 1000 && out.length < 60; n++, k++) {
+    const t = ev === "month" ? at(s.getFullYear(), s.getMonth() + k, day) : ev === "year" ? at(s.getFullYear() + k, s.getMonth(), s.getDate()) : new Date(s.getFullYear(), s.getMonth(), s.getDate() + k * step, 9).getTime();
+    if ((r.end && t > r.end + DAY - 1) || t > to) break;
+    if (t >= from) out.push(t);
+  }
+  return out;
+}
+const recTxId = (r, t) => "rec-" + r.id + "-" + dayKey(t); // the same id on every device, so two phones never log it twice
+const recTx = (r, t) => ({ id: recTxId(r, t), t, kind: r.kind || "exp", amt: +r.amt, fee: 0, acc: r.acc, to: r.kind === "xfer" ? r.to : null, cat: r.kind === "xfer" ? null : r.cat, note: r.name, src: "auto", rec: r.id, c: Date.now() });
+const recNext = r => r.every ? recDates(r, (r.last || recStart(r) - 1) + 1, Date.now() + 800 * DAY)[0] || null : null;
+// "Log by itself": everything due up to now that isn't logged yet (at most 24 per item, if Pera wasn't opened for long)
+function runRecurring() {
+  if (!(st().recurring || []).some(r => r.auto && r.every)) return;
+  const now = Date.now(), ops = [], names = [];
+  const list = (st().recurring || []).map(r => {
+    if (!r.auto || !r.every || !D.acc[r.acc] || (r.kind === "xfer" && !D.acc[r.to])) return r;
+    const due = recDates(r, (r.last || recStart(r) - 1) + 1, now).slice(-24); if (!due.length) return r;
+    due.forEach(t => { const id = recTxId(r, t); if (!D.tx[id]) { ops.push({ kind: "tx", id, next: recTx(r, t) }); names.push(r.name); } });
+    return Object.assign({}, r, { last: due[due.length - 1] });
+  });
+  if (list.every((r, i) => r === st().recurring[i])) return;
+  ops.push({ kind: "state", next: { recurring: list } });
+  changeMany(ops, names.length ? "🔁 " + L("Logged by itself: ", "Kusang na-log: ") + [...new Set(names)].join(", ") : null);
+}
+// "Paid" / "Got it" on Upcoming: logs this one now and moves on to the next date
+function payRec(r, when) {
+  if (!r.every) { const t = { id: uid(), t: Date.now(), kind: "exp", amt: r.amt, fee: 0, acc: r.acc, cat: r.cat, note: r.name, src: "manual", c: Date.now() }; return change("tx", t.id, t, "Paid " + r.name); }
+  const tx = Object.assign(recTx(r, when), { t: Math.min(Date.now(), Math.max(when, Date.now() - DAY)), src: "manual" });
+  changeMany([{ kind: "tx", id: tx.id, next: tx }, { kind: "state", next: { recurring: st().recurring.map(x => x.id === r.id ? Object.assign({}, x, { last: Math.max(x.last || 0, when) }) : x) } }], (r.kind === "inc" ? L("Got ", "Natanggap ang ") : L("Paid ", "Bayad na ang ")) + r.name);
+}
+function recSub(r) { return [r.every ? EVERY_L()[recEvery(r)] : L("Every month", "Buwan-buwan"), r.kind === "xfer" ? accName(r.acc) + " → " + accName(r.to) : catOf(r.cat).name + " · " + accName(r.acc), r.auto ? L("logs by itself", "kusang nala-log") : "", r.end ? L("until ", "hanggang ") + fmtDay(r.end) : ""].filter(Boolean).join(" · "); }
 function upcoming() {
   const b = balances(), out = [];
   accs().filter(a => a.due || usesItems(a)).forEach(a => {
@@ -667,9 +710,11 @@ function upcoming() {
     out.push({ id: "acc:" + a.id, kind: "loan", acc: a, when, amt, name: a.name, sub: a.inst ? instText(a, b[a.id]) : (a.stmtAmt ? "Statement" : "Full balance") });
   });
   (st().recurring || []).forEach(r => {
+    if (r.kind === "inc") return; // money coming in isn't due: Upcoming shows it under "Coming in"
+    if (r.every) { const when = recNext(r); if (when) out.push({ id: "rec:" + r.id, kind: "rec", rec: r, when, amt: +r.amt, name: r.name, sub: recSub(r) }); return; }
     const pays = txs().filter(t => t.kind === "exp" && t.cat === r.cat && Math.abs(t.amt - r.amt) < 1.01).map(t => t.t);
     const when = nextDue(r.day, d => pays.some(p => p >= d - 25 * DAY && p <= d + 5 * DAY));
-    out.push({ id: "rec:" + r.id, kind: "rec", rec: r, when, amt: +r.amt, name: r.name, sub: catOf(r.cat).name + " · " + accName(r.acc) });
+    out.push({ id: "rec:" + r.id, kind: "rec", rec: r, when, amt: +r.amt, name: r.name, sub: recSub(r) });
   });
   return out.sort((x, y) => x.when - y.when);
 }
@@ -698,7 +743,7 @@ function openQA(text, editTx, inboxIds) {
   const cash = accs().filter(a => LIQUID.includes(a.type)), debt = accs().filter(a => a.type === "loan"), item = debt.filter(a => !a.inst);
   const A = cash[0] ? al(cash[0]) : "gcash", B = cash[1] ? al(cash[1]) : "cash", M = debt[0] ? al(debt[0]) : "maya", I = item[0] ? al(item.find(usesItems) || item[0]) : "tpl";
   $("#qguide").innerHTML = [["Expense", "150 coffee " + A], ["Income", "+2000 coaching " + A], ["Transfer", `${B} > ${A} 500`], ["Pay a loan", `pay ${M} 2000 from ${A}`], ["Installment", `3300 shoes ${I} 3mos`], ["Split bill", `1860 samgyup ${A} split bea carl`, "split bea 500 carl 400"], ["Lent", `500 utang bea ${A}`],
-    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Change (sukli)", "+35 sukli " + A, "120 sukli carl " + A], ["Errand (pabili)", "+1000 pabili mama " + A, "850 groceries pabili mama", "pabili mama done"], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
+    ["Another currency", "$12 spotify " + A], ["Another day", "89 grab kahapon", "nov 20"], ["Category", "500 #dates"], ["Fee", `${B} > ${A} 500 fee 10`], ["Got paid back", "bea paid 465 " + A], ["Recurring", "199 spotify " + A + " monthly", "+15000 sahod " + A + " kada buwan"], ["Change (sukli)", "+35 sukli " + A, "120 sukli carl " + A], ["Errand (pabili)", "+1000 pabili mama " + A, "850 groceries pabili mama", "pabili mama done"], ["Ask", "magkano food this month", "sino may utang", "budget left"]]
     .map(([k, ...ex]) => `<span>${k}</span><span translate="no">${ex.map(x => `<kbd>${esc(x)}</kbd>`).join(" ")}</span>`).join("") +
     "<span class='kbonly'>Keys</span><span class='kbonly'><kbd>Enter</kbd> save · <kbd>⇧Enter</kbd> save + another · <kbd>Esc</kbd> close</span>";
   $("#qlinks").innerHTML = `<button class="link" data-q="guide">How to type it</button>` + (editTx || inboxIds ? "" : `<button class="link" data-act="bulk">Paste a list…</button>`) + (window.peraScan && !editTx && !inboxIds ? `<button class="link" data-q="scan">📷 ${L("Scan receipt", "I-scan ang resibo")}</button>` : "");
@@ -872,6 +917,7 @@ function preview() {
   }
   const day = r.t || (qaEdit ? qaEdit.t : Date.now());
   if (fmtDay(day) !== fmtDay(Date.now())) parts.push(`<span class="chip">${fmtDay(day)}</span>`);
+  if (r.every && !qaEdit) parts.push(`<span class="chip">🔁 ${EVERY_L()[r.every]}</span>`);
   if (r.note) parts.push(`<span class="chip muted" translate="no">“${esc(r.note)}”</span>`);
   $("#qprev").innerHTML = parts.join("");
   return r;
@@ -899,7 +945,10 @@ function saveQA(again) {
   if (qaInbox) { tx.ext = qaInbox.join(","); qaInbox.forEach(id => { const fx = D.inbox[id] && D.inbox[id].fx; if (fx) { learnRate(fx, tx.amt); keepFx(tx, fx); } }); }
   const ops = [{ kind: "tx", id: tx.id, next: tx }];
   (qaInbox || []).forEach(id => ops.push({ kind: "inbox", id, next: null }));
-  changeMany(ops, (qaEdit ? "Updated " : "Saved ") + amtText(tx) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat));
+  // "monthly", "kada buwan"…: this one is logged now, and the next ones by themselves
+  if (r.every && !qaEdit) { const rec = { id: uid(), name: (r.note || r.cat || L("Transfer", "Lipat")).slice(0, 40), amt: tx.amt, kind: tx.kind, every: r.every, start: t, day: new Date(t).getDate(), acc: tx.acc, to: tx.to, cat: tx.cat, auto: true, last: startOfDay(t) + DAY - 1 }; // today's is this entry
+    tx.rec = rec.id; ops.push({ kind: "state", next: { recurring: (st().recurring || []).concat(rec) } }); }
+  changeMany(ops, (qaEdit ? "Updated " : "Saved ") + amtText(tx) + (tx.kind === "xfer" ? " transfer" : " · " + tx.cat) + (tx.rec && !qaEdit ? " · 🔁 " + EVERY_L()[r.every].toLowerCase() : ""));
   if (!qaEdit && LIQUID.includes((D.acc[r.acc] || {}).type)) Store.put("state", { lastAcc: r.acc });
   if (again && !qaEdit) { $("#qin").value = ""; qaPick = {}; qaSaid = P.parse("", ctx()).said; balances(); qaBal = NAT; preview(); } else closeQA();
 }
@@ -1145,6 +1194,7 @@ async function syncGmail(manual, gesture) {
     if (g.mode === "fwd" && items.length) fetch(g.url, { method: "POST", body: JSON.stringify({ key: g.key, del: items.map(i => i.id) }) }).catch(() => {});
     Store.put("state", { gmail: Object.assign({}, st().gmail || g, { last: Date.now() }) });
     if (manual) toast(fresh.length ? fresh.length + " new from Gmail" : L("Nothing new in Gmail", "Walang bago sa Gmail"));
+    else if (fresh.length) toast("✉ " + fresh.length + L(" new from Gmail · in Review", " bago galing Gmail · nasa Review"));
   } catch (e) { if (manual) toast("Gmail sync failed: " + e.message); }
   syncing = false;
 }
@@ -1233,7 +1283,7 @@ function upRow(u) {
   const i = rows.push({ type: "up", up: u }) - 1, days = Math.round((startOfDay(u.when) - startOfDay(Date.now())) / DAY);
   const when = days < 0 ? `<span class="neg">${-days}d overdue</span>` : days === 0 ? `<span class="neg">Today</span>` : days <= 3 ? `<span style="color:var(--amber)">in ${days}d</span>` : `in ${days}d`;
   return `<div class="row" data-row="${i}">${u.kind === "loan" ? accIcon(u.acc) : `<div class="ico">🔁</div>`}<div class="main"><div class="t" translate="no">${esc(u.name)}</div><div class="s"${u.kind === "rec" ? ' translate="no"' : ""}>${fmtDay(u.when)} · ${esc(u.sub)}</div></div>
-    <div class="amt num">${money(u.amt)}<div class="s">${when}</div></div></div>`;
+    <div class="amt num ${u.inc ? "pos" : ""}">${money(u.amt, u.inc)}<div class="s">${when}</div></div></div>`;
 }
 // "Balance synced with Lemoneyd" rows only set starting balances: they still count, but lists skip them (search still finds them)
 const isSync = t => t.kind === "adj" && /^balance synced/i.test(t.note || "");
@@ -1264,10 +1314,12 @@ function accounts() {
 const ordinal = n => (n % 10 === 1 && n !== 11) ? "st" : (n % 10 === 2 && n !== 12) ? "nd" : (n % 10 === 3 && n !== 13) ? "rd" : "th";
 function upcomingView() {
   const up = upcoming();
-  let h = `<h1>Upcoming<span class="sp"></span><button data-act="newrec">+ Bill</button></h1>`;
+  let h = `<h1>Upcoming<span class="sp"></span><button data-act="newrec">+ ${L("Recurring", "Paulit-ulit")}</button></h1>`;
   h += up.length ? `<div class="list">${up.map(upRow).join("")}</div>` : `<div class="list"><div class="empty">${L("No bills. Set a due day on a loan, or add a bill.", "Walang bayarin. Maglagay ng araw ng bayad sa utang, o magdagdag ng bayarin.")}</div></div>`;
   const tot = up.filter(u => u.when < Date.now() + 31 * DAY).reduce((s, u) => s + u.amt, 0);
-  return h + `<p class="muted">Next 30 days: <b class="num">${money(tot)}</b></p><p class="hint kbonly"><kbd>P</kbd> mark paid · <kbd>E</kbd> edit · <kbd>⌫</kbd> remove bill</p>`;
+  const ins = (st().recurring || []).filter(r => r.kind === "inc").map(r => ({ id: "rec:" + r.id, kind: "rec", rec: r, when: recNext(r), amt: +r.amt, name: r.name, sub: recSub(r), inc: true })).filter(u => u.when).sort((a, b) => a.when - b.when);
+  if (ins.length) h += `<h2>${L("Coming in", "Papasok")}</h2><div class="list">${ins.map(upRow).join("")}</div>`;
+  return h + `<p class="muted">Next 30 days: <b class="num">${money(tot)}</b></p><p class="small muted">${L("Tip: type", "Tip: i-type ang")} <b translate="no">199 spotify gcash monthly</b> ${L("in quick add to make one.", "sa quick add para gumawa nito.")}</p><p class="hint kbonly"><kbd>P</kbd> mark paid · <kbd>E</kbd> edit · <kbd>⌫</kbd> remove bill</p>`;
 }
 // Installment details: progress card + month-by-month schedule (like Lemoneyd's, but one key to pay)
 function loanView() {
@@ -1678,7 +1730,7 @@ function review() {
   let h = pick ? `<h1>${pick.size ? pick.size + " selected" : "Select"}<span class="sp"></span><button data-act="pickall">${pick.size === list.length && list.length ? "Clear" : "Select all"}</button><button data-act="pickoff">Done</button></h1>`
     : `<h1>Review<span class="sp"></span>${list.length ? `<button data-act="pickon">Select</button>` : ""}<button data-act="gmail">Check Gmail now</button></h1>`;
   if (!gOn(g)) h += `<div class="card">${L("Gmail and texts aren't connected yet.", "Hindi pa naka-connect ang Gmail at texts.")} <button class="link" data-act="setupgmail">${L("Set up (about 3 minutes)", "I-setup (mga 3 minuto)")}</button></div>`;
-  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok && !window.peraNativeGmail ? (gAuto() ? L(" · checks again on your next tap", " · magche-check ulit sa susunod mong tap") : L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails")) : g.mode === "api" ? L(" · checks every 10 minutes", " · nagche-check kada 10 minuto") : ""}</p>`;
+  else h += `<p class="muted small">Last checked ${g.last ? fmtDay(g.last) + " " + new Date(g.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "never"}${g.mode === "api" && !gTok && !window.peraNativeGmail ? (gAuto() ? L(" · checks again on your next tap", " · magche-check ulit sa susunod mong tap") : L(" · tap <b>Check Gmail now</b> for new bank emails", " · i-tap ang <b>Check Gmail now</b> para sa bagong bank emails")) : g.mode === "api" ? L(" · checks every minute while Pera is open", " · nagche-check kada minuto habang bukas ang Pera") : ""}</p>`;
   if (!list.length) return h + `<div class="list"><div class="empty">All caught up ✓</div></div>`;
   h += `<div class="list${pick ? " picking" : ""}">`;
   list.forEach(r => {
@@ -1804,20 +1856,37 @@ function editItem(it) {
   });
   $("#mbody").querySelector('[data-act="edititx"]').onclick = () => { closeModal(); openQA(txText(t), t); };
 }
-function editRec(r) {
-  const isNew = !r; r = r || { id: uid(), name: "", amt: "", day: "", acc: st().lastAcc, cat: "Bills & subs" };
-  const cats = st().cats.filter(c => c.type === "exp" && (!c.hid || c.name === r.cat));
-  modal(`<form><h1>${isNew ? "New bill" : "Edit bill"}</h1>
-    <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(r.name)}" placeholder="iCloud" required></div><div class="field"><label>Amount</label><input name="amt" inputmode="decimal" value="${r.amt}" required></div></div>
-    <div class="split"><div class="field"><label>Day of month</label><input name="day" inputmode="numeric" value="${r.day}" required></div>
-    <div class="field"><label>Category</label><select name="cat" translate="no">${cats.map(c => `<option ${c.name === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
-    <div class="field"><label>Paid from</label><select name="acc" translate="no">${accs().map(a => `<option value="${a.id}" ${a.id === r.acc ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
-    <div class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
-    const n = { id: r.id, name: fd.get("name").trim(), amt: P.num(fd.get("amt")), day: +fd.get("day"), cat: fd.get("cat"), acc: fd.get("acc") };
-    if (!n.amt || !n.day) return false;
+function editRec(r, dueNow) {
+  const isNew = !r, iso = ms => dayKey(ms);
+  r = r || { id: uid(), name: "", amt: "", kind: "exp", every: "month", start: Date.now(), acc: st().lastAcc, cat: "Bills & subs", auto: true };
+  const kind = r.kind || "exp", start = recStart(r), ev = recEvery(r);
+  const catSel = k => `<select name="cat_${k}" translate="no">${st().cats.filter(c => c.type === k && !c.x && (!c.hid || c.name === r.cat)).map(c => `<option ${c.name === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
+  const accSel = (name, on) => `<select name="${name}" translate="no">${accs().map(a => `<option value="${a.id}" ${a.id === on ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>`;
+  modal(`<form><h1>${isNew ? L("New recurring", "Bagong paulit-ulit") : L("Edit recurring", "I-edit ang paulit-ulit")}</h1>
+    <div class="field"><label>${L("Type", "Uri")}</label><span class="seg" id="rkind">${[["exp", L("Expense / bill", "Gastos / bayarin")], ["inc", L("Income", "Kita")], ["xfer", L("Transfer", "Lipat")]].map(([k, t]) => `<button type="button" data-k="${k}" class="${k === kind ? "on" : ""}">${t}</button>`).join("")}</span><input type="hidden" name="kind" value="${kind}"></div>
+    <div class="split"><div class="field"><label>Name</label><input name="name" value="${esc(r.name)}" placeholder="${L("Spotify, salary, ipon", "Spotify, sahod, ipon")}" required></div><div class="field"><label>Amount</label><input name="amt" inputmode="decimal" value="${r.amt}" required></div></div>
+    <div class="split"><div class="field"><label>${L("Repeats", "Inuulit")}</label><select name="every">${Object.entries(EVERY_L()).map(([k, t]) => `<option value="${k}" ${k === ev ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="field"><label>${L("Next date / starts", "Susunod na petsa / simula")}</label><input type="date" name="start" value="${iso(r.every ? (recNext(r) || start) : start)}" required></div></div>
+    <div class="field rk rk-exp rk-inc"><label>Category</label><span class="rk rk-exp">${catSel("exp")}</span><span class="rk rk-inc">${catSel("inc")}</span></div>
+    <div class="split"><div class="field"><label class="rk rk-exp">${L("Paid from", "Bayad mula sa")}</label><label class="rk rk-inc">${L("Goes into", "Papasok sa")}</label><label class="rk rk-xfer">${L("From", "Mula sa")}</label>${accSel("acc", r.acc)}</div>
+    <div class="field rk rk-xfer"><label>${L("To", "Papunta sa")}</label>${accSel("to", r.to)}</div></div>
+    <label class="impchk"><input type="checkbox" name="auto" ${r.auto ? "checked" : ""}> ${L("Log it by itself on the day", "Kusang i-log sa araw na iyon")}</label>
+    <p class="small muted">${L("Off: it waits in Upcoming until you tap Paid.", "Off: naghihintay sa Upcoming hanggang i-tap mo ang Bayad na.")}</p>
+    <div class="field"><label>${L("Ends (blank = no end)", "Matatapos (blank = walang katapusan)")}</label><input type="date" name="end" value="${r.end ? iso(r.end) : ""}"></div>
+    <div class="btns">${isNew ? "" : `<button type="button" class="danger" data-act="delrec">${L("Delete", "Burahin")}</button>${dueNow ? `<button type="button" data-act="recnow">${kind === "inc" ? L("Got it now", "Natanggap na") : L("Log now", "I-log na")}</button>` : ""}`}<span class="sp"></span><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></div></form>`, fd => {
+    const day = v => { const [y, m, d] = String(v || "").split("-").map(Number); return y ? new Date(y, m - 1, d, 9).getTime() : null; };
+    const k = fd.get("kind"), st0 = day(fd.get("start")), end = day(fd.get("end"));
+    const n = { id: r.id, name: fd.get("name").trim(), amt: P.num(fd.get("amt")), kind: k, every: fd.get("every"), start: st0, day: new Date(st0).getDate(), acc: fd.get("acc"),
+      to: k === "xfer" ? fd.get("to") : null, cat: k === "xfer" ? null : fd.get("cat_" + k), auto: !!fd.get("auto"), end: end || null, last: st0 - 1 };
+    if (!n.amt || !st0 || !n.name) return false;
+    if (k === "xfer" && n.acc === n.to) { toast(L("Pick two different accounts", "Pumili ng dalawang magkaibang account")); return false; }
     const list = (st().recurring || []).filter(x => x.id !== n.id).concat(n);
-    change("state", null, { recurring: list }, "Saved " + n.name);
+    change("state", null, { recurring: list }, L("Saved ", "Na-save ang ") + n.name); setTimeout(runRecurring, 300);
   });
+  const mb = $("#mbody"), show = k => { mb.querySelector("[name=kind]").value = k; mb.querySelectorAll("#rkind button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); mb.querySelectorAll(".rk").forEach(el => { el.hidden = !el.classList.contains("rk-" + k); }); };
+  mb.querySelectorAll("#rkind button").forEach(b => b.onclick = () => show(b.dataset.k)); show(kind);
+  const now1 = mb.querySelector("[data-act=recnow]"); if (now1) now1.onclick = () => { closeModal(); payRec(r, dueNow); };
+  const del = mb.querySelector("[data-act=delrec]"); if (del) del.onclick = () => { closeModal(); change("state", null, { recurring: st().recurring.filter(x => x.id !== r.id) }, L("Removed ", "Tinanggal ang ") + r.name); };
 }
 function setLimit(c) {
   const b = budOf((st().budgets || {})[c.name]) || { per: "month" }, v = b.pct != null ? b.pct + "%" : b.amt || "", kids = kidsOf(c.name);
@@ -1890,7 +1959,7 @@ function openSettings() {
   const g = st().gmail || {};
   modal(`<form class="nofocus"><h1>Settings</h1>
     <div class="list"><div class="row setrow"><span>${L("Theme", "Tema")}</span>${themeSeg()}</div><div class="row setrow"><span>${L("Color", "Kulay")}</span>${accentSeg()}</div><div class="row setrow"><span>${L("Language", "Wika")}</span>${langSeg()}</div>${document.documentElement.classList.contains("ios-app") ? `<div class="row setrow"><span class="main">${L("Siri and Shortcuts can read amounts", "Pwedeng basahin ng Siri at Shortcuts ang amounts")}<div class="s muted">${L("Balance, budget, upcoming. Off: they only log.", "Balance, budget, babayaran. Off: pang-log lang sila.")}</div></span><span class="seg"><button type="button" data-act="siriread" data-v="0" class="${siriRead() ? "" : "on"}">Off</button><button type="button" data-act="siriread" data-v="1" class="${siriRead() ? "on" : ""}">On</button></span></div><div class="row setrow"><span class="main">${L("Lock with Face ID", "I-lock gamit ang Face ID")}<div class="s muted">${L("Asks when you come back to Pera.", "Hihingin pagbalik mo sa Pera.")}</div></span><span class="seg"><button type="button" data-act="lock" data-v="0" class="${localStorage.getItem("pera-lock") === "1" ? "" : "on"}">Off</button><button type="button" data-act="lock" data-v="1" class="${localStorage.getItem("pera-lock") === "1" ? "on" : ""}">On</button></span></div>` : ""}<button type="button" class="row" data-act="cats"><span class="main">Categories</span><span class="muted">›</span></button></div>
-    <h2>Gmail auto-log</h2>${g.mode === "api" ? `<div class="list"><div class="row"><span class="main">${L("Connected", "Naka-connect")}<div class="s muted" translate="no">${esc(g.email || "Gmail")}</div></span></div>${window.peraNativeGmail ? "" : `<div class="row setrow"><span class="main">${L("Auto-check", "Kusang mag-check")}<div class="s muted">${L("Every 10 minutes. About once an hour Google needs a new sign-in: your next tap in Pera does it (a Google window opens and closes).", "Kada 10 minuto. Mga isang beses kada oras, kailangan ng Google ng bagong sign-in: ang susunod mong tap sa Pera ang gagawa nito (bubukas at sasara ang Google window).")}</div></span><span class="seg"><button type="button" data-act="gauto" data-v="0" class="${gAuto() ? "" : "on"}">Off</button><button type="button" data-act="gauto" data-v="1" class="${gAuto() ? "on" : ""}">On</button></span></div>`}<button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
+    <h2>Gmail auto-log</h2>${g.mode === "api" ? `<div class="list"><div class="row"><span class="main">${L("Connected", "Naka-connect")}<div class="s muted" translate="no">${esc(g.email || "Gmail")}</div></span></div>${window.peraNativeGmail ? "" : `<div class="row setrow"><span class="main">${L("Auto-check", "Kusang mag-check")}<div class="s muted">${L("Every minute while Pera is open. About once an hour Google needs a new sign-in: your next tap in Pera does it (a Google window opens and closes).", "Kada minuto habang bukas ang Pera. Mga isang beses kada oras, kailangan ng Google ng bagong sign-in: ang susunod mong tap sa Pera ang gagawa nito (bubukas at sasara ang Google window).")}</div></span><span class="seg"><button type="button" data-act="gauto" data-v="0" class="${gAuto() ? "" : "on"}">Off</button><button type="button" data-act="gauto" data-v="1" class="${gAuto() ? "on" : ""}">On</button></span></div>`}<button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
       : g.mode === "fwd" ? `<div class="list"><button type="button" class="row" data-act="setupfwd"><span class="main">${L("Forwarding to", "Naka-forward sa")}<div class="s muted" translate="no">${esc(g.address)}</div></span><span class="muted">›</span></button><button type="button" class="row" data-act="setuptexts"><span class="main">${L("Set up texts (iPhone)", "I-setup ang texts (iPhone)")}</span><span class="muted">›</span></button><button type="button" class="row danger" data-act="gdisc"><span class="main">${L("Disconnect Gmail", "I-disconnect ang Gmail")}</span></button></div>`
       : !g.url ? `<div class="list"><button type="button" class="row" data-act="setupgmail"><span class="main">${L("Connect Gmail", "I-connect ang Gmail")}<div class="s muted">${L("Bank emails land in Review by themselves", "Kusang papasok sa Review ang bank emails")}</div></span><span class="muted">›</span></button></div>`
       : `<p class="small" style="margin:0 0 4px"><button type="button" class="link" data-act="${g.url ? "setuptexts" : "setupgmail"}">${g.url ? L("Set up texts (iPhone) →", "I-setup ang texts (iPhone) →") : L("How to connect? Step by step →", "Paano i-connect? Step-by-step →")}</button>${g.url ? ` · <button type="button" class="link" data-act="setupfwd">${L("Switch to forwarding (easier) →", "Lumipat sa forwarding (mas madali) →")}</button>` : ""}</p><div class="field"><label>Script link</label><input name="url" value="${esc(g.url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></div>
@@ -2103,9 +2172,10 @@ function act(key, given) {
   } else if (r.type === "up") {
     const u = r.up;
     if (key === "open" && u.kind === "loan") return openAcct(u.acc);
-    if (key === "paid" || key === "open") {
+    if (key === "open" && u.kind === "rec") return editRec(u.rec, u.when); // a tap opens it; P (or Log now in the form) logs it
+    if (key === "paid") {
       if (u.kind === "loan") openQA(`pay ${al(u.acc)} ${accCur(st().lastAcc) ? "₱" : ""}${u.amt}${D.acc[st().lastAcc] ? " from " : ""}${(D.acc[st().lastAcc] ? al(D.acc[st().lastAcc]) : "")}`.trim());
-      else { const t = { id: uid(), t: Date.now(), kind: "exp", amt: u.rec.amt, fee: 0, acc: u.rec.acc, cat: u.rec.cat, note: u.rec.name, src: "manual", c: Date.now() }; change("tx", t.id, t, "Paid " + u.rec.name); }
+      else payRec(u.rec, u.when);
     }
     if (key === "edit") u.kind === "loan" ? editAcc(u.acc) : editRec(u.rec);
     if (key === "del" && u.kind === "rec") change("state", null, { recurring: st().recurring.filter(x => x.id !== u.rec.id) }, "Removed " + u.rec.name);
@@ -2618,11 +2688,17 @@ function startApp() {
   if (!st().setup && !Object.keys(D.acc).length) setTimeout(setupWelcome, 400);
   loadRates(); setInterval(() => loadRates(), 3600e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) loadRates(); });
   if ((st().gmail || {}).mode === "api" && !window.peraNativeGmail) loadGsi().catch(() => {}); // so a tap on Check Gmail now can open Google's window right away
-  setTimeout(() => syncGmail(false), 1500); setInterval(() => syncGmail(false), 10 * 60e3);
+  // Gmail: every minute while Pera is open and on screen (the Apps Script way: every 10, it's slower and has daily limits); again when you come back
+  let gLastAuto = 0;
+  const gTick = () => { const g = st().gmail || {}, every = g.mode === "api" || g.mode === "fwd" ? 60e3 : 10 * 60e3;
+    if (document.hidden || Date.now() - gLastAuto < every - 5e3) return; gLastAuto = Date.now(); syncGmail(false); };
+  setTimeout(() => { gLastAuto = Date.now(); syncGmail(false); }, 1500); setInterval(gTick, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - gLastAuto > 30e3) { gLastAuto = Date.now(); syncGmail(false); } });
+  setTimeout(runRecurring, 2500); setInterval(runRecurring, 30 * 60e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) runRecurring(); });
   // the token ran out: the next tap anywhere (not while typing) gets a new one and checks, at most every 30 minutes
   document.addEventListener("click", e => {
     const g = st().gmail || {}; if (g.mode !== "api" || window.peraNativeGmail || !gAuto() || syncing || !navigator.onLine || !GMAIL_CLIENT_ID) return;
-    if ((gTok && gTok.exp > Date.now() + 60e3) || Date.now() - (g.last || 0) < 10 * 60e3 || Date.now() - gAutoAsked < 30 * 60e3) return;
+    if ((gTok && gTok.exp > Date.now() + 60e3) || Date.now() - (g.last || 0) < 2 * 60e3 || Date.now() - gAutoAsked < 30 * 60e3) return;
     if (e.target.closest("#qa, input, textarea, select, [data-act=gdisc], [data-act=gauto]")) return;
     gAutoAsked = Date.now(); syncGmail(false, true);
   }, true);
